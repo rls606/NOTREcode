@@ -7,7 +7,7 @@ import { LandingStatusView, makeLandingStatus } from '../src/landing-status.ts'
 
 /**
  * `landq.sh status` and `unlock` from TypeScript (integration-queue-step2 S3b): the shell stub's consumer-lock checks
- * (tooling/land-queue/test/landq-stub.sh: stale owner, heartbeat, unreachable host, idle/dead/alive sentences) on a
+ * (the retired tooling/land-queue/test/landq-stub.sh: stale owner, heartbeat, unreachable host, idle/dead/alive sentences) on a
  * scratch queue folder, with the process probes answered by the test.
  */
 const t0 = Date.parse('2026-12-13T12:00:00')

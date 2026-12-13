@@ -6,7 +6,7 @@ import { LedgerFormat, makeLandingLedger } from '../src/landing-ledger.ts'
 
 /**
  * The ledger the TypeScript intake writes is the one `landq.sh` reads and writes (integration-queue-step2 S3): these
- * are the shell stub's intake checks (tooling/land-queue/test/landq-stub.sh: enqueue, cancel, wait) on a scratch folder.
+ * are the shell stub's intake checks (the retired tooling/land-queue/test/landq-stub.sh: enqueue, cancel, wait) on a scratch folder.
  */
 const fixture = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem

@@ -20,10 +20,10 @@ ok "vitestCacheDir is written and exported by name" '[ "$(got LANDER_VITEST_CACH
 ok "the shard hosts list is a config key" '[ "$(got LANDER_SHARD_HOSTS)" = "$T/elsewhere/shard-hosts.tsv" ]'
 ok "a remote PATH keeps its \$HOME literal and its spaces (it expands on the shard host)" '[ "$(got LANDER_SHARD_REMOTE_PATH)" = "\$HOME/.nix-profile/bin:/opt/my dir/bin" ] && [ "$(got LANDER_PATH)" = "$T/elsewhere/bin" ]'
 ok "an optional key left out is not written" '! grep -q LANDER_CACHE_ENV "$T/lander.conf"'
-bash "$S" --queue --config "$T/landq.conf" --fleet "$T/fleet" --state "$T/state" --repo "$T/repo" \
+bash "$S" --queue --config "$T/landq.conf" --fleet "$T/fleet" --state "$T/state" --repo "$T/repo" --checkout "$T/checkout" \
   --main-check "$T/fleet/main-check.sh" --never "wsl-box wsl-box" \
   --host "elsewhere,ssh=elsewhere,config=/srv/lander.conf,cmd=bash /srv/run-land-git.sh" --host "local,config=$T/lander.conf" >/dev/null
 ok "the queue config keeps the host order (failover order)" '[ "$(grep "^host " "$T/landq.conf" | awk "{print \$2}" | cut -d, -f1 | tr "\n" " ")" = "elsewhere local " ]'
 ok "a host names its own lander config and command" 'grep -q "^host elsewhere,ssh=elsewhere,config=/srv/lander.conf,cmd=bash /srv/run-land-git.sh" "$T/landq.conf"'
-ok "the queue paths are explicit keys" '( eval "$(grep -v "^host " "$T/landq.conf")"; [ "$fleet|$state|$repo|$never" = "$T/fleet|$T/state|$T/repo|wsl-box wsl-box" ] )'
+ok "the queue paths are explicit keys" '( eval "$(grep -v "^host " "$T/landq.conf")"; [ "$fleet|$state|$repo|$checkout|$never" = "$T/fleet|$T/state|$T/repo|$T/checkout|wsl-box wsl-box" ] )'
 echo "pass=$pass fail=$fail"; [ $fail = 0 ]

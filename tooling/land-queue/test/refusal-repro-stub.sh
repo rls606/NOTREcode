@@ -54,7 +54,7 @@ check "the gate record carries the kept tail, last line first" 'grep -q "\"tail\
 mkdir -p "$T/fleet/landq" "$T/fleet/state"
 cp "$T/gates.jsonl" "$T/fleet/landq/gates.jsonl"
 printf '%s\t%s\t%s\t%s\t%s\n' 250 "2026-12-08 16:30:52" one refused "agent-imp-one gate=tests first=apps/web/test/a.test.ts" >"$T/fleet/landq/ledger.tsv"
-printf 'fleet=%s\nstate=%s\nrepo=%s\n' "$T/fleet" "$T/fleet/state" "$T/fleet/git" >"$T/q.conf"
+printf 'fleet=%s\nstate=%s\nrepo=%s\ncheckout=%s\n' "$T/fleet" "$T/fleet/state" "$T/fleet/git" "$WS" >"$T/q.conf"
 json=$(LANDQ_CONFIG=$T/q.conf LANDQ_LANDERS=fake bash "$(dirname "$LG")/landq.sh" status --json)
 check "landq.sh status --json is one JSON object" 'echo "$json" | node -e "let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>JSON.parse(s))"'
 check "landq.sh status --json carries the refusal's repro" 'echo "$json" | grep -q "\"repro\":{\"sha\":\"$sha\",\"run\":\"pnpm install --frozen-lockfile && pnpm exec vitest run --project unit"'

@@ -138,9 +138,11 @@ flags, or from an explicit variable. A missing file or key is an error that name
 | `LANDQ_PROBE_TTL`     | seconds a cached probe result is trusted, default 600                    |
 | `LANDQ_REQUIRE_PUSH`  | `1`: also prove `git push --dry-run` on a candidate (not needed under C) |
 
-`test/landq-stub.sh` runs it against a fake fleet: states, requeue caps, cancel, stale and unreachable owners, the
-heartbeat, budgets, lanes, lander failover (dead host, a host that cannot push, `emi` never picked) and the queue-host
-push of a verified commit (token, stale holder refused, main moved). `test/land-git-verify-stub.sh` checks that
+`landq.sh` is a launcher for `plugins/integration-queue/src/landing-ledger-main.ts` (the plugin README, "The landing
+queue CLI"); landq.conf's `checkout=` key (`setup-lander.sh --queue --checkout <dir>`, or `LANDQ_CHECKOUT`) names the
+main checkout it runs from. The `plugins/integration-queue/test/fleet-*.test.ts` files cover what `test/landq-stub.sh`
+used to: states, requeue caps, cancel, stale and unreachable owners, the heartbeat, budgets, lanes, lander failover and
+the queue-host push of a verified commit (token, stale holder refused, main moved). `test/land-git-verify-stub.sh` checks that
 `land-git.sh` prints `LANDED …` and never touches origin. `test/known-reds-record-stub.sh [<land-git.sh>]` checks that
 triage answers a failing file from main-check's recorded run (its `results.json` `failed` flag and the sha beside the
 map) instead of reinstalling and rerunning it on main, and still reruns a file no record saw or one a landing touched
@@ -255,7 +257,7 @@ Every verdict carries two more clauses, both advice and never a refusal (after l
 against `LAND_BASE`), writes `$G/verdict-notes.json`, and `land-git.sh` appends its clause to the READY and refusal
 verdicts. `test/verdict-notes-stub.sh` drives it against a scratch repository and the real `land()` lines.
 
-The queue requeues the refusals a line did not cause (`landq-guard.sh`, sourced by `landq.sh`; 28 of 81 refusals on
+The queue requeues the refusals a line did not cause (`plugins/integration-queue/src/landing-guard.ts`; 28 of 81 refusals on
 2026-12-13). A line the lander left without a verdict (a batch killed after one line's verdict) or READY but never pushed
 is requeued at most twice (`LANDQ_INFRA_RETRIES`), and that lander gets no batch until a forced probe passes. A static or
 test refusal whose first red line, timings and cache keys stripped, already refused another branch in another batch within
@@ -263,4 +265,4 @@ two hours (`LANDQ_EXCUSE_TTL`) is held until main@origin moves, then gates again
 with it. It is never excused when the line changes the file that red line names, or when its files cannot be read, and
 at most twice per entry (`LANDQ_EXCUSE_MAX`). A hold that outlives the TTL is refused with the red line. Every requeue
 carries `key=<branch>@<main sha>`, and one key never requeues an entry twice. Conflicts are never excused, and
-`LANDQ_GUARD=0` turns all of it off. `test/landq-guard-stub.sh` proves each guard.
+`LANDQ_GUARD=0` turns all of it off. `plugins/integration-queue/test/fleet-guard.test.ts` proves each guard.

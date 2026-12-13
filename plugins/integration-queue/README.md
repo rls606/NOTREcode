@@ -162,50 +162,27 @@ I fix", and the full check output stays in the thread and `notre checks get <id>
 
 ## The landing queue CLI
 
-`node plugins/integration-queue/src/landing-ledger-main.ts --dir <landq state dir> <command>` is the live queue's
-TypeScript side: `landq.sh` calls each command behind its flag and prints what it prints.
+`tooling/land-queue/landq.sh` is a launcher: it finds landq.conf (`LANDQ_CONFIG`, default beside it) and the main
+checkout its `checkout=` key names (or `LANDQ_CHECKOUT`), then runs
+`node plugins/integration-queue/src/landing-ledger-main.ts --conf <landq.conf> <command>`. The tool reads landq.conf
+(`src/landing-config.ts`: the keys and host lines `setup-lander.sh --queue` writes, then each `LANDQ_*` override) and
+binds the consumer's host steps itself (`src/landing-host-steps.ts`: drift read and auto-deploy, lander choice, lanes,
+hooks, mirror). A `when=unreachable` host line (the old `local` last resort) is no candidate.
 
 ```text
-enqueue <branch>... [--by <who>]   `QUEUED <seq> <branch>`, or `QUEUED <seq> <branch> (already <state>)`
+enqueue <branch>... [--by <who>]   `QUEUED <seq> <branch>`, or `QUEUED <seq> <branch> (already <state>)`; then starts
+                                   the consumer in the background (LANDQ_NO_START=1: not)
 cancel <seq|branch> [--by <who>]   `CANCELLED <seq> <branch>`; exit 1 when nothing is queued or it is running
 wait <seq> [--timeout <s>]         the final ledger row; exit 1 for an unknown entry, 2 on timeout
-status [--json] [--all] --landers <hosts> [--lanes N] [--hb-stale s] [--max-selected s] [--max-full s]
-                                   the consumer, the lander it picked, each lane and the entries (S3b)
+status [--json] [--all]            the consumer, the lander it picked, each lane and the entries; a refused entry in
+                                   --json carries its last gate record's `repro` and `tail`
 unlock                             remove a consumer lock whose owner is gone; exit 1 while it is alive
-guard infra --seq N --branch B --why W [--host H] --main SHA
-guard excuse --seq N --branch B --detail D --main SHA --files-cmd CMD
-guard expire --main SHA            the guarded requeue (S3c): infra requeues or refuses; excuse exits 0 when the
-                                   refusal is excused and 1 when it stands; `CMD <branch>` prints the line's files
-                                   (non-zero: unknown, the excuse fails closed); [--infra-max 2] [--excuse-max 2]
-                                   [--excuse-ttl 7200] [--log <canary log>]
-batch --main SHA --landers "H..." [--lander H] [--exclude FILE --files-host H] [--batch 8] [--scan 16]
-      [--heavy-changed 150] [--heavy-selected 1000] [--full-re RE] [--files-ttl 600] [--ssh-map "h=alias..."]
-                                   the next batch (S8a): `full <why>` or `selected`, then `<seq>:<branch>` lines
-choose --landers "H..." --hosts-file F [--drift-file F] [--never "H..."] [--exclude "H..."] [--affinity H]
-       [--allow-drift 1] [--require-idle 1] [--seq N --branch B] [--quiet 1] [--log F]
-                                   one lander-choice pass (S8b): the lander on line 1 (empty: none), the skip list
-                                   on line 2 (`host (why), ` each); skips go to the ledger unless quiet
-probe --host H --config C --cmd CMD --ssh ALIAS --local 0|1 [--force 1] [--ttl 600] [--conf F] [--require-push 1]
-                                   whether a lander can land (S5): the reason, exit 1; nothing, exit 0; cached in
-                                   <dir>/probe/<host> and <host>.env as the shell's probe_lander
-push begin|ours|end|acquire|release|verify --lane L --pid P …
-                                   publication (S4): the lane's push lock, the push mutex and verify_landing;
-                                   verify --out F --token T --remote URL [--repo D --origin URL] writes F.pushed,
-                                   prints why and exits 0 all pushed, 1 some not, 2 nothing to push
-affinity --branch B [--ttl s]      the lander whose gate last refused B for its own reds (R5b), or nothing
-verdicts --out F [--push-why W] [--over W] [--lander H] [--guard 1 --main SHA …guard flags] <seq:branch>...
-                                   the ledger decision for each line of a lander output (S6a, record_verdicts)
-host-failed --seq N --branch B --why W [--guard 1 …]
-                                   a host failure: requeued twice then refused; a timeout requeues alone once
-lane --lane L --lander H --mode selected|full --config C --cmd CMD --ssh A --local 0|1 --pid P [--max-selected s]
-     [--max-full s] [--max-batch-full s] [--poll s] [--grace s] [--repo D --origin URL] [--fleet D]
-     [--delete-landed F] [--push-wait s] [--guard 1 …] <seq:branch>...
-                                   one batch on one lane (S6b, lane_land); prints `TRAILER <file>` where the shell's
-                                   post-record steps (hooks, mirror) run on that output copy
-run --hook landq.sh --pid P --host H --landers "H..." [--lanes 2] [--lane-min-pending 1] [--lane-try 30] [--poll 5]
-    [--hb-every 60] [--log F]      the consumer (S9b): the lease and the loop; each host-facing step runs the shell
-                                   function of the same name through `landq.sh __hook <lander> <function> …`
+run                                the consumer: the lease and the loop (the launcher passes --pid, node's own)
+landers                            each candidate probed now: can-land, stale (older land-git.sh), skipped, never-lands
+stats [args]                       landq.conf's stats_cmd with the arguments appended
 ```
+
+Exit 64 for a command line it cannot read, 78 for a landq.conf it cannot use (the message names the setup step).
 
 ## Tests
 

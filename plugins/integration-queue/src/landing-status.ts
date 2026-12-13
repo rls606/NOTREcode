@@ -1,4 +1,4 @@
-import { Array, Clock, Effect, FileSystem, Option, Path } from 'effect'
+import { Array, Clock, Effect, FileSystem, Option, Path, Schema } from 'effect'
 import { LedgerFormat, type LedgerRow } from './landing-ledger.ts'
 
 /**
@@ -35,6 +35,14 @@ export interface StatusInput {
   readonly limits: StatusLimits
   readonly probes: OwnerProbes
 }
+
+/** The part of a gate record (`gates.jsonl`) a refused entry carries in `status --json`: its repro and kept tail. */
+const GateRepro = Schema.Struct({
+  lines: Schema.Array(Schema.String),
+  repro: Schema.optionalKey(Schema.NullOr(Schema.Struct({ sha: Schema.String, run: Schema.String }))),
+  tail: Schema.optionalKey(Schema.NullOr(Schema.String)),
+})
+const decodeGateRepro = Schema.decodeUnknownOption(Schema.fromJsonString(GateRepro))
 
 const epochOf = (time: string) => {
   const parsed = Date.parse(time.replace(' ', 'T'))
@@ -150,9 +158,15 @@ export const makeLandingStatus = Effect.fnUntraced(function* (input: StatusInput
     ].join('\n')
   })
 
-  /** `landq.sh status --json [--all]`: the same fields, as JSON. */
+  /** `landq.sh status --json [--all]`: the same fields, as JSON; a refused entry carries its last gate record's repro and tail. */
   const json = Effect.fn('landing status json')(function* (all: boolean) {
     const s = yield* snapshot()
+    const repro = new Map<string, { readonly repro: { readonly sha: string; readonly run: string } | null; readonly tail: string | null }>()
+    for (const line of Option.getOrElse(yield* read('gates.jsonl'), () => '').split('\n')) {
+      const record = decodeGateRepro(line)
+      if (Option.isNone(record) || record.value.repro === undefined || record.value.repro === null) continue
+      for (const branch of record.value.lines) repro.set(branch, { repro: record.value.repro, tail: record.value.tail ?? null })
+    }
 
     return JSON.stringify({
       consumer: s.consumer,
@@ -160,13 +174,19 @@ export const makeLandingStatus = Effect.fnUntraced(function* (input: StatusInput
       lander: s.lander,
       landers: input.landers,
       skipped: s.skipped,
-      entries: Array.map(LandingStatusView.shown(s.rows, all), row => ({
-        seq: row.seq,
-        time: row.at,
-        branch: row.branch,
-        state: row.state,
-        detail: row.detail,
-      })),
+      entries: Array.map(LandingStatusView.shown(s.rows, all), row => {
+        const kept = row.state === 'refused' ? repro.get(row.branch) : undefined
+        return {
+          seq: row.seq,
+          time: row.at,
+          branch: row.branch,
+          state: row.state,
+          detail: row.detail,
+          // JSON.stringify leaves out an undefined field: an entry with no gate record keeps its five fields.
+          repro: kept?.repro,
+          tail: kept?.tail,
+        }
+      }),
     })
   })
 

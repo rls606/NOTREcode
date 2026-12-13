@@ -4,7 +4,7 @@ import { LedgerFormat, type LedgerRow, type makeLandingLedger } from './landing-
 type Ledger = Effect.Success<ReturnType<typeof makeLandingLedger>>
 
 /**
- * The guarded requeue (land-10x R2, `tooling/land-queue/landq-guard.sh`) in TypeScript, decision for decision
+ * The guarded requeue (land-10x R2, once `tooling/land-queue/landq-guard.sh`) in TypeScript, decision for decision
  * (integration-queue-step2 S3c). A refusal the lander did not decide (no verdict, READY never pushed) is requeued at
  * most `infraMax` times and canaries its host; a static or test refusal whose fingerprint (gate + first red line,
  * timings and cache keys stripped) already refused another branch in another batch within `excuseTtlSeconds` is held

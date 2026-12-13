@@ -229,5 +229,5 @@ export const makeLandingLanes = Effect.fnUntraced(function* (input: {
     return LaneRules.batch(picked, heavy)
   })
 
-  return { next, running }
+  return { next, running, lineFiles }
 })

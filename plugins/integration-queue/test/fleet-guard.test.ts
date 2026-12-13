@@ -7,7 +7,7 @@ import { LedgerFormat, type LedgerRow, makeLandingLedger } from '../src/landing-
 
 /**
  * The guarded requeue in TypeScript makes the shell guard's decisions (integration-queue-step2 S3c): these are the
- * checks of tooling/land-queue/test/landq-guard-stub.sh, on a scratch ledger under a fixed clock.
+ * checks of the retired tooling/land-queue/test/landq-guard-stub.sh, on a scratch ledger under a fixed clock.
  */
 const nowMillis = Date.parse('2026-12-13T12:00:00')
 const main1 = 'aaaaaaaaaaaa'

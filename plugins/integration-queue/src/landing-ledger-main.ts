@@ -612,7 +612,7 @@ const program = Effect.gen(function* () {
             answer => answer.text,
           ),
         queued: Effect.map(call('', 'queued_lines'), answer => Array.filter(answer.text.split('\n'), line => line !== '')),
-        chooseFirst: (seq, branch, affinity) =>
+        chooseFirst: (seq, branch, affinity, exclude) =>
           Effect.map(
             call(
               '',
@@ -620,6 +620,7 @@ const program = Effect.gen(function* () {
               String(seq),
               branch,
               Option.getOrElse(affinity, () => ''),
+              exclude.join(' '),
             ),
             answer =>
               Option.map(some(answer), text => {

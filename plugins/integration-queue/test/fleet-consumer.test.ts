@@ -176,6 +176,56 @@ describe('the landing consumer', () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   )
 
+  it.live('never gives the first lane the lander a second lane still gates on', () =>
+    Effect.gen(function* () {
+      const t = yield* fixture
+      yield* t.ledger.enqueue('a', 'me')
+      const started = yield* Deferred.make<void>()
+      const release = yield* Deferred.make<void>()
+      const asked = yield* Ref.make<ReadonlyArray<string>>([])
+      const consumer = yield* t.consumer({
+        next: (_lander, exclude) =>
+          Effect.gen(function* () {
+            const rows = Array.filter(yield* t.ledger.latest, row => row.state === 'queued')
+            if (Option.isNone(exclude)) return rows[0] === undefined ? '' : `selected\n${String(rows[0].seq)}:${rows[0].branch}\n`
+            const files = yield* t.fs.readFileString(exclude.value.file)
+            const left = Array.filter(rows, row => !files.includes(`${row.branch}.ts`))
+
+            return Array.isReadonlyArrayEmpty(left) ? '' : `selected\n${left.map(row => `${String(row.seq)}:${row.branch}`).join('\n')}\n`
+          }).pipe(Effect.orDie),
+        chooseFirst: (_seq, branch, _affinity, exclude) =>
+          Effect.gen(function* () {
+            yield* Ref.update(asked, list => [...list, `${branch} [${exclude.join(' ')}]`])
+            if (branch === 'c') yield* Deferred.succeed(release, undefined)
+
+            return Option.some({ lander: exclude.includes('cachy') ? 'm1' : 'cachy', driftOk: true })
+          }),
+        chooseSecond: (_seq, _branch, exclude) => Effect.succeed(Option.some(exclude === 'cachy' ? 'm1' : 'cachy')),
+        lane: (lane, lander, _mode, lines) =>
+          Effect.gen(function* () {
+            yield* t.note(`lane ${String(lane)} ${lander} ${lines.map(line => line.branch).join(',')}`)
+            if (lines[0]?.branch === 'a') {
+              yield* t.ledger.enqueue('b', 'me')
+              yield* Deferred.await(started)
+              yield* t.ledger.enqueue('c', 'me')
+            }
+            if (lines[0]?.branch === 'b') {
+              yield* Deferred.succeed(started, undefined)
+              yield* Deferred.await(release)
+            }
+            yield* Effect.forEach(lines, line => t.ledger.append(line.seq, line.branch, 'pushed', 'abc'), { discard: true })
+          }).pipe(Effect.orDie),
+      })
+      yield* consumer.run()
+      // `a` gates on cachy, `b` on m1 in lane 2; `a` ends first, and `c` must not join `b` on m1.
+      assert.deepStrictEqual(yield* Ref.get(asked), ['a []', 'c [m1]'])
+      assert.deepStrictEqual(
+        Array.filter(yield* Ref.get(t.calls), line => line.startsWith('lane ')),
+        ['lane 1 cachy a', 'lane 2 m1 b', 'lane 1 cachy c'],
+      )
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  )
+
   it.live('keeps one lane when the first lander runs a stale land-git.sh or no other lander answers', () =>
     Effect.gen(function* () {
       const t = yield* fixture

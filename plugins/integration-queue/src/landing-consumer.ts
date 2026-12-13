@@ -28,11 +28,15 @@ export interface ConsumerPorts {
   readonly next: (lander: Option.Option<string>, exclude: Option.Option<{ readonly file: string; readonly host: string }>) => Effect.Effect<string>
   /** `queued_lines`: the queued lines in order, held excuses aside, as `<seq>:<branch>`. */
   readonly queued: Effect.Effect<ReadonlyArray<string>>
-  /** `choose_lander`: the first lane's lander and whether it runs main's land-git.sh; writes `lander`/`lander.skipped`. */
+  /**
+   * `choose_lander`: the first lane's lander and whether it runs main's land-git.sh, never one of `exclude` (the landers
+   * the other lanes still gate on); writes `lander`/`lander.skipped`.
+   */
   readonly chooseFirst: (
     seq: number,
     branch: string,
     affinity: Option.Option<string>,
+    exclude: ReadonlyArray<string>,
   ) => Effect.Effect<Option.Option<{ readonly lander: string; readonly driftOk: boolean }>>
   /** `choose_lane_lander`: the second lane's lander, never `exclude`, idle and on main's land-git.sh; writes `lander2`. */
   readonly chooseSecond: (seq: number, branch: string, exclude: string) => Effect.Effect<Option.Option<string>>
@@ -200,7 +204,9 @@ export const makeLandingConsumer = Effect.fnUntraced(function* (input: ConsumerS
               `=== ${LedgerFormat.time(yield* Clock.currentTimeMillis)} affinity: ${head.branch} goes to ${affinity.value} first (its last refusal gated there)`,
             )
           }
-          const chosen = yield* ports.chooseFirst(head.seq, head.branch, affinity)
+          // A second lane can outlive the first: its lander is still gating, so the next first-lane batch goes elsewhere.
+          const held = Array.flatMap(lanes.slice(2), running => (running === undefined ? [] : [running.lander]))
+          const chosen = yield* ports.chooseFirst(head.seq, head.branch, affinity, held)
           if (Option.isSome(chosen)) {
             lastLander = Option.some(chosen.value.lander)
             yield* fs.remove(file('lane1.files')).pipe(Effect.ignore)

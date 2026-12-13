@@ -60,6 +60,11 @@ export const ExternalEvent = Schema.Union([
     ledger: Schema.optionalKey(Schema.Literals(['process', 'session'])),
   }),
   Schema.TaggedStruct('Failure', { message: Schema.String }),
+  /**
+   * What started a turn the person did not: a background task that reported (`task`, its summary) or a message another
+   * agent or session sent this one (`agent`, its text). A turn a person's message started carries none.
+   */
+  Schema.TaggedStruct('Trigger', { source: Schema.Literals(['task', 'agent']), text: Schema.String }),
   Schema.TaggedStruct('RateLimits', { windows: Schema.Array(ExternalRateLimitWindow) }),
   /**
    * A part of a line this protocol cannot read (a content block a newer CLI added): the line's other parts still count,

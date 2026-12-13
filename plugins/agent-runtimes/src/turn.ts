@@ -17,6 +17,7 @@ import {
   remoteStallPartKind,
   threadsGet,
   threadsModel,
+  turnTriggerPartKind,
 } from '@notrecode/threads/contracts'
 import { projectsList } from '@notrecode/threads/projects'
 import { approvalsGetMode, type ApprovalMode, isFullAccess, workspaceRoot } from '@notrecode/tools-core/contracts'
@@ -503,6 +504,8 @@ export const externalTurnBody = (deps: TurnDeps) => (input: ExternalTurnInput) =
       runModel === null ? { agent: input.agent, sessionId: session, account } : { agent: input.agent, sessionId: session, account, model: runModel }
     const model = yield* Ref.make<string | null>(null)
     const failure = yield* Ref.make<string | null>(null)
+    /** Whether this wake turn already posted what started it (`turnTriggerPartKind`). */
+    const triggered = yield* Ref.make(false)
     /**
      * The running totals the CLI last reported (`Usage.ledger`): its process's, from zero each process, and its session's,
      * from what the thread kept for the session this attempt resumes.
@@ -714,6 +717,12 @@ export const externalTurnBody = (deps: TurnDeps) => (input: ExternalTurnInput) =
           }
           if (event._tag === 'Failure') {
             yield* Ref.set(failure, event.message)
+            continue
+          }
+          // Only a turn the person did not start says what started it, once: a turn they started reads their message.
+          if (event._tag === 'Trigger') {
+            if (input.wake !== undefined && !(yield* Ref.getAndSet(triggered, true)))
+              parts.push({ _tag: 'Extension', kind: turnTriggerPartKind, data: { source: event.source, text: event.text } })
             continue
           }
           if (event._tag === 'RateLimits') {

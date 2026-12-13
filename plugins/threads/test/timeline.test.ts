@@ -44,6 +44,30 @@ const calledIds = (items: ReadonlyArray<Item>) =>
   items.flatMap(item => (item._tag === 'Tool' ? [item.callId] : item._tag === 'Calls' ? item.calls.map(call => call.callId) : []))
 
 describe('timeline', () => {
+  // Owner 2026-12-13: three agent turns in a row (each started by a background task's report or another agent's message)
+  // read as one continuous answer. Each such turn now opens with a row naming what started it.
+  it('opens a turn the person did not start with a row naming what started it, before its answer', () => {
+    const triggered = (seq: number, runId: string, text: string, trigger: { source: 'task' | 'agent'; text: string }) =>
+      message(seq, agent, [
+        { _tag: 'Extension', kind: 'agent.step', data: { runId, step: 1, promptThrough: seq } },
+        { _tag: 'Extension', kind: 'agent.turn-trigger', data: trigger },
+        { _tag: 'Text', text },
+      ])
+    const messages = [
+      message(1, me, [{ _tag: 'Text', text: 'Start the helpers' }]),
+      stamped(2, 'run-1', 1, 'Started.'),
+      triggered(3, 'wake-a', 'The breadcrumb landed.', { source: 'task', text: 'Breadcrumb follow-ups finished' }),
+      triggered(4, 'wake-b', 'My call: option (b).', { source: 'agent', text: 'vcs-phone: started' }),
+    ]
+    const drawn = rows(input({ messages }))
+    assert.deepStrictEqual(
+      drawn.map(item => (item._tag === 'Trigger' ? `Trigger:${item.label}` : item._tag)),
+      ['User', 'Prose', 'TurnEnd', 'Trigger:Background task finished', 'Prose', 'TurnEnd', 'Trigger:Message from another agent', 'Prose', 'TurnEnd'],
+    )
+    const opened = rows(input({ messages, expanded: ['trigger:m4:1'] })).find(item => item._tag === 'Trigger' && item.open)
+    assert.deepInclude(opened, { text: 'vcs-phone: started', runId: 'wake-b' })
+  })
+
   // Owner 2026-12-11: a new thread's first message waited 5–10 s for the thread's workspace, and the page showed only a
   // bare "Working" with the words still in the composer.
   it('draws a message on its way as the last message, sending, with no bare Working line', () => {

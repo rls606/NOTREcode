@@ -203,8 +203,26 @@ describe('claude code stream-json', () => {
       }
       assert.deepStrictEqual(eventsOf(claudeCodeProtocol, notification), [
         { _tag: 'ToolResult', callId: parent, output: { status: 'completed', summary: 'I could not list the files.' }, isError: false },
+        // Owner 2026-12-13: a turn the report started read as part of the one before it; it now says what started it.
+        { _tag: 'Trigger', source: 'task', text: 'I could not list the files.' },
       ])
       assert.deepInclude(eventsOf(claudeCodeProtocol, { ...notification, status: 'failed' })[0] ?? {}, { isError: true })
+    })
+
+    it("reads another session's message as what started the turn, and a person's own words as nothing of the kind", () => {
+      const sent = {
+        type: 'user',
+        session_id: 's',
+        parent_tool_use_id: null,
+        message: {
+          role: 'user',
+          content: [{ type: 'text', text: '<cross-session-message from="lead">vcs-phone: started (ws agent-web-ux-vcs-phone).</cross-session-message>' }],
+        },
+      }
+      assert.deepStrictEqual(eventsOf(claudeCodeProtocol, sent), [
+        { _tag: 'Trigger', source: 'agent', text: 'vcs-phone: started (ws agent-web-ux-vcs-phone).' },
+      ])
+      assert.deepStrictEqual(eventsOf(claudeCodeProtocol, { ...sent, message: { role: 'user', content: 'just a person typing' } }), [])
     })
 
     it('reads the background launch from the line’s tool_use_result, not from the wording of its metadata', () => {

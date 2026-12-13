@@ -341,6 +341,8 @@ describe('background tasks of a warm Claude Code session', () => {
         }),
       )
       assert.include(outcome.posted, 'subagent finished its task', "the subagent's late result is on the thread")
+      // The wake turn says what started it, so the timeline draws it apart from the turn before (owner 2026-12-13).
+      assert.include(outcome.posted, '"kind":"agent.turn-trigger","data":{"source":"task","text":"subagent finished its task"}')
       assert.deepInclude(outcome.wakeEntry?.data, { taskIds: ['a882e6aa1e60086d9'] })
       assert.deepStrictEqual(outcome.background, ['completed'], 'the background work showed as its own run until the task reported')
       assert.lengthOf(yield* spawnsOf(spawns), 1, 'the same claude answered both')

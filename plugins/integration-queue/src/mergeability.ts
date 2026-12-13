@@ -27,9 +27,12 @@ const gitDirOf = Effect.fn('mergeability git dir')(function* (input: {
   readonly spawner: Context.Service.Shape<typeof ChildProcessSpawner.ChildProcessSpawner>
   readonly repo: string
 }) {
-  const ran = yield* run({ spawner: input.spawner, command: 'jj', args: ['--no-pager', '--color=never', 'git', 'root', '--ignore-working-copy'], cwd: input.repo }).pipe(
-    Effect.orElseSucceed(() => null),
-  )
+  const ran = yield* run({
+    spawner: input.spawner,
+    command: 'jj',
+    args: ['--no-pager', '--color=never', 'git', 'root', '--ignore-working-copy'],
+    cwd: input.repo,
+  }).pipe(Effect.orElseSucceed(() => null))
   if (ran === null || ran.exitCode !== 0 || ran.stdout.trim() === '')
     return yield* Effect.fail(
       new LandingQueueUnavailable({

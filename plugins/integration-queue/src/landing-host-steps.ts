@@ -1,4 +1,4 @@
-import { Array, Clock, Duration, Effect, FileSystem, Option, Path, Stream } from 'effect'
+import { Array, Clock, Duration, Effect, FileSystem, Option, Path, Ref, Stream } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 import { choosePass } from './landing-choose.ts'
 import type { QueueConfig, QueueHost } from './landing-config.ts'
@@ -54,6 +54,13 @@ export const output = (program: string, argv: ReadonlyArray<string>) =>
     Effect.scoped,
     Effect.orElseSucceed(() => ''),
   )
+
+export class MainCheckRules {
+  /** The consumer's first turn starts one; then one every `every` seconds. */
+  static due(last: number, now: number, every: number) {
+    return last === 0 || now - last >= every
+  }
+}
 
 /** The drift check's answer: each candidate's reason when it runs an older land-git.sh, and whether none matched. */
 class DriftRules {
@@ -472,6 +479,19 @@ export const makeLandingHostSteps = Effect.fnUntraced(function* (input: {
     yield* fs.remove(moved, { force: true })
   }).pipe(Effect.ignore)
 
+  /**
+   * main-check after a landing only saw queue pushes: 49 direct pushes left the test map 3 h behind (2026-12-13). The
+   * loop starts it every `mainCheckEvery` seconds as well; it exits at once when main is the sha it last checked.
+   */
+  const lastMainCheck = yield* Ref.make(0)
+  const tick = Effect.gen(function* () {
+    if (Option.isNone(config.mainCheck)) return
+    const now = yield* seconds
+    if (!MainCheckRules.due(yield* Ref.get(lastMainCheck), now, config.limits.mainCheckEvery)) return
+    yield* Ref.set(lastMainCheck, now)
+    yield* background(`bash ${quoted(config.mainCheck.value)}`, 'main-check.log')
+  })
+
   const ports: ConsumerPorts = {
     next: (lander, exclude) =>
       local(
@@ -493,6 +513,7 @@ export const makeLandingHostSteps = Effect.fnUntraced(function* (input: {
     probeBad,
     ownerAlive: () => local(Effect.flatMap(status.owner, status.alive)).pipe(Effect.orElseSucceed(() => false)),
     importLegacy: local(importLegacy),
+    tick: local(tick),
     expire: config.guard.on ? local(Effect.flatMap(mainSha, guard.expire).pipe(Effect.ignore)) : Effect.void,
     affinity: branch =>
       config.affinity

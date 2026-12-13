@@ -40,7 +40,8 @@ const usage = `landq.sh — the fleet's landing queue: one consumer, an owned lo
   landq.sh run                                the consumer: drain the queue through land-git.sh on the landers
   landq.sh unlock                             remove a consumer lock whose owner is gone, unreachable or silent
   landq.sh stats [args]                       gate times, through landq.conf's stats_cmd
-  landq.sh landers                            probe each candidate and print whether it can land, and why not`
+  landq.sh landers                            probe each candidate and print whether it can land, and why not
+  landq.sh system-run                         one system-test run on main, sharded (tooling/land-queue/main-system.sh)`
 
 const usageHint = 'Run `landq.sh` with no arguments for the commands and the arguments each takes.'
 
@@ -110,6 +111,7 @@ const configFrom = Effect.fnUntraced(function* (conf: string) {
     'LANDQ_PROBE_TTL',
     'LANDQ_PUSH_WAIT',
     'LANDQ_LANE_FILES_TTL',
+    'LANDQ_MAIN_CHECK_EVERY',
     'LANDQ_FULL_RE',
     'LANDQ_GUARD',
     'LANDQ_INFRA_RETRIES',

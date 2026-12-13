@@ -53,6 +53,8 @@ export interface QueueConfig {
     readonly probeTtl: number
     readonly pushWait: number
     readonly filesTtl: number
+    /** Seconds between two main-check starts from the consumer loop (`LANDQ_MAIN_CHECK_EVERY`, 300). */
+    readonly mainCheckEvery: number
     readonly fullPattern: string
   }
   readonly guard: {
@@ -240,6 +242,7 @@ export class QueueConfigRules {
         probeTtl: positive('LANDQ_PROBE_TTL', 600),
         pushWait: positive('LANDQ_PUSH_WAIT', 120),
         filesTtl: positive('LANDQ_LANE_FILES_TTL', 600),
+        mainCheckEvery: positive('LANDQ_MAIN_CHECK_EVERY', 300),
         fullPattern: Option.getOrElse(value('LANDQ_FULL_RE'), () => '^$'),
       },
       guard: {

@@ -3,7 +3,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, FileSystem, Option, Path, type Scope, Stream } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 import { type QueueConfig, QueueConfigRules } from '../src/landing-config.ts'
-import { makeLandingHostSteps } from '../src/landing-host-steps.ts'
+import { MainCheckRules, makeLandingHostSteps } from '../src/landing-host-steps.ts'
 import { makeLandingLedger } from '../src/landing-ledger.ts'
 
 /**
@@ -64,6 +64,12 @@ describe('fleet launcher config', () => {
     assert.deepStrictEqual([config.directory, config.repo], ['/tmp/q', '/srv/fleet/landq/git'])
     assert.deepStrictEqual([config.limits.laneTry, config.limits.maxFull, config.limits.maxSelected], [0, 3600, 900])
     assert.isFalse(config.guard.on)
+  })
+
+  it('starts main-check on the first turn, then once per LANDQ_MAIN_CHECK_EVERY seconds', () => {
+    assert.deepStrictEqual(configOf(conf).limits.mainCheckEvery, 300)
+    assert.deepStrictEqual(configOf(conf, { LANDQ_MAIN_CHECK_EVERY: '60' }).limits.mainCheckEvery, 60)
+    assert.deepStrictEqual([MainCheckRules.due(0, 1000, 300), MainCheckRules.due(1000, 1299, 300), MainCheckRules.due(1000, 1300, 300)], [true, false, true])
   })
 
   it('names the setup step when the fleet folder or every candidate is missing', () => {
@@ -174,6 +180,14 @@ describe('fleet launcher', () => {
           assert.deepStrictEqual([queued.code, queued.out], [0, 'QUEUED 1 l-a\nQUEUED 2 l-b'])
           const cancelled = yield* launch({ LANDQ_CONFIG: file }, ['cancel', 'l-b'])
           assert.deepStrictEqual([cancelled.code, cancelled.out], [0, 'CANCELLED 2 l-b'])
+          // `system-run` is main-system.sh's, not the queue's: the launcher hands it the config and the arguments.
+          const checkout = path.join(fleet, 'checkout')
+          yield* fs.makeDirectory(path.join(checkout, 'plugins/integration-queue/src'), { recursive: true })
+          yield* fs.makeDirectory(path.join(checkout, 'tooling/land-queue'), { recursive: true })
+          yield* fs.writeFileString(path.join(checkout, 'plugins/integration-queue/src/landing-ledger-main.ts'), '')
+          yield* fs.writeFileString(path.join(checkout, 'tooling/land-queue/main-system.sh'), 'echo "system-run $LANDQ_CONFIG $*"\n')
+          const system = yield* launch({ LANDQ_CONFIG: file, LANDQ_CHECKOUT: checkout }, ['system-run', '--x'])
+          assert.deepStrictEqual([system.code, system.out], [0, `system-run ${file} --x`])
         }),
       ),
     30_000,

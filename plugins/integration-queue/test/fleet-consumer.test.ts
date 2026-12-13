@@ -48,6 +48,7 @@ const fixture = Effect.gen(function* () {
     ownerAlive: () => Effect.succeed(false),
     importLegacy: Effect.void,
     expire: Effect.void,
+    tick: note('tick'),
     affinity: () => Effect.succeed(Option.none()),
     log: text => note(`log ${text}`),
   }
@@ -82,7 +83,11 @@ describe('the landing consumer', () => {
       const holder = yield* consumer.run()
       assert.isTrue(Option.isNone(holder))
       assert.deepStrictEqual(yield* t.details('a'), ['queued by=me', 'running batch of 2 on m1 (lane 1) mode=selected', 'pushed abc'])
-      assert.deepStrictEqual(yield* Ref.get(t.calls), ['sync m1', 'lane 1 m1 a,b'])
+      assert.deepStrictEqual(
+        Array.filter(yield* Ref.get(t.calls), call => call !== 'tick'),
+        ['sync m1', 'lane 1 m1 a,b'],
+      )
+      assert.isTrue((yield* Ref.get(t.calls)).includes('tick'))
       assert.isFalse(yield* t.fs.exists(t.path.join(t.directory, 'consumer.lock')))
       assert.isFalse(yield* t.fs.exists(t.path.join(t.directory, '.verify-fails.1')))
       assert.isFalse(yield* t.fs.exists(t.path.join(t.directory, 'push.lane1.lock')))

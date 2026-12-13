@@ -52,6 +52,8 @@ export interface ConsumerPorts {
   readonly ownerAlive: (owner: string) => Effect.Effect<boolean>
   readonly importLegacy: Effect.Effect<void>
   readonly expire: Effect.Effect<void>
+  /** Once per turn: the periodic main-check, so a direct push refreshes the test map without waiting on a landing. */
+  readonly tick: Effect.Effect<void>
   /** The lander whose gate last refused this branch for its own reds (R5b), when affinity is on. */
   readonly affinity: (branch: string) => Effect.Effect<Option.Option<string>>
   /** One line to `<fleet>/land-queue.log`. */
@@ -185,6 +187,7 @@ export const makeLandingConsumer = Effect.fnUntraced(function* (input: ConsumerS
     while (true) {
       yield* ports.importLegacy
       yield* ports.expire
+      yield* ports.tick
       for (const n of [1, 2]) {
         const running = lanes[n]
         if (n > input.lanes || running === undefined || !(yield* Ref.get(running.done))) continue

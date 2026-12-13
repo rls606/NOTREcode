@@ -300,6 +300,10 @@ const glyphs = {
   lightbulb: css.class(glyphBase, {
     maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E")`,
   }),
+  /** What started a turn the person did not (lucide `send`): the Trigger rows' glyph, as dshfiles draws them. */
+  send: css.class(glyphBase, {
+    maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 21.7a.5.5 0 0 0 .9-.1l6.5-19a.5.5 0 0 0-.6-.6l-19 6.5a.5.5 0 0 0-.1.9l7.9 3.2a2 2 0 0 1 1.1 1.1z'/%3E%3Cpath d='m21.9 2.1-10.9 10.9'/%3E%3C/svg%3E")`,
+  }),
   circleX: css.class(glyphBase, {
     maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M15 9l-6 6'/%3E%3Cpath d='M9 9l6 6'/%3E%3C/svg%3E")`,
   }),
@@ -993,6 +997,23 @@ const styles = {
     '& > [data-part="thought-icon"]': { color: 'fg-subtle' },
   }),
   thoughtLine: css.class({ minWidth: 0, color: 'fg-subtle' }),
+  /** A turn's trigger opens the turn after another one: the air above it is what splits the two. */
+  trigger: css.class({
+    marginTop: 3,
+    // dshfiles' ⌄ closed and ⌃ open, after the time.
+    '& [data-part="fold-chevron"]': {
+      flex: 'none',
+      width: '14px',
+      height: '14px',
+      color: 'fg-subtle',
+      transform: 'rotate(90deg)',
+      transitionProperty: 'transform',
+      transitionDuration: 'fast',
+    },
+    '& [aria-expanded="true"] > [data-part="fold-chevron"]': { transform: 'rotate(-90deg)' },
+  }),
+  triggerLead: css.class({ margin: 0, color: 'fg-subtle' }),
+  triggerText: css.class({ margin: 0, marginTop: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }),
   foldFailed: css.class({ color: 'danger-ink', '&::before': { content: '"· "', color: 'fg-subtle' } }),
   /** DSH's group head: quiet, its words underlined (r11-img3), the same height as a tool row. */
   callsHead: css.class({
@@ -2175,6 +2196,36 @@ export const Timeline = TimelineDef.make({
                   h.span.class(classes(styles.thoughtLine, truncate)).children(firstLine(item.text)),
                 ),
               ...(item.open ? [h.p.class(styles.thoughtBody).children(item.text)] : []),
+            ),
+        ],
+        // dshfiles' "Message from another agent 13:04 ⌄": closed, it names what started the turn; open, it says what it said.
+        Trigger: item => [
+          h.div
+            .key(item.key)
+            .class(classes(styles.process, styles.trigger))
+            .attr('data-part', 'trigger')
+            .attr('data-turn-run', item.runId)
+            .children(
+              h.button
+                .attr('type', 'button')
+                .class(styles.thoughtHead)
+                .attr('data-part', 'trigger-head')
+                .attr('aria-expanded', item.open ? 'true' : 'false')
+                .on('click', TimelineMessage.ToggledTool({ callId: item.key }))
+                .children(
+                  h.span.class(glyphs.send).attr('data-part', 'thought-icon').attr('aria-hidden', 'true'),
+                  h.span.class(styles.toolName).children(item.label),
+                  h.span.class(styles.thoughtLine).children(TextKit.clock({ at: item.at, now: model.now })),
+                  h.span.class(iconMasks.chevron).attr('data-part', 'fold-chevron').attr('aria-hidden', 'true'),
+                ),
+              ...(item.open
+                ? [
+                    h.div
+                      .class(styles.thoughtBody)
+                      .attr('data-part', 'trigger-body')
+                      .children(h.p.class(styles.triggerLead).children('This started the turn below.'), h.p.class(styles.triggerText).children(item.text)),
+                  ]
+                : []),
             ),
         ],
         TurnEnd: item => {

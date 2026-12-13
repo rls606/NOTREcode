@@ -9,6 +9,8 @@ import {
   Quotes,
   RemoteStalls,
   remoteStallPartKind,
+  TurnTriggers,
+  turnTriggerPartKind,
 } from '../contracts.ts'
 import { Option, Schema } from 'effect'
 import type { Json } from 'effect/Schema'
@@ -143,6 +145,19 @@ export const TimelineItem = Schema.Union([
     count: Schema.Number,
     failed: Schema.Number,
     ms: Schema.Number,
+    open: Schema.Boolean,
+  }),
+  /**
+   * What started a turn the person did not (dshfiles' "Message from another agent"): a background task that reported or a
+   * message another agent sent. One collapsed row before the turn, opened to read what it said, so consecutive turns
+   * read apart instead of as one answer.
+   */
+  Schema.TaggedStruct('Trigger', {
+    key: Schema.String,
+    runId: Schema.String,
+    label: Schema.String,
+    text: Schema.String,
+    at: Schema.Number,
     open: Schema.Boolean,
   }),
   /** A step's reasoning, posted: one collapsed "Thought" row the reader may open. */
@@ -371,7 +386,9 @@ export const timelineItems = (input: TimelineInput): ReadonlyArray<Item> => {
     previousAt = message.at
     if (runId !== '') {
       const span = runSpan.get(runId)
-      runSpan.set(runId, span === undefined ? { start: lastHumanAt === 0 ? message.at : lastHumanAt, end: message.at } : { ...span, end: message.at })
+      // A turn something other than a person started (its trigger part) began when that arrived, not at the last person.
+      const begun = lastHumanAt === 0 || message.parts.some(part => part._tag === 'Extension' && part.kind === turnTriggerPartKind) ? message.at : lastHumanAt
+      runSpan.set(runId, span === undefined ? { start: begun, end: message.at } : { ...span, end: message.at })
     }
     if (isHuman) {
       const text = message.parts.flatMap(part => (part._tag === 'Text' ? [part.text] : [])).join('\n')
@@ -426,6 +443,19 @@ export const timelineItems = (input: TimelineInput): ReadonlyArray<Item> => {
           status: statusOf(callKey(stamp, part.callId), part.callId, runId),
           at: message.at,
         })
+      }
+      if (part._tag === 'Extension' && part.kind === turnTriggerPartKind) {
+        const trigger = TurnTriggers.decode(part.data)
+        if (trigger !== undefined)
+          items.push({
+            _tag: 'Trigger',
+            key: `trigger:${key}`,
+            runId,
+            label: TurnTriggers.label(trigger),
+            text: trigger.text,
+            at: message.at,
+            open: expanded.has(`trigger:${key}`),
+          })
       }
       if (part._tag === 'Extension' && part.kind === compactionKind) items.push({ _tag: 'Notice', key, text: 'Context compacted' })
       if (part._tag === 'Extension' && part.kind === modelChangePartKind) {

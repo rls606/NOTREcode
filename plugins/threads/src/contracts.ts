@@ -7,6 +7,7 @@ import { ModelChange, ModelRef } from './model-changes.ts'
 
 export { ModelChange, ModelChanges, modelChangePartKind, ModelRef } from './model-changes.ts'
 export { Interrupt, Interrupts, interruptPartKind } from './interrupts.ts'
+export { TurnTrigger, TurnTriggers, turnTriggerPartKind } from './turn-triggers.ts'
 export { RemoteStalls, remoteStallPartKind } from './remote-stalls.ts'
 export { Quote, quotePartKind, Quotes } from './quotes.ts'
 export { PromptRead, redactedArguments, redactedResult, redactToolContent } from './tool-content-redaction.ts'

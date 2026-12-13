@@ -74,6 +74,25 @@ const ClaudeModelUsage = Schema.Struct({
   costUSD: Schema.optionalKey(Schema.Number),
 })
 
+/** A message another session sent this one, as Claude Code hands it to the model: `<cross-session-message from="…">…`. */
+const crossSessionPattern = /^\s*<cross-session-message\b[^>]*>([\s\S]*?)(?:<\/cross-session-message>\s*)?$/u
+
+/** The text of a user line that is another session's message; undefined for the person's own words or a tool result. */
+const crossSessionText = (content: string | ReadonlyArray<Schema.Json>): string | undefined => {
+  const texts =
+    typeof content === 'string'
+      ? [content]
+      : content.flatMap(raw => {
+          const block = decodeClaudeBlock(raw)
+          return Option.isSome(block) && block.value.type === 'text' ? [block.value.text] : []
+        })
+  for (const text of texts) {
+    const match = crossSessionPattern.exec(text)
+    if (match !== null) return (match[1] ?? '').trim()
+  }
+  return undefined
+}
+
 const ClaudeLine = Schema.Union([
   Schema.Struct({ type: Schema.Literal('rate_limit_event'), rate_limit_info: ClaudeRateLimitInfo }),
   // A background subagent finished: its outcome is the answer of the `Agent` call that started it.
@@ -266,6 +285,8 @@ const claudeEvents = (line: string): Option.Option<ReadonlyArray<ExternalEvent>>
         output: { status: value.status, summary: value.summary ?? null },
         isError: value.status !== 'completed',
       },
+      // A warm session's next turn starts from this report when it arrives after the turn that launched the task.
+      ...(value.subtype === 'task_notification' ? [{ _tag: 'Trigger' as const, source: 'task' as const, text: value.summary ?? value.status }] : []),
     ])
   if (value.type === 'system') {
     const events: Array<ExternalEvent> = [{ _tag: 'Session', sessionId: value.session_id }]
@@ -300,6 +321,8 @@ const claudeEvents = (line: string): Option.Option<ReadonlyArray<ExternalEvent>>
     return Option.some(events)
   }
   if (value.type === 'user') {
+    const sent = crossSessionText(value.message.content)
+    if (sent !== undefined) return Option.some([{ _tag: 'Trigger', source: 'agent', text: sent }])
     if (typeof value.message.content === 'string') return Option.some([])
     const parent = value.parent_tool_use_id ?? null
     // A background subagent's launch answers its `Agent` call with metadata the CLI asks never to quote; the call's real

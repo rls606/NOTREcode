@@ -5,6 +5,8 @@ the typecheck) on other machines. This directory is
 that harness; [verification/README.md](../../verification/README.md#run-heavy-tests-on-a-remote-worker) is what a user
 runs. `node --run test:remote -- preflight` runs `node --run preflight` (every static landing check at once, each red step
 named, the steps the lander regenerates reported apart) as one job on the roomiest worker, and never on this machine.
+A shard that runs past `NOTRECODE_TEST_REMOTE_SHARD_MINUTES` (30) counts as timed out; the nightly system run on main
+(`tooling/land-queue/main-system.sh`) raises it to 120.
 
 | File           | What it owns                                                                                                                                                                                               |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

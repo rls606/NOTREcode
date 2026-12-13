@@ -15,13 +15,18 @@ git init -q -b main "$T/src" && git -C "$T/src" commit -q --allow-empty -m one &
 MAIN=$(git -C "$T/src" rev-parse HEAD)
 git init -q --bare "$T/push.git" && git -C "$T/push.git" remote add origin "$T/origin.git"
 mkdir -p "$T/fleet" "$T/bin"
+REAL_NODE=$(command -v node)
 cat >"$T/bin/node" <<EOF
 #!/usr/bin/env bash
+[ "\$1" = -e ] && exec "$REAL_NODE" "\$@"
 echo "node \$*" >>"$T/calls"
 case \$(cat "$T/scenario") in
   red) printf '%s\n' '[w1]  FAIL  |system| apps/web/test/onboarding.system.test.ts > onboarding > opens the wizard 812ms' \
     '[w1]       Tests  1 failed | 9 passed (10)' '[w2]  FAIL  |system| apps/tui/test/boot.system.test.ts > boots [ apps/tui/test/boot.system.test.ts ]' \
-    '[w2]       Tests  1 failed | 9 passed (10)' '[remote] system: 2 shards on w1, w2' '[remote] verdict for system:' '[remote]   1/2  w1  red' '[remote]   2/2  w2  red'; exit 1 ;;
+    '[w2]       Tests  1 failed | 9 passed (10)' '  [stderr] {"event":"failed-case","project":"system","file":"apps/web/test/onboarding.system.test.ts","test":"onboarding > opens the wizard"}' '[remote] system: 2 shards on w1, w2' '[remote] verdict for system:' '[remote]   1/2  w1  red' '[remote]   2/2  w2  red'; exit 1 ;;
+  timeout) printf '%s\n' '[w1] {"event":"failed-case","project":"system","file":"apps/web/test/docks.system.test.ts","test":"docks > moves a \\"thread\\""}' \
+    '  [stderr] {"event":"failed-case","project":"system","file":"apps/web/test/docks.system.test.ts","test":"docks > moves a \\"thread\\""}' \
+    '[remote] system: 2 shards on w1, w2' '[remote] shard 1/2 on w1: timed out in 1809.8s' '[remote] verdict for system:' '[remote]   1/2  w1  -  timed out'; exit 1 ;;
   half) printf '%s\n' '[w1]       Tests  10 passed (10)' '[remote] system: 2 shards on w1, w2' '[remote] verdict for system:'; exit 1 ;;
 esac
 EOF
@@ -53,6 +58,11 @@ check "the same main is not run twice" '[ "$(cat "$T/rc")" = 0 ] && grep -q "alr
 cp "$T/kr-l2" "$T/kr-l2.before"; echo half >"$T/scenario"; : >"$T/calls"
 (cd "$T" && PATH="$T/bin:$PATH" LANDQ_CONFIG=$T/landq.conf MAIN_SYSTEM_FORCE=1 bash "$MS" >"$T/out" 2>&1; echo $? >"$T/rc")
 check "an incomplete run (1 of 2 shard summaries) changes nothing and says so" '[ "$(cat "$T/rc")" = 1 ] && grep -q "INCOMPLETE (rc=1, 1 of 2" "$T/out" && cmp -s "$T/kr-l2" "$T/kr-l2.before" && grep -c . "$T/fleet/main-system/reds.txt" | grep -qx 2'
+git -C "$T/src" commit -q --allow-empty -m two && git -C "$T/src" push -q "$T/origin.git" main; MAIN2=$(git -C "$T/src" rev-parse HEAD)
+echo timeout >"$T/scenario"; : >"$T/calls"; run
+R3='apps/web/test/docks.system.test.ts > docks > moves a "thread"'
+check "a timed-out run still records the reds it printed, once, and keeps the known ones" '[ "$(cat "$T/rc")" = 0 ] && grep -q PARTIAL "$T/out" && grep -qxF "$R3" "$T/fleet/main-system/reds.txt" && grep -qxF "$R1" "$T/fleet/main-system/reds.txt" && [ "$(grep -c . "$T/fleet/main-system/reds.txt")" = 3 ] && grep -qxF "red $R3" "$T/kr-l2"'
+check "a partial run leaves that main to run again" '[ "$(cat "$T/fleet/main-system/last-sha")" = "$MAIN" ] && : >"$T/calls" && run && grep -q "^node --run" "$T/calls"'
 check "the lock is released" '[ ! -d "$T/fleet/main-system/.lock" ]'
 [ "${STUB_DEBUG:-0}" = 1 ] && { echo "--- out"; cat "$T/out"; echo "--- calls"; cat "$T/calls"; }
 echo "pass=$pass fail=$fail"

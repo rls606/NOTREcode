@@ -112,6 +112,8 @@ const runShard = Effect.fn('remote tests shard')(function* (input: {
   readonly job: ReadonlyArray<string>
   readonly kernel: KernelShape
   readonly root: string
+  /** How long one shard may run before it counts as timed out (`NOTRECODE_TEST_REMOTE_SHARD_MINUTES`, 30). */
+  readonly shardTimeoutMs: number
   readonly stdio: Stdio.Stdio
 }): Effect.fn.Return<ShardedRun, PlatformError.PlatformError> {
   const planned = input.candidates.find(connection => connection.worker.workerId === input.assignment.workerId)
@@ -130,7 +132,7 @@ const runShard = Effect.fn('remote tests shard')(function* (input: {
         binary: 'bash',
         args: ['tooling/test-remote/worker.sh', ...input.job.slice(0, 1), ...shardArgs(input.assignment.shard), ...input.job.slice(1)],
         env: { NOTRECODE_ENROLLMENT_TOKEN: null, NOTRECODE_TEST_REMOTE_SLOTS: String(connection.worker.slots) },
-        timeoutMs: 30 * 60_000,
+        timeoutMs: input.shardTimeoutMs,
       },
       stdout: out.write,
       stderr: err.write,
@@ -210,6 +212,8 @@ const program = Effect.gen(function* () {
     ssh: Config.String('NOTRECODE_TEST_REMOTE_SSH').pipe(Config.withDefault('')),
     // A test run needs its snapshot and one node_modules tree, not the room fleet's general 8 GB floor keeps for any job.
     minFreeDiskMb: Config.Number('NOTRECODE_TEST_REMOTE_MIN_FREE_DISK_MB').pipe(Config.withDefault(4096)),
+    // The whole system project on main overnight (tooling/land-queue/main-system.sh) outlasts a working-day shard.
+    shardMinutes: Config.Number('NOTRECODE_TEST_REMOTE_SHARD_MINUTES').pipe(Config.withDefault(30)),
   })
   // The one file that carries the same list: untracked, so which machines a run reaches never lands in the repository.
   const workersFile = path.join(root, '.notrecode/test-workers.json')
@@ -266,9 +270,15 @@ const program = Effect.gen(function* () {
   const outcomes = yield* Effect.forEach(
     jobs,
     job =>
-      runShard({ assignment: job.assignment, candidates: connections, job: job.job, kernel, root, stdio }).pipe(
-        Effect.map(outcome => ({ label: job.label, outcome })),
-      ),
+      runShard({
+        assignment: job.assignment,
+        candidates: connections,
+        job: job.job,
+        kernel,
+        root,
+        shardTimeoutMs: configured.shardMinutes * 60_000,
+        stdio,
+      }).pipe(Effect.map(outcome => ({ label: job.label, outcome }))),
     { concurrency: 'unbounded' },
   )
   yield* Effect.forEach(

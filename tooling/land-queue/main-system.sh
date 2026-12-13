@@ -9,8 +9,10 @@
 #     main), so a gate counts them as already-red-on-main instead of new,
 #   - logs one summary line to <fleet>/land-queue.log and, on a NEW red, messages main_check_leads and appends to
 #     main_check_notify, as main-check does for the unit project.
-# An incomplete run (a shard without vitest's summary, no verdict, a timeout) changes nothing and says so.
-# One run at a time; a main already checked is skipped unless MAIN_SYSTEM_FORCE=1.
+# An incomplete run (a shard without vitest's summary, no verdict, a timeout) still records the reds it printed, but
+# only adds to the known list (it proves nothing green) and leaves that main to run again; with no red read it changes
+# nothing. Shards get MAIN_SYSTEM_SHARD_MINUTES (120) through NOTRECODE_TEST_REMOTE_SHARD_MINUTES.
+# One run at a time; a main whose run completed is skipped unless MAIN_SYSTEM_FORCE=1.
 #
 # Locations come from landq.conf (LANDQ_CONFIG; tooling/land-queue/setup-lander.sh --queue): fleet, repo, every `host`
 # line with a config= (a when=unreachable host is no lander), main_check_leads, main_check_notify, and the optional
@@ -44,7 +46,9 @@ W=$PWD/$OUT/wt
   && nice -n 10 pnpm install --frozen-lockfile --prefer-offline >/dev/null 2>&1 ) || { log "main-system ${sha:0:12}: INCOMPLETE (checkout or install failed in $W), known reds kept"; exit 1; }
 [ -z "$WORKERS" ] || { mkdir -p "$W/.notrecode" && cp "$WORKERS" "$W/.notrecode/test-workers.json"; }
 RUN=$OUT/system-$sha.log
-(cd "$W" && nice -n 10 timeout "${MAIN_SYSTEM_TIMEOUT:-3600}" node --run test:remote -- system) >"$RUN" 2>&1
+# 2026-12-13 proof on 442303cf: both shards of the whole system project hit test:remote's 30-minute shard timeout.
+MIN=${MAIN_SYSTEM_SHARD_MINUTES:-120}
+(cd "$W" && NOTRECODE_TEST_REMOTE_SHARD_MINUTES=$MIN nice -n 10 timeout "${MAIN_SYSTEM_TIMEOUT:-$((MIN * 60 + 900))}" node --run test:remote -- system) >"$RUN" 2>&1
 rc=$?
 # test:remote prefixes each shard's lines with `[<worker>] ` and repeats the tails as `  [stdout] `; one copy is enough.
 sed 's/\x1b\[[0-9;]*m//g' "$RUN" >"$OUT/raw.log"
@@ -53,20 +57,30 @@ shards=$(sed -n 's/^\[remote\] system: \([0-9][0-9]*\) shards on .*/\1/p' "$OUT/
 # One vitest summary per shard, each under its worker's own prefix (one shard per worker).
 summaries=$(grep -E '^\[[^]]+\] +Tests ' "$OUT/raw.log" | grep -v '^\[remote\]' | cut -d']' -f1 | sort -u | wc -l | tr -d ' ')
 total=$(grep -E '^\[[^]]+\] +Tests ' "$OUT/raw.log" | grep -v '^\[remote\]' | sed -E 's/^[^]]*\] +Tests +//' | tr '\n' ';')
+complete=1
 if [ "$rc" = 124 ] || [ -z "$shards" ] || ! grep -q '^\[remote\] verdict for system' "$OUT/raw.log" || grep -q '^\[remote\]   .*unplaced' "$OUT/raw.log" \
-  || [ "$summaries" -lt "$shards" ]; then
-  log "main-system ${sha:0:12}: INCOMPLETE (rc=$rc, ${summaries:-0} of ${shards:-?} shard summaries; $FLEET/$RUN), known reds kept"
-  exit 1
+  || [ "$summaries" -lt "$shards" ]; then complete=0; fi
+# The reds: vitest's FAIL lines, plus the `failed-case` events the repo's reporter prints as each test fails, which a
+# shard that later timed out still printed (the proof run named eight real reds before both shards timed out).
+{ grep -E '^ FAIL ' "$OUT/plain.log" | sed -E 's/^ FAIL +(\|?[a-z]+\|? +)?//; s/ +\[ [^]]* \]$//; s/ +[0-9]+ms$//'
+  grep '^{"event":"failed-case"' "$OUT/plain.log" | node -e 'for (const line of require("fs").readFileSync(0, "utf8").split("\n")) {
+    try { const o = JSON.parse(line); if (typeof o.file === "string" && typeof o.test === "string") console.log(`${o.file} > ${o.test}`) } catch {} }'
+} | grep -E '^[^ ]+\.test\.[cm]?[jt]sx?( > |$)' | sort -u >"$OUT/found.txt"
+note=""
+if [ "$complete" = 0 ]; then
+  # A partial run proves its reds red, never the others green: the known list only grows, and the same main runs again.
+  [ -s "$OUT/found.txt" ] || { log "main-system ${sha:0:12}: INCOMPLETE (rc=$rc, ${summaries:-0} of ${shards:-?} shard summaries, no red read; $FLEET/$RUN), known reds kept"; exit 1; }
+  sort -u "$OUT/found.txt" "$OUT/reds.txt" 2>/dev/null >"$OUT/reds-$sha.txt"
+  note=" PARTIAL (rc=$rc, ${summaries:-0} of ${shards:-?} shard summaries; known reds only grow, this main runs again)"
+else
+  if ! [ -s "$OUT/found.txt" ] && { [ "$rc" != 0 ] || echo "$total" | grep -q failed; }; then
+    log "main-system ${sha:0:12}: the run failed (rc=$rc, $total) but no test id was read; known reds kept ($FLEET/$RUN)"
+    exit 1
+  fi
+  cp "$OUT/found.txt" "$OUT/reds-$sha.txt"
 fi
-grep -E '^ FAIL ' "$OUT/plain.log" | sed -E 's/^ FAIL +(\|?[a-z]+\|? +)?//; s/ +\[ [^]]* \]$//; s/ +[0-9]+ms$//' \
-  | grep -E '^[^ ]+\.test\.[cm]?[jt]sx?( > |$)' | sort -u >"$OUT/reds-$sha.txt"
-if ! [ -s "$OUT/reds-$sha.txt" ] && { [ "$rc" != 0 ] || echo "$total" | grep -q failed; }; then
-  log "main-system ${sha:0:12}: the run failed (rc=$rc, $total) but no test id was read; known reds kept ($FLEET/$RUN)"
-  exit 1
-fi
-prev=$(cat "$OUT/last-sha" 2>/dev/null)
-new=$( [ -n "$prev" ] && grep -vxF -f "$OUT/reds-$prev.txt" "$OUT/reds-$sha.txt" 2>/dev/null)
-[ -n "$prev" ] || new=$(cat "$OUT/reds-$sha.txt")
+new=$(grep -vxF -f "$OUT/reds.txt" "$OUT/found.txt" 2>/dev/null || true)
+[ -f "$OUT/reds.txt" ] || new=$(cat "$OUT/found.txt")
 cp "$OUT/reds-$sha.txt" "$OUT/reds.txt.new" && mv "$OUT/reds.txt.new" "$OUT/reds.txt"
 # Every lander's known reds: appended and deduplicated; `checked <file>` only when that list is on this very main.
 sed -n 's/^host //p' "$CONF" | grep -v 'when=unreachable' | while IFS= read -r h; do
@@ -84,6 +98,6 @@ Fix or quarantine today (AGENTS.md toolchain 9). Full log: $FLEET/$RUN"
   for s in $LEADS; do dshx comm send --quiet --principal main-system "$s" "$msg" >/dev/null 2>&1 || echo "LEAD_NOTICE_FAILED $s"; done
   [ -n "$NOTIFY" ] && printf '%s\n' "$new" | sed "s/^/$(date +%H:%M) MAIN-RED (system) /; s/\$/ after ${sha:0:12}/" >>"$NOTIFY"
 fi
-echo "$sha" >"$OUT/last-sha"
-log "main-system ${sha:0:12}: $(wc -l <"$OUT/reds-$sha.txt" | tr -d ' ') red, $(printf '%s' "$new" | grep -c .) new, $(( $(date +%s) - start ))s, $total"
+[ "$complete" = 1 ] && echo "$sha" >"$OUT/last-sha"
+log "main-system ${sha:0:12}: $(wc -l <"$OUT/reds-$sha.txt" | tr -d ' ') red, $(printf '%s' "$new" | grep -c .) new, $(( $(date +%s) - start ))s, $total$note"
 ls -t "$OUT"/system-*.log 2>/dev/null | tail -n +8 | while read -r f; do s=${f##*system-}; rm -f "$f" "$OUT/reds-${s%.log}.txt"; done

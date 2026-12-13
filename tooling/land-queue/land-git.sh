@@ -515,21 +515,15 @@ unit_tests() { # → tests.log; SELECTNOTE says what ran and why
 # installing and rerunning the files in a worktree at origin/main — 4 minutes in one gate, and main has to be installed
 # again for a question a full run already answered. main-check runs the whole unit project on main after every push and
 # leaves results.json (a `failed` flag per file) beside the sha it ran: a file recorded green cannot be red on main, a
-# file recorded red is, and only a file no record saw — or one a landing touched since that sha — needs the worktree.
+# file recorded red is. Which files the record still answers for on today's main is plugins/integration-queue's
+# base-reds (2026-12-13: a record that trusted "the test file did not change" answered green for two tree guards main had
+# turned red, and 15 of 22 refusals that evening were main's): only its own sha answers a tree guard, and an older one
+# answers only a file whose imports, reads and listed folders main left alone.
 record_answer() { # record_answer <file>... → one `<green|red|unknown> <file>` line; reads the record for origin/main
-  local results=$LANDER_TEST_MAP/results.json rec changed=""
-  rec=$(tr -d '[:space:]' 2>/dev/null <"$LANDER_TEST_MAP/sha")
-  if [ -n "$rec" ] && git -C "$R" cat-file -e "$rec^{commit}" 2>/dev/null; then
-    [ "$rec" = "$main" ] || changed=$(git -C "$R" diff --name-only "$rec".."$main" 2>/dev/null | tr '\n' ' ')
-  else rec=""; fi
-  node -e '
-    const fs = require("fs"); const [results, rec, changed, ...files] = process.argv.slice(1)
-    let known = {}; try { known = JSON.parse(fs.readFileSync(results, "utf8")).projects.unit.files } catch {}
-    const touched = new Set(changed.split(" "))
-    for (const file of files) {
-      const entry = known[file]
-      console.log((!rec || touched.has(file) || entry === undefined ? "unknown" : entry.failed ? "red" : "green") + " " + file)
-    }' "$results" "$rec" "$changed" "$@" 2>/dev/null || for f in "$@"; do echo "unknown $f"; done
+  [ -f plugins/project-checks/src/tree-guards.ts ] \
+    && node --input-type=module -e 'const m = await import(process.cwd() + "/plugins/project-checks/src/tree-guards.ts"); console.log(m.treeGuardsIn(process.argv.slice(1)).join("\n"))' "$@" >"$G/own-guards.txt" 2>/dev/null
+  node plugins/integration-queue/src/base-reds-main.ts --map "$LANDER_TEST_MAP" --base "$main" --repo "$R" --guards "$G/own-guards.txt" "$@" 2>/dev/null \
+    || for f in "$@"; do echo "unknown $f"; done
 }
 
 # 2026-12-13: main-check stopped writing the map on Dec 8 (its git dir was a deleted thread folder) and no verdict said

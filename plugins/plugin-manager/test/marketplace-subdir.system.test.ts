@@ -46,7 +46,7 @@ const writePlugin = (options: { readonly directory: string; readonly version?: s
     yield* write('scripts/lint.sh', '#!/bin/sh\necho lint\n')
     yield* write('commands/review.md', '---\ndescription: Review the current diff\n---\n\nReview the current diff.\n')
     yield* write('agents/reviewer.md', '---\nname: Reviewer\ndescription: Reviews diffs for bugs and missing tests.\n---\n\nReport bugs with file and line.\n')
-    yield* write('skills/changelog/SKILL.md', '---\nname: changelog\ndescription: Writes a changelog entry.\n---\n\nWrite one entry.\n')
+    yield* write('skills/release-notes/SKILL.md', '---\nname: release-notes\ndescription: Writes a release-notes entry.\n---\n\nWrite one entry.\n')
   })
 
 describe('plugin manager, marketplace git-subdir entries', () => {
@@ -103,7 +103,7 @@ describe('plugin manager, marketplace git-subdir entries', () => {
           'change plugin prompt-stash',
           'add mcp linter',
           'add agent reviewer',
-          'add skill changelog',
+          'add skill release-notes',
           'add prompt /review — Review the current diff',
         ])
 

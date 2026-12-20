@@ -67,6 +67,10 @@ const jjTrunk = '(trunk() | bookmarks("main") | bookmarks("master") | bookmarks(
  * left out.
  */
 const jjWorkRevset = `(${jjTrunk}..(@ | working_copies() | bookmarks()) | ${jjTrunk}) ~ root()`
+/** A revset narrowed to the revisions that changed one of `paths` (`files("<path>")`, quotes and backslashes escaped). */
+const jjPathRevset = (revset: string, paths: ReadonlyArray<string>) =>
+  paths.length === 0 ? revset : `(${revset}) & (${paths.map(file => `files("${file.replace(/[\\"]/g, '\\$&')}")`).join(' | ')})`
+
 const jjFullRevset = `(trunk()..(@ | working_copies() | bookmarks()) | ancestors(trunk(), 10)) ~ root()`
 
 /** What Show landed adds to the current view: the revisions the full view lists and the work-in-progress one leaves out. */
@@ -548,7 +552,13 @@ export const vcsHistoryContributions = ({ jj, git, fs, path, jjBackend }: VcsHis
     return lines(yield* git.text(['for-each-ref', '--format=%(refname)', ...[...trunkNames].map(name => `refs/heads/${name}`)], { cwd: root }))
   })
 
-  const gitLog = Effect.fn('vcs log git')(function* (root: string, revset: string | undefined, limit: number, hideLanded: boolean) {
+  const gitLog = Effect.fn('vcs log git')(function* (
+    root: string,
+    revset: string | undefined,
+    limit: number,
+    hideLanded: boolean,
+    paths: ReadonlyArray<string>,
+  ) {
     const worktrees = yield* gitWorktrees(root)
     const head = yield* gitHead(root)
     const format = ['%H', '%h', '%P', '%T', '%an', '%at', '%D', '%s'].join('%x1f')
@@ -566,10 +576,14 @@ export const vcsHistoryContributions = ({ jj, git, fs, path, jjBackend }: VcsHis
     const exclusions = hideLanded && revset === undefined ? (yield* gitTrunkRefs(root)).map(ref => `${ref}^@`) : []
     const view = [...currentView, ...(Array.isReadonlyArrayEmpty(exclusions) ? [] : ['--not', ...exclusions])]
     const revisions = revset === undefined ? view : ['--end-of-options', ...revset.split(/\s+/)]
-    const output = yield* git.text(['log', '--no-color', '--topo-order', '--decorate=full', `--format=%x1e${format}`, '-n', String(limit + 1), ...revisions], {
-      cwd: root,
-      maxOutputBytes: logOutputBytes,
-    })
+    const pathspec = Array.isReadonlyArrayEmpty(paths) ? [] : ['--', ...paths]
+    const output = yield* git.text(
+      ['log', '--no-color', '--topo-order', '--decorate=full', `--format=%x1e${format}`, '-n', String(limit + 1), ...revisions, ...pathspec],
+      {
+        cwd: root,
+        maxOutputBytes: logOutputBytes,
+      },
+    )
     const records = output
       .split('\u001e')
       .map(record => record.trim())
@@ -611,7 +625,7 @@ export const vcsHistoryContributions = ({ jj, git, fs, path, jjBackend }: VcsHis
         immutable: false,
       }
     })
-    const uncommitted = revset === undefined ? yield* gitUncommitted(root, head) : null
+    const uncommitted = revset === undefined && Array.isReadonlyArrayEmpty(paths) ? yield* gitUncommitted(root, head) : null
 
     const listed = uncommitted === null ? unplaced : [uncommitted, ...unplaced.map(revision => ({ ...revision, workingCopy: false }))]
     // The landed commits the view left out: every ancestor of the trunks' parents, counted up to one past `limit`.
@@ -882,13 +896,15 @@ export const vcsHistoryContributions = ({ jj, git, fs, path, jjBackend }: VcsHis
           // The Schema's decoding default answers a transport's omitted field; `kernel.invoke` hands its typed input straight
           // to the implementation, so the same default is applied here.
           const hideLanded = input.hideLanded ?? true
-          const jjWorkView = located.vcs === 'jj' && hideLanded && input.revset === undefined
+          const paths = input.paths ?? []
+          // A path filter reads the full view: the work view's landed-copy pass has no path-aware read.
+          const jjWorkView = located.vcs === 'jj' && hideLanded && input.revset === undefined && paths.length === 0
           const read =
             located.vcs === 'git'
-              ? yield* gitLog(located.root, input.revset, limit, hideLanded)
+              ? yield* gitLog(located.root, input.revset, limit, hideLanded, paths)
               : jjWorkView
                 ? yield* jjWorkLog(located.root, limit)
-                : yield* jjLog(located.root, input.revset ?? jjFullRevset, limit)
+                : yield* jjLog(located.root, jjPathRevset(input.revset ?? jjFullRevset, paths), limit)
           const checkout = located.vcs === 'jj' ? yield* jjCheckout(located.root) : yield* gitCheckout(located.root)
           const landedHidden = jjWorkView ? Math.min(read.landedHidden + (yield* jjLandedHidden(located.root, limit)), limit + 1) : read.landedHidden
           // Git's uncommitted row comes on top of the `limit` commits, never in place of one.

@@ -6,12 +6,22 @@
   "type": "module",
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@effect/ui": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@notrecode/events-bus": "workspace:*",
+    "@notrecode/kernel": "workspace:*",
+    "@notrecode/kernel-test": "workspace:*",
     "@notrecode/mcp": "workspace:*",
     "@notrecode/runtime": "workspace:*",
     "@notrecode/runtime-contracts": "workspace:*",
     "@notrecode/skills": "workspace:*",
     "@notrecode/ui-scenes": "workspace:*",
+    "@notrecode/threads": "workspace:*",
+    "@notrecode/tools-core": "workspace:*",
+    "@notrecode/web-plugin": "workspace:*",
     "@notrecode/web-testing": "workspace:*",
+    "@notrecode/workspace": "workspace:*",
+    "effect": "catalog:",
     "happy-dom": "catalog:"
   }
 }

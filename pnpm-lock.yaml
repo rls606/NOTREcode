@@ -8616,6 +8616,9 @@ importers:
       '@notrecode/web-plugin':
         specifier: workspace:*
         version: link:../../packages/web-plugin
+      '@notrecode/workspace':
+        specifier: workspace:*
+        version: link:../workspace
       effect:
         specifier: 'catalog:'
         version: 4.1.7
@@ -8629,6 +8632,21 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)(redis@6.3.1(@opentelemetry/api@1.9.1))
+      '@effect/ui':
+        specifier: 'catalog:'
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui@4d6d7ec(patch_hash=85f38f83a256467a4d7abaf8729b5c3b3b5a04cd318e698adb9813b90f719619)(effect@4.1.7)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.1.7(effect@4.1.7)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      '@notrecode/events-bus':
+        specifier: workspace:*
+        version: link:../../events-bus
+      '@notrecode/kernel':
+        specifier: workspace:*
+        version: link:../../../packages/kernel
+      '@notrecode/kernel-test':
+        specifier: workspace:*
+        version: link:../../../packages/kernel/test
       '@notrecode/mcp':
         specifier: workspace:*
         version: link:../../mcp
@@ -8641,12 +8659,27 @@ importers:
       '@notrecode/skills':
         specifier: workspace:*
         version: link:..
+      '@notrecode/threads':
+        specifier: workspace:*
+        version: link:../../threads
+      '@notrecode/tools-core':
+        specifier: workspace:*
+        version: link:../../tools-core
       '@notrecode/ui-scenes':
         specifier: workspace:*
         version: link:../../../packages/ui-scenes
+      '@notrecode/web-plugin':
+        specifier: workspace:*
+        version: link:../../../packages/web-plugin
       '@notrecode/web-testing':
         specifier: workspace:*
         version: link:../../../packages/web-testing
+      '@notrecode/workspace':
+        specifier: workspace:*
+        version: link:../../workspace
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
       happy-dom:
         specifier: 'catalog:'
         version: 21.0.4

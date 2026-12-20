@@ -347,7 +347,7 @@ describe('planning commands from exposure', () => {
       const directory = path.join(home, 'cache', 'cli-commands')
       yield* fs.makeDirectory(directory, { recursive: true })
       // The format a build writes today: any other one reads as stale, and a stale manifest is refreshed or skipped.
-      const manifest = { format: 9, key: 'x', generation: 'g', operations: [exposed('notes.add', { type: 'object', properties: {} })] }
+      const manifest = { format: 10, key: 'x', generation: 'g', operations: [exposed('notes.add', { type: 'object', properties: {} })] }
       yield* fs.writeFileString(path.join(directory, `${hash}.json`), JSON.stringify(manifest))
       const handWritten = yield* generatedFor.args(['threads', 'show', 'x']).pipe(Effect.provide(env))
       assert.strictEqual(handWritten.commands.length, 0)

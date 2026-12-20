@@ -12,6 +12,8 @@ import {
   AskRemoveSkill,
   ImportSkill,
   LoadDetail,
+  LoadDiff,
+  LoadHistory,
   LoadImportable,
   LoadSkills,
   RemoveSkill,
@@ -23,6 +25,7 @@ import {
 import Island, { Skills } from '../src/ui/skills.ts'
 import { skillsBuiltin } from '../src/builtin.ts'
 import * as skillsUi from '../src/ui-metadata.ts'
+import { noHistory } from './history-fixture.ts'
 
 /**
  * Skills (`plans/work/ui-parity.md` §4.5): `skills.list` with Show (`skills.get`), Remove behind a confirmation, and the other
@@ -107,6 +110,7 @@ describe('Skills on Effect UI', () => {
         .expectExact(LoadDetail.make({ name: 'tdd' }))
         .expectMount(FocusDrawer({}))
         .resolve(LoadDetail, SkillsMessage.LoadedDetail({ detail: detail('tdd') }))
+        .resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('tdd') }))
         .expect(drawer)
         .toHaveAttribute('role', 'dialog')
         .expect(Locator.inside(drawer, Locator.text('/home/me/.notrecode/skills/tdd')))
@@ -129,6 +133,55 @@ describe('Skills on Effect UI', () => {
     }),
   )
 
+  it.effect("scene: the drawer lists the commits that changed the skill and opens one commit's diff, or says the history is unknown", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SkillsNoDeps, {}).pipe(Effect.map(s => s.resolve(skillsUrl.reading, skillsUrl.defaults)))
+      const drawer = Locator.attr('data-skill-drawer', 'tdd')
+      const commit = 'abcdef0123456789abcdef0123456789abcdef01'
+      s.resolve(LoadSkills, loaded([skill('tdd', 'installed')]))
+        .click(Locator.attr('data-skill-open', 'tdd'))
+        .resolve(skillsUrl.writing, undefined)
+        .expectMount(FocusDrawer({}))
+        .resolve(LoadDetail, SkillsMessage.LoadedDetail({ detail: detail('tdd') }))
+        .expect(Locator.inside(drawer, Locator.attr('data-skill-history-loading')))
+        .toExist()
+        .resolve(
+          LoadHistory,
+          SkillsMessage.LoadedHistory({
+            history: {
+              name: 'tdd',
+              source: 'checkout',
+              commits: [{ commit, title: 'feat(skills): tighten tdd', author: 'Alex', at: 1_766_188_800_000 }],
+              reason: null,
+            },
+          }),
+        )
+        .expect(Locator.inside(drawer, Locator.text('feat(skills): tighten tdd')))
+        .toExist()
+        .click(Locator.attr('data-skill-commit', commit))
+        .expectExact(LoadDiff.make({ name: 'tdd', commit }))
+        .resolve(LoadDiff, SkillsMessage.LoadedDiff({ diff: { name: 'tdd', commit, patch: '+Run the failing test first.', truncated: false } }))
+        .expect(Locator.attr('data-skill-diff', commit))
+        .toHaveText('+Run the failing test first.')
+    }),
+  )
+
+  it.effect('scene: a skill with no repository says its history is unknown and why, never an empty list', () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SkillsNoDeps, {}).pipe(Effect.map(s => s.resolve(skillsUrl.reading, skillsUrl.defaults)))
+      s.resolve(LoadSkills, loaded([skill('tdd', 'installed')]))
+        .click(Locator.attr('data-skill-open', 'tdd'))
+        .resolve(skillsUrl.writing, undefined)
+        .expectMount(FocusDrawer({}))
+        .resolve(LoadDetail, SkillsMessage.LoadedDetail({ detail: detail('tdd') }))
+        .resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('tdd') }))
+        .expect(Locator.attr('data-skill-history-unknown'))
+        .toExist()
+        .expect(Locator.attr('data-skill-commits'))
+        .toBeAbsent()
+    }),
+  )
+
   it.effect('scene: a project skill has no Remove in its drawer, and Close puts the drawer away', () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SkillsNoDeps, {}).pipe(Effect.map(s => s.resolve(skillsUrl.reading, skillsUrl.defaults)))
@@ -138,6 +191,7 @@ describe('Skills on Effect UI', () => {
         .resolve(skillsUrl.writing, undefined)
         .expectMount(FocusDrawer({}))
         .resolve(LoadDetail, SkillsMessage.LoadedDetail({ detail: { ...detail('repo-map'), origin: 'project' } }))
+        .resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('repo-map') }))
         .expect(Locator.inside(drawer, button('Remove')))
         .toBeAbsent()
         .click(Locator.inside(drawer, button('Close')))
@@ -215,6 +269,7 @@ describe('Skills on Effect UI', () => {
         Component.provide([
           LoadSkills.layer,
           LoadDetail.layer,
+          LoadHistory.layer,
           LoadImportable.layer,
           ImportSkill.layer,
           RemoveSkill.layer,
@@ -298,6 +353,7 @@ describe('the Skills panel keeps its search and open skill in the URL', () => {
         .expectExact(LoadDetail.make({ name: 'tdd' }))
         .expectMount(FocusDrawer({}))
         .resolve(LoadDetail, SkillsMessage.LoadedDetail({ detail: detail('tdd') }))
+        .resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('tdd') }))
         .expect(Locator.attr('data-skill-drawer', 'tdd'))
         .toExist()
     }),

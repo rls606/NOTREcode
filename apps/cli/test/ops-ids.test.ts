@@ -426,7 +426,9 @@ shell.kill
 shell.output
 shell.run
 skills.add
+skills.diff
 skills.get
+skills.history
 skills.import
 skills.importable
 skills.list

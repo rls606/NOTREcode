@@ -15,9 +15,9 @@ import {
   triggersUpdate,
   type TriggerSpec,
 } from '@notrecode/triggers/contracts'
-import { Cause, Clock, Effect, FileSystem, Match, Option, Path, Record, Schema } from 'effect'
+import { Cause, Clock, Effect, FileSystem, Match, Option, Path, Record, Schema, Stream } from 'effect'
 import * as Digest from 'effect/crypto/Digest'
-import type { ChildProcessSpawner } from 'effect/process'
+import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 import { ClaudeCode } from './claude-code.ts'
 import {
   AnyPack,
@@ -28,6 +28,7 @@ import {
   type Lockfile,
   type PackAgent,
   PackDocument,
+  PackRepository,
   packFormat,
   PackItemKind,
   PackOrigin,
@@ -160,6 +161,8 @@ const PackRecord = Schema.Struct({
   selector: Schema.NullOr(Selector),
   scope: ConfigScope,
   installedAt: Schema.Number,
+  repository: Schema.NullOr(PackRepository),
+  commit: Schema.NullOr(Schema.String),
   document: PackDocument,
   items: Schema.Array(RecordItem),
 })
@@ -193,6 +196,29 @@ const decodeSkillPrevious = Schema.decodeUnknownOption(
 )
 const decodePluginPrevious = Schema.decodeUnknownOption(Schema.Struct({ installed: Schema.Boolean, enabled: Schema.Json, config: Schema.Json }))
 
+/** The git HEAD of the checkout holding `folder`, or null when it is no git checkout or git cannot say. */
+const headOf = (folder: string): Effect.Effect<string | null, never, ChildProcessSpawner.ChildProcessSpawner> =>
+  Effect.gen(function* () {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+    return yield* Effect.scoped(
+      Effect.gen(function* () {
+        const handle = yield* spawner.spawn(
+          ChildProcess.make('git', ['-C', folder, 'rev-parse', 'HEAD'], { extendEnv: true, stdin: 'ignore', forceKillAfter: '1 second' }),
+        )
+        const [code, stdout] = yield* Effect.all([handle.exitCode, Stream.decodeText(handle.stdout).pipe(Stream.mkString)], { concurrency: 'unbounded' })
+        const head = stdout.trim()
+
+        return Number(code) === 0 && /^[0-9a-f]{40,64}$/.test(head) ? head : null
+      }),
+    )
+  }).pipe(
+    Effect.orElseSucceed(() => null),
+    Effect.withSpan('pack checkout commit'),
+  )
+
+/** A pack's skills live in `skills/<name>` below the pack's folder in its repository (the folder named by `repository.path`, else the root). */
+const skillFolderIn = (folder: string | undefined, name: string) => [folder, 'skills', name].filter(part => part !== undefined && part !== '').join('/')
+
 /** A pack document with every part present. */
 interface Contents {
   readonly plugins: ReadonlyArray<PackPlugin>
@@ -225,6 +251,8 @@ interface Resolved {
   readonly selector: Selector | null
   /** The folder copied to `<home>/packs/files/<name>` because a mapped part runs a file from it. */
   readonly folder: string | null
+  /** The git HEAD of the checkout the pack folder was read from; null for a document, a non-git folder or a failed read. */
+  readonly commit: string | null
 }
 
 /** One planned item and the work that applies it. `apply` returns the record item, or null when there is nothing to undo. */
@@ -456,7 +484,7 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
             Effect.mapError(error => failed(`${local} is not a pack: ${error.message}`, 'Export one with `notre packs export <name>` to see the format.')),
           ),
         )
-        return { document: pack, origin: 'notrecode', unmapped: [], warnings: [], source: local, selector, folder: null } satisfies Resolved
+        return { document: pack, origin: 'notrecode', unmapped: [], warnings: [], source: local, selector, folder: null, commit: null } satisfies Resolved
       }
       const fetched = isFile ? { root: path.dirname(path.dirname(local)), describe: local } : yield* fetchRoot(options.source, options.path)
       const root = fetched.root
@@ -470,17 +498,21 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
           source: fetched.describe,
           selector,
           folder: null,
+          commit: yield* headOf(root),
         } satisfies Resolved
       const readPlugin = (folder: string, describe: string, version?: string | undefined) =>
-        Effect.map(ClaudeCode.read({ root: folder, filesRoot, version }), read => ({
-          document: read.document,
-          origin: 'claude-code' as const,
-          unmapped: read.unmapped,
-          warnings: read.warnings,
-          source: describe,
-          selector,
-          folder: read.needsFiles ? folder : null,
-        }))
+        Effect.flatMap(ClaudeCode.read({ root: folder, filesRoot, version }), read =>
+          Effect.map(headOf(folder), commit => ({
+            document: read.document,
+            origin: 'claude-code' as const,
+            unmapped: read.unmapped,
+            warnings: read.warnings,
+            source: describe,
+            selector,
+            folder: read.needsFiles ? folder : null,
+            commit,
+          })),
+        )
       if ((yield* fs.exists(marketplaceFile)) && !(yield* fs.exists(path.join(root, '.claude-plugin', 'plugin.json')))) {
         const marketplace = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(ClaudeCode.Marketplace))(yield* fs.readFileString(marketplaceFile)).pipe(
           Effect.mapError(error => failed(`${marketplaceFile} is not a Claude Code marketplace: ${error.message}`, 'Fix .claude-plugin/marketplace.json.')),
@@ -523,7 +555,16 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
   ) =>
     Effect.gen(function* () {
       if (input.pack !== undefined)
-        return { document: upgrade(input.pack), origin: 'notrecode', unmapped: [], warnings: [], source: null, selector: null, folder: null } satisfies Resolved
+        return {
+          document: upgrade(input.pack),
+          origin: 'notrecode',
+          unmapped: [],
+          warnings: [],
+          source: null,
+          selector: null,
+          folder: null,
+          commit: null,
+        } satisfies Resolved
       if (input.source !== undefined) return yield* fromSource({ source: input.source, plugin: input.plugin, path: input.path, stage })
       const found = (yield* knownPacks).find(each => each.document.name === input.name)
       // An installed pack known only from its record is read again from where it came from (or its recorded document).
@@ -539,6 +580,7 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
           source: record.value.source,
           selector,
           folder: null,
+          commit: record.value.commit,
         } satisfies Resolved
       }
       if (found === undefined)
@@ -555,6 +597,7 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
         source: null,
         selector: { name: found.document.name },
         folder: null,
+        commit: null,
       } satisfies Resolved
     })
 
@@ -798,7 +841,21 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
                 each.origin === 'installed' ? { files: each.contents, pack: each.pack } : null,
               ),
             )
-            yield* call(skillsAdd, { name: skill.name, files: skill.files, pack: name, replace: true })
+            yield* call(skillsAdd, {
+              name: skill.name,
+              files: skill.files,
+              pack: name,
+              replace: true,
+              ...(resolved.document.repository === undefined
+                ? {}
+                : {
+                    source: {
+                      repository: resolved.document.repository.url,
+                      path: skillFolderIn(resolved.document.repository.path, skill.name),
+                      commit: resolved.commit,
+                    },
+                  }),
+            })
 
             return { kind: 'skill', id: skill.name, previous: previousOf('skill', skill.name, before), applied: { name: skill.name } }
           }),
@@ -1255,6 +1312,8 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
     unmapped: resolved.unmapped,
     warnings: planned.warnings,
     readme: resolved.document.readme ?? null,
+    ...(resolved.document.repository === undefined ? {} : { repository: resolved.document.repository }),
+    ...(resolved.commit === null ? {} : { commit: resolved.commit }),
   })
 
   type Selection = {
@@ -1391,6 +1450,8 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
         selector: resolved.selector,
         scope: recordScope,
         installedAt: yield* Clock.currentTimeMillis,
+        repository: resolved.document.repository ?? null,
+        commit: resolved.commit,
         document: resolved.document,
         items: byKey([...planned.carried, ...applied]),
       }
@@ -1566,7 +1627,8 @@ export const makePacks = <V extends PackView>(deps: PackDeps<V>) => {
       const skills =
         wants('skills') && view.registered.has(skillsList.id)
           ? yield* Effect.forEach(
-              (yield* call(skillsList, {})).filter(skill => skill.origin === 'installed'),
+              // The pack NOTREcode ships is read in place and is not this installation's own configuration.
+              (yield* call(skillsList, {})).filter(skill => skill.origin === 'installed' && skill.pack !== 'notrecode'),
               skill => Effect.map(call(skillsGet, { name: skill.name, files: true }), detail => ({ name: skill.name, files: detail.contents ?? {} })),
             )
           : []

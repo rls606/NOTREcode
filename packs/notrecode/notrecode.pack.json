@@ -1,0 +1,7 @@
+{
+  "format": "notrecode.pack",
+  "schema": 2,
+  "name": "notrecode",
+  "description": "The skills NOTREcode ships: how to build, verify, review and decide in a NOTREcode project.",
+  "version": "0.1.0"
+}

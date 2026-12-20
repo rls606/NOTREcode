@@ -105,6 +105,18 @@ export const skillsGet = defineOperation({
   error: SkillsError,
 })
 
+/**
+ * Where an installed skill came from, so its history can be read from there: a repository the owner of the pack named
+ * (`https`, `ssh` or `git@` only: the URL is untrusted input), the skill's folder inside it, and the commit installed.
+ */
+export const SkillSource = Schema.Struct({
+  repository: Schema.String.check(Schema.isPattern(/^(?:https:\/\/|ssh:\/\/|git@)[^\s]+$/u)),
+  /** The skill's folder inside the repository: relative, no `..`, no backslash. */
+  path: Schema.String.check(Schema.isPattern(/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[^\\]*$/u)),
+  commit: Schema.NullOr(Schema.String),
+})
+export type SkillSource = typeof SkillSource.Type
+
 export const skillsAdd = defineOperation({
   id: 'skills.add',
   kind: 'mutation',
@@ -115,6 +127,8 @@ export const skillsAdd = defineOperation({
     files: SkillFiles,
     /** The pack installing it, shown by skills.list. */
     pack: Schema.optionalKey(Schema.String),
+    /** The repository the pack declares for it: what `skills.history` reads when the folder is in no checkout. */
+    source: Schema.optionalKey(SkillSource),
     replace: Schema.optionalKey(Schema.Boolean),
   }),
   output: SkillSummary,
@@ -193,4 +207,50 @@ export const skillsLoaded = defineOperation({
   error: Schema.Never,
 })
 
-export const operations = [skillsList, skillsGet, skillsAdd, skillsRemove, skillsImportable, skillsImport, skillsLoaded] as const
+/** One commit that changed a skill's folder. */
+export const SkillCommit = Schema.Struct({
+  commit: Schema.String,
+  title: Schema.String,
+  author: Schema.String,
+  /** Author time, epoch milliseconds. */
+  at: Schema.Number,
+})
+export type SkillCommit = typeof SkillCommit.Type
+
+/** `unknown` is not `none`: with no checkout and no declared repository nobody has looked, so the answer says so. */
+export const SkillHistory = Schema.Struct({
+  name: Schema.String,
+  /** `checkout`: the repository the folder lives in; `remote`: the repository the pack declared; `unknown`: nobody could look. */
+  source: Schema.Literals(['checkout', 'remote', 'unknown']),
+  commits: Schema.Array(SkillCommit),
+  /** Why the history is unknown, with the next step; null when it was read. */
+  reason: Schema.NullOr(Schema.String),
+})
+export type SkillHistory = typeof SkillHistory.Type
+
+export const skillsHistory = defineOperation({
+  id: 'skills.history',
+  kind: 'query',
+  exposure: ['default'],
+  description:
+    'The recent commits that changed one skill, newest first (commit, title, author, time), read from the checkout its folder lives in, else from the repository its pack declared (a read-only partial clone). A skill with neither answers `source: unknown` with the reason, never an empty list. Read-only.',
+  input: Schema.Struct({ name: Schema.String, limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))) }),
+  output: SkillHistory,
+  error: Schema.Union([SkillNotFound, SkillsStorageFailure]),
+})
+
+export const SkillDiff = Schema.Struct({ name: Schema.String, commit: Schema.String, patch: Schema.String, truncated: Schema.Boolean })
+export type SkillDiff = typeof SkillDiff.Type
+
+export const skillsDiff = defineOperation({
+  id: 'skills.diff',
+  kind: 'query',
+  exposure: ['default'],
+  description:
+    "What one commit changed in one skill's folder, as a unified patch limited to that folder's files (`truncated` says a file's patch was cut). Take the commit from skills.history. Read-only.",
+  input: Schema.Struct({ name: Schema.String, commit: Schema.String }),
+  output: SkillDiff,
+  error: Schema.Union([SkillNotFound, SkillsStorageFailure]),
+})
+
+export const operations = [skillsList, skillsGet, skillsHistory, skillsDiff, skillsAdd, skillsRemove, skillsImportable, skillsImport, skillsLoaded] as const

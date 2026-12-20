@@ -5,8 +5,12 @@ import {
   HarnessSkillSource,
   ImportableSkill,
   SkillDetail,
+  SkillDiff,
+  SkillHistory,
   SkillSummary,
+  skillsDiff,
   skillsGet,
+  skillsHistory,
   skillsImport,
   skillsImportable,
   skillsList,
@@ -44,6 +48,13 @@ export const SkillsMessage = UiSchema.TaggedEnum({
   LoadedDetail: { detail: SkillDetail },
   /** `skills.get` failed for `name`: shown only while that is still the skill the section waits on. */
   FailedDetail: { name: Schema.String, message: Schema.String },
+  /** One skill's commits (`skills.history`): `history.name` is the skill asked for, so an answer for another one is dropped. */
+  LoadedHistory: { history: SkillHistory },
+  /** The history could not be read: shown as an unknown history with this reason, never as an empty one. */
+  FailedHistory: { name: Schema.String, message: Schema.String },
+  ClickedCommit: { name: Schema.String, commit: Schema.String },
+  LoadedDiff: { diff: SkillDiff },
+  FailedDiff: { name: Schema.String, commit: Schema.String, message: Schema.String },
   LoadedImportable: { importable: Schema.Array(ImportableSkill) },
   Imported: { skills: Schema.Array(SkillSummary) },
   Removed: { name: Schema.String, removed: Schema.Boolean },
@@ -97,6 +108,47 @@ export class LoadDetail extends Command.Service<LoadDetail>()('skills-island/Loa
           Effect.match({
             onSuccess: detail => SkillsMessage.LoadedDetail({ detail }),
             onFailure: error => SkillsMessage.FailedDetail({ name, message: describeError(error) }),
+          }),
+        )
+    }),
+  )
+}
+
+/** `skills.history`: the commits that changed one skill. */
+export class LoadHistory extends Command.Service<LoadHistory>()('skills-island/LoadHistory', {
+  args: { name: Schema.String },
+  success: SkillsMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* KernelClient
+
+      return ({ name }: { readonly name: string }) =>
+        client.invoke(skillsHistory, { name }).pipe(
+          Effect.match({
+            onSuccess: history => SkillsMessage.LoadedHistory({ history }),
+            onFailure: error => SkillsMessage.FailedHistory({ name, message: describeError(error) }),
+          }),
+        )
+    }),
+  )
+}
+
+/** `skills.diff`: what one commit changed in one skill. */
+export class LoadDiff extends Command.Service<LoadDiff>()('skills-island/LoadDiff', {
+  args: { name: Schema.String, commit: Schema.String },
+  success: SkillsMessage,
+  mode: 'switch',
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* KernelClient
+
+      return ({ name, commit }: { readonly name: string; readonly commit: string }) =>
+        client.invoke(skillsDiff, { name, commit }).pipe(
+          Effect.match({
+            onSuccess: diff => SkillsMessage.LoadedDiff({ diff }),
+            onFailure: error => SkillsMessage.FailedDiff({ name, commit, message: describeError(error) }),
           }),
         )
     }),
@@ -297,6 +349,23 @@ const styles = {
     borderColor: 'border',
     borderRadius: 'md',
   }),
+  historyHead: css.class({ margin: 0, fontSize: 'md', fontWeight: 'medium' }),
+  commits: css.class({ display: 'flex', flexDirection: 'column', margin: 0, padding: 0, listStyle: 'none' }),
+  commit: css.class({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    gap: 1,
+    width: '100%',
+    textAlign: 'left',
+    paddingBlock: 0.5,
+    paddingInline: 0.75,
+    borderRadius: 'sm',
+    fontSize: 'sm',
+    overflowWrap: 'anywhere',
+  }),
+  commitId: css.class({ fontFamily: 'mono', fontSize: 'xs', color: 'fg-muted' }),
+  commitMeta: css.class({ color: 'fg-muted', fontSize: 'xs' }),
   instructions: css.class({
     margin: 0,
     padding: 1.25,
@@ -319,6 +388,11 @@ const SkillsModel = Schema.Struct({
   /** The skill whose instructions the section asked for and still wants: `null` when it asks for none. */
   requested: Schema.NullOr(Schema.String),
   detail: Schema.NullOr(SkillDetail),
+  /** The open skill's commits, `null` while they are read. */
+  history: Schema.NullOr(SkillHistory),
+  /** The commit whose patch is open, `null` when none is, and the patch once read. */
+  commit: Schema.NullOr(Schema.String),
+  diff: Schema.NullOr(SkillDiff),
   /** `null` until "Find skills to import" ran; the rows are that read's answer, kept until it runs again. */
   importable: Schema.NullOr(Schema.Array(ImportableSkill)),
   notice: Schema.String,
@@ -330,6 +404,7 @@ type SkillsModel = typeof SkillsModel.Type
 type SkillRow = typeof SkillSummary.Type
 type ImportableRow = typeof ImportableSkill.Type
 type SkillDetailValue = typeof SkillDetail.Type
+type SkillHistoryValue = typeof SkillHistory.Type
 
 const SkillsDef = Html.component({ name: 'Skills', model: SkillsModel, message: SkillsMessage, events: IslandEvents })
 
@@ -413,6 +488,65 @@ export const FocusDrawer = Mount.make('SkillsFocusDrawer', { args: {} }, (elemen
   }),
 )
 
+/** Where the commits were read from, in the words the section shows. */
+const sourceText = (source: SkillHistoryValue['source']): string =>
+  source === 'checkout' ? 'Read from the checkout this skill lives in.' : "Read from the repository the skill's pack declares."
+
+/** The commits that changed the open skill and, under the one picked, what it changed: `skills.history`, `skills.diff`. */
+const historyView = SkillsDef.fragment((h, model: SkillsModel, name: string) => {
+  const history = model.history
+  return h.section
+    .attr('data-skill-history', name)
+    .attr('aria-label', 'History')
+    .class(styles.detail)
+    .children(
+      h.h4.class(styles.historyHead).children('History'),
+      ...(history === null
+        ? [h.p.attr('data-skill-history-loading', '').attr('role', 'status').class(settingsNote).children('Reading the history…')]
+        : history.source === 'unknown'
+          ? [
+              h.p
+                .attr('data-skill-history-unknown', '')
+                .class(settingsNote)
+                .children(`History unknown. ${history.reason ?? ''}`),
+            ]
+          : [
+              h.p.class(settingsNote).children(sourceText(history.source)),
+              history.commits.length === 0
+                ? h.p.attr('data-skill-history-empty', '').class(settingsNote).children('No commit has changed this skill yet.')
+                : h.ul
+                    .attr('data-skill-commits', '')
+                    .class(styles.commits)
+                    .children(
+                      ...history.commits.map(commit =>
+                        h.li.children(
+                          Button(h, { props: { type: 'button' }, onPress: SkillsMessage.ClickedCommit({ name, commit: commit.commit }) })
+                            .attr('data-skill-commit', commit.commit)
+                            .attr('aria-expanded', String(model.commit === commit.commit))
+                            .class(styles.commit)
+                            .children(
+                              h.span.class(styles.commitId).children(commit.commit.slice(0, 8)),
+                              h.span.children(commit.title),
+                              h.span.class(styles.commitMeta).children(`${commit.author}, ${new Date(commit.at).toISOString().slice(0, 10)}`),
+                            ),
+                        ),
+                      ),
+                    ),
+              ...(model.commit === null
+                ? []
+                : model.diff === null
+                  ? [h.p.attr('data-skill-diff-loading', '').attr('role', 'status').class(settingsNote).children('Reading the diff…')]
+                  : [
+                      h.pre
+                        .attr('data-skill-diff', model.commit)
+                        .class(styles.instructions)
+                        .children(model.diff.patch === '' ? 'This commit changed none of its files.' : model.diff.patch),
+                      ...(model.diff.truncated ? [h.p.class(settingsNote).children('The diff is cut: it is longer than what is shown here.')] : []),
+                    ]),
+            ]),
+    )
+})
+
 /** One skill's drawer: what it is, where it lives, its files and the SKILL.md body, and Remove for an installed one. */
 const drawerView = SkillsDef.fragment((h, model: SkillsModel, name: string, detail: SkillDetailValue | null) => {
   const row = model.skills.find(skill => skill.name === name)
@@ -448,6 +582,7 @@ const drawerView = SkillsDef.fragment((h, model: SkillsModel, name: string, deta
                 h.dd.class(styles.factValue).children(detail.files.join(', ')),
               ),
             h.pre.class(styles.instructions).children(detail.instructions === '' ? 'Its SKILL.md has no instructions.' : detail.instructions),
+            historyView(h, model, name),
           ],
       // A project skill is a file in the project: `skills.remove` leaves it, so its drawer offers no Remove.
       installed
@@ -464,15 +599,31 @@ const drawerView = SkillsDef.fragment((h, model: SkillsModel, name: string, deta
 export const SkillsNoDeps = SkillsDef.make({
   // A link may carry the search it narrows and the skill whose instructions it shows: `skills.get` loads with the list.
   init: $ =>
-    $.set({ skills: [], query: '', requested: null, detail: null, importable: null, notice: '', error: '', busy: false }).run(
-      LoadSkills.make(),
-      skillsUrl.load(openedByUrl),
-    ),
+    $.set({
+      skills: [],
+      query: '',
+      requested: null,
+      detail: null,
+      history: null,
+      commit: null,
+      diff: null,
+      importable: null,
+      notice: '',
+      error: '',
+      busy: false,
+    }).run(LoadSkills.make(), skillsUrl.load(openedByUrl)),
   update: {
     Loaded: ($, { skills }) => $.evolve({ skills, busy: false, error: '' }),
     // `skills.get` answers one skill at a time: only the skill asked for last is drawn, so Back, a clear or a newer
     // Show makes an answer still in flight obsolete.
-    LoadedDetail: ($, { detail }) => (detail.name === $.model.requested ? $.evolve({ detail, error: '' }) : $),
+    LoadedDetail: ($, { detail }) => (detail.name === $.model.requested ? $.evolve({ detail, error: '' }).run(LoadHistory.make({ name: detail.name })) : $),
+    LoadedHistory: ($, { history }) => (history.name === $.model.requested ? $.evolve({ history }) : $),
+    FailedHistory: ($, { name, message }) =>
+      name === $.model.requested ? $.evolve({ history: { name, source: 'unknown', commits: [], reason: `The history could not be read: ${message}` } }) : $,
+    ClickedCommit: ($, { name, commit }) =>
+      $.model.commit === commit ? $.evolve({ commit: null, diff: null }) : $.evolve({ commit, diff: null }).run(LoadDiff.make({ name, commit })),
+    LoadedDiff: ($, { diff }) => (diff.name === $.model.requested && diff.commit === $.model.commit ? $.evolve({ diff }) : $),
+    FailedDiff: ($, { name, commit, message }) => (name === $.model.requested && commit === $.model.commit ? $.evolve({ commit: null, error: message }) : $),
     FailedDetail: ($, { name, message }) => (name === $.model.requested ? $.evolve({ requested: null, error: message }) : $),
     LoadedImportable: ($, { importable }) => $.evolve({ importable, busy: false, error: '' }),
     Imported: ($, { skills }) =>
@@ -488,23 +639,29 @@ export const SkillsNoDeps = SkillsDef.make({
         notice: removed ? `Removed ${name}.` : `${name} was not there anymore.`,
         requested: wasOpen ? null : $.model.requested,
         detail: wasOpen ? null : $.model.detail,
+        history: wasOpen ? null : $.model.history,
+        commit: wasOpen ? null : $.model.commit,
+        diff: wasOpen ? null : $.model.diff,
         error: '',
       }).run(...(wasOpen ? [skillsUrl.save({ skill: '' })] : []), LoadSkills.make())
     },
     ClickedShow: ($, { name }) => {
       // The open skill is what a link carries, so it is the address bar's along with `skills.get`.
       // The row says it is reading: the instructions it replaces go, with the failure the previous read left.
-      return $.evolve({ requested: name, detail: null, error: '' }).run(skillsUrl.save({ skill: name }, 'push'), LoadDetail.make({ name }))
+      return $.evolve({ requested: name, detail: null, history: null, commit: null, diff: null, error: '' }).run(
+        skillsUrl.save({ skill: name }, 'push'),
+        LoadDetail.make({ name }),
+      )
     },
     /** A keystroke in the search refines the current history entry: a long search does not fill the history. */
     TypedSearch: ($, { value }) => $.evolve({ query: value }).run(skillsUrl.save({ q: value.trim() === '' ? '' : value })),
     /** The section opened, or the address bar moved (Back or Forward): the search and the open skill are the ones it names now. */
     OpenedByUrl: ($, { query, name }) => {
       // A skill the address bar no longer names is not asked for again, so its answer is obsolete without a new read.
-      const next = $.evolve({ query, requested: name === '' ? null : name, detail: null, error: '' })
+      const next = $.evolve({ query, requested: name === '' ? null : name, detail: null, history: null, commit: null, diff: null, error: '' })
       return name === '' ? next : next.run(LoadDetail.make({ name }))
     },
-    ClosedDetail: $ => $.evolve({ requested: null, detail: null }).run(skillsUrl.save({ skill: '' })),
+    ClosedDetail: $ => $.evolve({ requested: null, detail: null, history: null, commit: null, diff: null }).run(skillsUrl.save({ skill: '' })),
     ClickedRemove: ($, { name }) => $.evolve({ notice: '' }).run(AskRemoveSkill.make({ name })),
     ClickedFindImportable: $ => $.evolve({ busy: true, notice: '', error: '' }).run(LoadImportable.make()),
     ClickedImport: ($, { source, name, replace }) => $.evolve({ busy: true, notice: '', error: '' }).run(ImportSkill.make({ source, name, replace })),
@@ -584,6 +741,8 @@ export const Skills = SkillsNoDeps.pipe(
   Component.provide([
     LoadSkills.layer,
     LoadDetail.layer,
+    LoadHistory.layer,
+    LoadDiff.layer,
     LoadImportable.layer,
     ImportSkill.layer,
     RemoveSkill.layer,

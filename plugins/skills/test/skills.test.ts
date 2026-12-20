@@ -52,7 +52,7 @@ describe('skills', () => {
           const kernel = yield* Kernel
           const listed = yield* kernel.invoke(skillsList, {})
           assert.deepStrictEqual(
-            listed.map(skill => [skill.name, skill.origin, skill.description, skill.files]),
+            listed.filter(skill => skill.pack !== 'notrecode').map(skill => [skill.name, skill.origin, skill.description, skill.files]),
             [['release', 'project', 'Cut a release with a changelog.', ['SKILL.md', 'scripts/tag.sh']]],
           )
           const release = yield* kernel.invoke(skillsGet, { name: 'release' })
@@ -73,7 +73,7 @@ describe('skills', () => {
             'checklist.md': '- tests\n',
           })
           assert.deepStrictEqual(
-            (yield* kernel.invoke(skillsList, { query: 'diff' })).map(skill => skill.name),
+            (yield* kernel.invoke(skillsList, { query: 'diff' })).filter(skill => skill.pack !== 'notrecode').map(skill => skill.name),
             ['review'],
           )
 

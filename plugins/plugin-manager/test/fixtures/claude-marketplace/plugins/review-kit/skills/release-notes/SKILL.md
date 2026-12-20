@@ -1,5 +1,5 @@
 ---
-name: changelog
+name: release-notes
 description: Write a changelog entry in Keep a Changelog format.
 ---
 

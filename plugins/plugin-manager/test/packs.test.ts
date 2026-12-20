@@ -84,7 +84,7 @@ describe('packs schema 2', () => {
             })
             yield* kernel.invoke(pluginsEnable, { id: 'prompt-stash' })
             yield* kernel.invoke(skillsAdd, {
-              name: 'changelog',
+              name: 'release-notes',
               files: { 'SKILL.md': '---\ndescription: Changelogs.\n---\nWrite one.\n', 'entry.md': '## x\n' },
             })
             yield* kernel.invoke(triggersCreate, trigger)
@@ -108,7 +108,7 @@ describe('packs schema 2', () => {
         ])
         assert.deepStrictEqual(
           document.skills?.map(skill => skill.name),
-          ['changelog'],
+          ['release-notes'],
         )
         assert.deepStrictEqual(document.mcpServers, [
           {
@@ -141,7 +141,7 @@ describe('packs schema 2', () => {
             assert.includeMembers(actions(plan), [
               'change plugin prompt-stash',
               'add agent reviewer',
-              'add skill changelog',
+              'add skill release-notes',
               'add mcp docs',
               'add trigger pack.team.nightly-digest',
               'add prompt Weekly review',
@@ -156,7 +156,7 @@ describe('packs schema 2', () => {
             assert.deepStrictEqual(yield* agentsOf, [
               { id: 'reviewer', description: 'Reviews.', model: 'opencode-go/deepseek-v4.1-flash', systemPrompt: 'Review it.', tools: ['fs.read'] },
             ])
-            assert.deepInclude(yield* kernel.invoke(skillsGet, { name: 'changelog' }), { origin: 'installed', pack: 'team', instructions: 'Write one.' })
+            assert.deepInclude(yield* kernel.invoke(skillsGet, { name: 'release-notes' }), { origin: 'installed', pack: 'team', instructions: 'Write one.' })
             assert.deepInclude(yield* kernel.invoke(triggersGet, { id: 'pack.team.nightly-digest' }), { name: 'nightly digest', enabled: true })
             assert.deepStrictEqual(
               (yield* kernel.invoke(mcpServersConfig, {})).map(each => each.server),
@@ -174,7 +174,7 @@ describe('packs schema 2', () => {
                 contents: {
                   plugins: document.plugins?.map(plugin => plugin.id) ?? [],
                   agents: ['reviewer'],
-                  skills: ['changelog'],
+                  skills: ['release-notes'],
                   triggers: ['nightly digest'],
                   mcpServers: ['docs'],
                   prompts: ['Weekly review'],
@@ -196,13 +196,16 @@ describe('packs schema 2', () => {
                 'removed prompt Weekly review',
                 'removed trigger pack.team.nightly-digest',
                 'removed mcp docs',
-                'removed skill changelog',
+                'removed skill release-notes',
                 'removed agent reviewer',
                 'restored plugin prompt-stash',
               ],
             )
             assert.deepStrictEqual(yield* agentsOf, [])
-            assert.deepStrictEqual(yield* kernel.invoke(skillsList, {}), [])
+            assert.deepStrictEqual(
+              (yield* kernel.invoke(skillsList, {})).filter(skill => skill.pack !== 'notrecode'),
+              [],
+            )
             assert.deepStrictEqual(yield* kernel.invoke(triggersList, {}), [])
             assert.deepStrictEqual(yield* kernel.invoke(mcpServersConfig, {}), [])
             assert.strictEqual((yield* kernel.invoke(pluginsInfo, { id: 'prompt-stash' })).status, 'disabled', 'prompt-stash is back off')
@@ -240,7 +243,7 @@ describe('packs schema 2', () => {
               'change plugin external-hooks',
               'add agent reviewer',
               'add agent scribe',
-              'add skill changelog',
+              'add skill release-notes',
               'add mcp linter',
               'add mcp docs',
               'add trigger pack.review-kit.review-kit-posttooluse-hook-1-fs-edit',
@@ -256,7 +259,7 @@ describe('packs schema 2', () => {
                 'commands/review.md allowed-tools',
                 'agents/reviewer.md tools: WebFetch',
                 'agents/reviewer.md model: sonnet',
-                'skills/changelog/logo.png',
+                'skills/release-notes/logo.png',
                 '.mcp.json linter API_KEY',
                 '.mcp.json docs Authorization',
                 '.mcp.json events',
@@ -288,7 +291,7 @@ describe('packs schema 2', () => {
                 systemPrompt: 'Write concise release notes from the diff.',
               },
             ])
-            assert.deepStrictEqual((yield* kernel.invoke(skillsGet, { name: 'changelog' })).files, ['SKILL.md', 'templates/entry.md'])
+            assert.deepStrictEqual((yield* kernel.invoke(skillsGet, { name: 'release-notes' })).files, ['SKILL.md', 'templates/entry.md'])
             const servers = (yield* kernel.invoke(mcpServersConfig, {})).map(each => each.server)
             assert.deepStrictEqual(
               servers.find(server => server.name === 'linter'),
@@ -396,7 +399,10 @@ describe('packs schema 2', () => {
             )
             yield* kernel.invoke(packsRemove, { name: 'ops', confirm: true })
             assert.deepStrictEqual(yield* agentsOf, [{ id: 'oncall', systemPrompt: 'Mine.', model: 'opencode-go/deepseek-v4.1-flash' }])
-            assert.deepStrictEqual(yield* kernel.invoke(skillsList, {}), [])
+            assert.deepStrictEqual(
+              (yield* kernel.invoke(skillsList, {})).filter(skill => skill.pack !== 'notrecode'),
+              [],
+            )
           }),
         })
       }).pipe(Effect.provide(NodeServices.layer)),

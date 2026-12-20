@@ -17,4 +17,19 @@ export const entries: ReadonlyArray<Exposure> = [
       ],
     },
   },
+  {
+    _tag: 'Tool',
+    operation: 'skills.history',
+    cli: { positional: ['name'] },
+    render: {
+      _tag: 'Text',
+      lines: ['{name}: history {source}[[ ({reason})]]', { each: 'commits', lines: ['{commit}  {title}  ({author})'], empty: '' }],
+    },
+  },
+  {
+    _tag: 'Tool',
+    operation: 'skills.diff',
+    cli: { positional: ['name', 'commit'] },
+    render: { _tag: 'Text', lines: ['{patch}'] },
+  },
 ]

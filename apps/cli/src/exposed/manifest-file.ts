@@ -39,9 +39,10 @@ const Manifest = Schema.Struct({
    * Bumped when a built-in's exposure changes shape in a dev checkout (its own source is not in the signature): every
    * cached manifest then reads as stale once. 5: `agentPresets.set` takes `preset` as a positional string. 6: the
    * built-in entries a query boots. 7: the web-app access-request family. 8: an exposure claims one-letter aliases
-   * (`cli.aliases` strings) and `inbox.list` claims `i`. 9: an exposure's `brief` render (`--brief`).
+   * (`cli.aliases` strings) and `inbox.list` claims `i`. 9: an exposure's `brief` render (`--brief`). 10: `skills.history` and `skills.diff` declare
+   * positionals.
    */
-  format: Schema.Literal(9),
+  format: Schema.Literal(10),
   key: Schema.String,
   /** The kernel generation identity the list was read from. */
   generation: Schema.String,
@@ -52,7 +53,7 @@ export type Manifest = typeof Manifest.Type
 const ManifestJson = Schema.fromJsonString(Manifest)
 
 /** The two fields a refresh compares, decoded without the 271 operations' `Schema.Json` inputs. */
-const ManifestStamp = Schema.fromJsonString(Schema.Struct({ format: Schema.Literal(9), key: Schema.String, generation: Schema.String }))
+const ManifestStamp = Schema.fromJsonString(Schema.Struct({ format: Schema.Literal(10), key: Schema.String, generation: Schema.String }))
 
 /**
  * What decides the exposed set, as `path:mtime:size` entries plus the build that wrote it: a changed config, trust

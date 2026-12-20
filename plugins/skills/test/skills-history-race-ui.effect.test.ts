@@ -4,7 +4,8 @@ import { Locator, Story } from '@effect/ui/testing'
 import { assert, describe, it } from '@effect/vitest'
 import type { SkillDetail, SkillSummary } from '../src/contracts.ts'
 import { Effect } from 'effect'
-import { LoadDetail, LoadSkills, SkillsMessage, SkillsNoDeps, skillsUrl, FocusDrawer } from '../src/ui/skills.ts'
+import { LoadDetail, LoadHistory, LoadSkills, SkillsMessage, SkillsNoDeps, skillsUrl, FocusDrawer } from '../src/ui/skills.ts'
+import { noHistory } from './history-fixture.ts'
 
 /**
  * Settings › Skills reads one skill's instructions at a time (`skills.get`), and that answer can land after the person
@@ -83,6 +84,7 @@ describe('Settings › Skills follows the skill the person asked for last', () =
       const early = s.model.detail
       assert.isNull(early, 'the earlier skill’s answer is not the one the section waits on')
       s.resolve(LoadDetail.make({ name: 'beta' }), SkillsMessage.LoadedDetail({ detail: detail('beta') }))
+      s.resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('beta') }))
       assert.strictEqual(s.model.detail?.name, 'beta')
     }),
   )
@@ -97,6 +99,7 @@ describe('Settings › Skills follows the skill the person asked for last', () =
         .expectExact(LoadDetail.make({ name: 'alpha' }))
         .expectMount(FocusDrawer({}))
         .resolve(LoadDetail, SkillsMessage.LoadedDetail({ detail: detail('alpha') }))
+        .resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('alpha') }))
         .expect(Locator.text('Write the alpha notes first.'))
         .toExist()
         // The next Show names the row it reads and drops the instructions it replaces: no stale instructions while it waits.
@@ -108,6 +111,7 @@ describe('Settings › Skills follows the skill the person asked for last', () =
         .expect(Locator.text('Write the alpha notes first.'))
         .toBeAbsent()
         .resolve(LoadDetail.make({ name: 'beta' }), SkillsMessage.LoadedDetail({ detail: detail('beta') }))
+        .resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('beta') }))
         .expect(Locator.attr('data-skill-detail', 'beta'))
         .toExist()
         .expect(Locator.text('Write the beta notes first.'))

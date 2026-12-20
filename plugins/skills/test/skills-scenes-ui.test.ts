@@ -6,10 +6,12 @@ import { failureOf, mountIsland, sceneKernelFor, SceneKernel } from '@notrecode/
 import { Effect, Schema } from 'effect'
 import scenes from '../ui/scenes.ts'
 import { SceneIndex } from '@notrecode/ui-scenes/discovery'
+import { noHistory } from './history-fixture.ts'
 import {
   AskRemoveSkill,
   ImportSkill,
   LoadDetail,
+  LoadHistory,
   LoadImportable,
   LoadSkills,
   RemoveSkill,
@@ -36,7 +38,7 @@ const kernelFor = (id: string) => sceneKernelFor({ scenes, id })
 const skillsOn = (kernel: SceneKernel) =>
   mountIsland({
     component: SkillsNoDeps,
-    layers: [LoadSkills.layer, LoadDetail.layer, LoadImportable.layer, ImportSkill.layer, RemoveSkill.layer],
+    layers: [LoadSkills.layer, LoadDetail.layer, LoadHistory.layer, LoadImportable.layer, ImportSkill.layer, RemoveSkill.layer],
     kernel,
   })
 
@@ -122,6 +124,7 @@ describe('the Skills section from its scenes', () => {
         .expectExact(LoadDetail.make(getInput))
         .expectMount(FocusDrawer({}))
         .resolve(LoadDetail, loadedDetail('skills-populated'))
+        .resolve(LoadHistory, SkillsMessage.LoadedHistory({ history: noHistory('conventional-commits') }))
         .expect(Locator.attr('data-skill-drawer', 'conventional-commits'))
         .toExist()
         .expect(Locator.text('Conventional Commit titles', { exact: false }))

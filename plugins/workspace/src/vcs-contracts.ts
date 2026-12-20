@@ -149,6 +149,11 @@ export const vcsLog = defineOperation({
     revset: Schema.optionalKey(RevisionRef).annotate({
       description: 'A jj revset, or git revisions separated by spaces (`origin/main..HEAD`). Defaults to the current view described above.',
     }),
+    paths: Schema.optionalKey(
+      Schema.Array(Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(4_096), Schema.isPattern(/^[^-]/))).check(Schema.isMaxLength(20)),
+    ).annotate({
+      description: 'Only revisions that changed one of these files or folders (relative to the repository root)',
+    }),
     limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000 }))).annotate({
       description: 'Most revisions to list; default 200.',
     }),

@@ -127,11 +127,11 @@ Claims about speed or memory need numbers from a command you ran, on named hardw
 4. Version working plans written outside the repo in `plans/` before their chunks land. If no chunks land that day, version the plan by the end of the same day.
 5. Long runs keep a progress table with a "Resume here" line in the relevant plan; commit after each milestone.
 6. `poc/` holds proofs of concept. Each has a README with what it proves, measured numbers and limitations. A PoC is evidence, not product code: port what survives into `packages/`.
-7. Finish partial plans before starting new ones. When a plan's last slice lands, run the `complete-plan` skill: its living facts go into docs or the plugin README, its deferrals into [plans/31-deferred.md](plans/31-deferred.md), and the plan file is deleted.
+7. Finish partial plans before starting new ones. When a plan's last slice lands, its living facts go into docs or the plugin README, its deferrals into [plans/31-deferred.md](plans/31-deferred.md), and the plan file is deleted (no skill does it for you: no shared skill of that name exists any more).
 
 ## Skills
 
-Load the matching project skill from `.agents/skills/` before the work it covers (`tooling/agents-md` fails when this list and the directory disagree):
+Load the matching project skill (the `notrecode` pack, `packs/notrecode/skills/`, which `.agents/skills` links to and every installation ships) before the work it covers (`tooling/agents-md` fails when this list and the directory disagree):
 
 1. `adopt-from-reference` — before planning a new or substantially changed feature, or borrowing from another project: research alternatives, then log adopt / adapt / reject with sources and reasons.
 2. `principles-audit` — auditing a plugin, package or feature against PRINCIPLES.md before it lands.
@@ -154,8 +154,6 @@ Load the matching project skill from `.agents/skills/` before the work it covers
 19. `afk-thread-supervision` — the user is away and one supervisor thread watches the other threads: inventory, answer or relay questions, validate finished work, land through the remote queue.
 20. `megacook` — an open product, UX, design or default-value decision nobody made, or the owner says "megacook" / "cook it": `ask-rephrased`, then `replicate-best`, then a council, in one chain.
 21. `upstream-issue` — a bug, patch or workaround that traces back to a dependency or tool we do not own: duplicate search, minimal standalone repro, the Claude Opus disclosure line, then file and record the URL.
-
-Shared skills in `~/.agents/skills/` cover the harness-neutral work: `focused-validation`, `bug-investigation`, `antislop`, `verification-skill`, `complete-plan`, `jj-recover`.
 
 ## Delegation and recovery
 

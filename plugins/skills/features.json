@@ -17,6 +17,26 @@
       ]
     },
     {
+      "id": "shipped-pack",
+      "title": "The notrecode skills are there in every project",
+      "summary": "NOTREcode ships its own skills as one pack read in place, so every installation lists them with no install step and no copy that can go stale. An installed skill of the same name replaces one on purpose, and notre doctor names every replaced one.",
+      "surfaces": ["web", "cli", "agent", "mcp"],
+      "operations": ["skills.list", "skills.get", "installation.doctor"],
+      "settings": [],
+      "proof": [
+        {
+          "kind": "unit",
+          "file": "plugins/skills/test/bundled.test.ts",
+          "test": "is listed and readable in an empty project and an empty home, with no copy made"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/skills/test/bundled.test.ts",
+          "test": "an installed skill of the same name replaces it, the doctor names the shadow, and removing it brings the pack back"
+        }
+      ]
+    },
+    {
       "id": "on-demand",
       "title": "Skills an agent finds only when a task matches",
       "summary": "A skill is a folder with a SKILL.md. Agents list the installed and project skills, then read one on demand, so an installed skill costs no context until its description matches: which module owns what, and where the folder lives.",
@@ -39,7 +59,10 @@
           "file": "plugins/skills/test/skills.test.ts",
           "test": "parses SKILL.md front matter: scalars, lists and block text"
         },
-        { "kind": "cli", "recording": "plugins/skills/artifacts/skills-list.txt" },
+        {
+          "kind": "cli",
+          "recording": "plugins/skills/artifacts/skills-list.txt"
+        },
         {
           "kind": "screenshot",
           "desktop": "plugins/skills/artifacts/skills-01-list-desktop.png",
@@ -103,7 +126,35 @@
           "file": "plugins/skills/test/skills-ui.effect.test.ts",
           "test": "the import links a shared ~/.agents skill (Nix manages it) and copies any other harness"
         },
-        { "kind": "cli", "recording": "plugins/skills/artifacts/skills-importable-agents.txt" }
+        {
+          "kind": "cli",
+          "recording": "plugins/skills/artifacts/skills-importable-agents.txt"
+        }
+      ]
+    },
+    {
+      "id": "skill-history",
+      "title": "See which commits changed a skill, and what they changed",
+      "summary": "A skill that lives in a checkout, or whose pack declares a repository, lists the commits that touched its folder and shows any commit's diff of it, read through the VCS plugin and never stored. A skill outside a checkout answers unknown with the reason, not an empty list.",
+      "surfaces": ["cli", "agent", "mcp", "web"],
+      "operations": ["skills.history", "skills.diff"],
+      "settings": [],
+      "proof": [
+        {
+          "kind": "system",
+          "file": "plugins/skills/test/history.system.test.ts",
+          "test": "reads the commits that touched one skill from its checkout, and the diff of one; a folder outside a checkout is unknown"
+        },
+        {
+          "kind": "system",
+          "file": "plugins/skills/test/history.system.test.ts",
+          "test": "an installed skill is read from the repository its pack declared, through a partial clone; a URL that is not https or ssh is refused"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/skills/test/skills-ui.effect.test.ts",
+          "test": "scene: the drawer lists the commits that changed the skill and opens one commit's diff, or says the history is unknown"
+        }
       ]
     }
   ]

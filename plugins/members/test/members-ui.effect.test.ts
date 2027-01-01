@@ -445,6 +445,24 @@ describe('Settings › Members shows an organization’s projects, roles and ope
     }),
   )
 
+  /** A project is a folder path: the picker names it as the thread list does, by its folder, a namesake with its parent. */
+  it.effect('scene: the invite picker names a project by its folder, and a namesake by its parent as well', () =>
+    Effect.gen(function* () {
+      const projects = ['/home/ann/work/acme-billing', '/home/ann/a/site', '/home/ann/b/site']
+      const s = yield* HtmlScene.make(MembersNoDeps, {})
+      s.resolve(LoadLending, MembersMessage.LendingLoaded({}))
+      s.resolve(
+        LoadMembers,
+        MembersMessage.Loaded({ enforced: true, orgs: [acme], org: 'acme', members: [], roles: [...roles], projects, invitations: [], now: 1_000, joins: [] }),
+      )
+      s.resolve(LoadRules, MembersMessage.RulesLoaded({ rules: [] }))
+      s.expect(Locator.text('acme-billing')).toExist()
+      s.expect(Locator.text('site (a)')).toExist()
+      s.expect(Locator.text('site (b)')).toExist()
+      s.expect(Locator.text('/home/ann/work/acme-billing')).toBeAbsent()
+    }),
+  )
+
   /**
    * Invite a friend (plans/instance-invites S1 line 3, asks rjp0k459, gcrhdd5q, dm7j5sz5): the form sends the people, the
    * link's life, their access and the projects a friend sees; the link is shown once with Copy and its QR code, and a
@@ -616,11 +634,16 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
           accounts: [
             { id: 'key-a', name: 'Team key', subscription: false },
             { id: 'claude-max', name: 'Claude Max', subscription: true },
+            { id: 'my-sub', name: 'My Claude subscription', subscription: true },
           ],
           lent: [],
         }),
       )
       s.expect(Locator.attr('data-members-lending', '1')).toExist()
+      // A subscription says so once: a name that already says it gets no second "subscription".
+      s.expect(Locator.text('Claude Max · subscription')).toExist()
+      s.expect(Locator.text('My Claude subscription')).toExist()
+      s.expect(Locator.text('My Claude subscription · subscription')).toBeAbsent()
       s.expect(Locator.text('Ada · nothing lent')).toExist()
       s.expect(Locator.attr('data-members-lend-account', 'claude-max')).toBeDisabled()
       s.expect(Locator.text('A subscription stays yours: its terms do not allow lending it, or were not checked.')).toExist()

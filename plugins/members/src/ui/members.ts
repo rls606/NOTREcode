@@ -52,6 +52,7 @@ import { pageCode } from '@notrecode/web-plugin/page-part'
 import { QrCode, qrView } from '@notrecode/web-plugin/qr'
 import { searchField } from '@notrecode/web-plugin/search-field'
 import { PanelParts } from '@notrecode/web-plugin/panel'
+import { projectName, projectNames } from '@notrecode/threads/project-names'
 
 /**
  * Settings › Members: who belongs to this installation's organizations, their role and where the member came from, the
@@ -817,7 +818,8 @@ const styles = {
     _hover: { backgroundColor: 'bg-muted' },
     phone: { minHeight: 'tap' },
   }),
-  pickName: css.class({ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }),
+  /** A name wraps rather than cut: a lent account's `· subscription` is the reason it cannot be picked. */
+  pickName: css.class({ minWidth: 0, overflowWrap: 'anywhere' }),
   /** An account that cannot be lent: drawn, muted, and not a target. */
   pickOff: css.class({ color: 'fg-muted', cursor: 'default', _hover: { backgroundColor: 'transparent' } }),
   /** A passphrase or a one-time code: large enough to read aloud or copy by hand. */
@@ -893,10 +895,23 @@ const accessOptions = [
 ]
 const labelOf = (options: ReadonlyArray<{ readonly value: string; readonly label: string }>, value: string) =>
   options.find(option => option.value === value)?.label ?? value
+/** An account as the lending picker names it: a subscription says so, once, since that is why it cannot be picked. */
+const lendingName = (account: { readonly name: string; readonly subscription: boolean }): string =>
+  account.subscription && !/subscription/iu.test(account.name) ? `${account.name} · subscription` : account.name
+/** Projects by their folder names, the way the thread list names them; a namesake grows the parents that tell it apart. */
+const projectsLabel = (projects: ReadonlyArray<string>, among: ReadonlyArray<string> = projects): string => {
+  const names = projectNames(among)
+  return projects
+    .map(project => {
+      const named = names.get(project) ?? projectName(project)
+      return named.suffix === '' ? named.name : `${named.name} (${named.suffix})`
+    })
+    .join(', ')
+}
 /** What a link grants, in one line, read when it is made: the form may change afterwards, the link does not. */
 const grantsOf = (role: string, projects: ReadonlyArray<string>, uses: number, ttl: number, access: string) =>
   [
-    projects.length === 0 ? roleLabel(role) : `${roleLabel(role)} on ${projects.join(', ')}`,
+    projects.length === 0 ? roleLabel(role) : `${roleLabel(role)} on ${projectsLabel(projects)}`,
     labelOf(usesOptions, String(uses)),
     `link works ${labelOf(ttlOptions, String(ttl))}`,
     `access ${labelOf(accessOptions, access).toLowerCase()}`,
@@ -1027,7 +1042,7 @@ const projectsView = MembersDef.fragment((h, model: MembersModel) =>
                 .attr('data-members-project', project)
                 .class(styles.chip)
                 .children(
-                  h.span.children(project),
+                  h.span.attr('data-tip', project).children(projectsLabel([project], model.projects)),
                   isTeam(model)
                     ? []
                     : Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedRemoveProject({ project }) })
@@ -1223,7 +1238,7 @@ const invitationsView = MembersDef.fragment((h, model: MembersModel, invitations
                     h.td
                       .class(styles.td)
                       .children(
-                        invitation.projects.length === 0 ? roleLabel(invitation.role) : `${roleLabel(invitation.role)} · ${invitation.projects.join(', ')}`,
+                        invitation.projects.length === 0 ? roleLabel(invitation.role) : `${roleLabel(invitation.role)} · ${projectsLabel(invitation.projects)}`,
                       ),
                     h.td.class(styles.td).children(cellLabel(h, 'Made by'), invitation.createdBy),
                     h.td.class(styles.td).children(cellLabel(h, 'Expires'), day(invitation.expiresAt)),
@@ -1580,14 +1595,17 @@ const projectPicks = MembersDef.fragment((h, model: MembersModel) => {
               : h.ul.class(styles.picks).children(
                   ...shown.map(project =>
                     h.li.key(project).children(
-                      h.label.class(styles.pick).children(
-                        h.input
-                          .attr('type', 'checkbox')
-                          .attr('data-members-invite-project', project)
-                          .checked(model.inviteProjects.includes(project))
-                          .on('change', () => MembersMessage.ToggledInviteProject({ project })),
-                        h.span.class(styles.pickName).children(project),
-                      ),
+                      h.label
+                        .class(styles.pick)
+                        .attr('data-tip', project)
+                        .children(
+                          h.input
+                            .attr('type', 'checkbox')
+                            .attr('data-members-invite-project', project)
+                            .checked(model.inviteProjects.includes(project))
+                            .on('change', () => MembersMessage.ToggledInviteProject({ project })),
+                          h.span.class(styles.pickName).children(projectsLabel([project], model.projects)),
+                        ),
                     ),
                   ),
                 ),
@@ -1786,7 +1804,7 @@ const lendingView = MembersDef.fragment((h, model: MembersModel) => {
                           .disabled(account.subscription || model.busy)
                           .checked(!account.subscription && lent.includes(account.id))
                           .on('change', () => MembersMessage.ToggledLent({ participant: friend.participant, account: account.id })),
-                        h.span.class(styles.pickName).children(account.subscription ? `${account.name} · subscription` : account.name),
+                        h.span.class(styles.pickName).children(lendingName(account)),
                       ),
                     ),
                   ),

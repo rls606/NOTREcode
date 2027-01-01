@@ -239,11 +239,19 @@ export const makeGuestJoinStore = (sql: SqlClient.SqlClient) => {
     sql`UPDATE web_guest_joins SET status = 'denied', decided_at = ${input.at}
       WHERE prefix = ${input.prefix} AND status IN ('pending', 'approved')`.pipe(Effect.asVoid, Effect.mapError(storageFailure))
 
+  /** How many browsers wait on one prefix right now: a passphrase opens at most a few at once (IF10). */
+  const pendingCount = (input: { readonly prefix: string; readonly at: number }) =>
+    sql<{ readonly waiting: number }>`SELECT count(*) AS waiting FROM web_guest_joins
+      WHERE prefix = ${input.prefix} AND status = 'pending' AND expires_at > ${input.at}`.pipe(
+      Effect.map(rows => rows[0]?.waiting ?? 0),
+      Effect.mapError(storageFailure),
+    )
+
   /** Joins are dead weight a day after they expired; one new join drops the oldest few. */
   const prune = (at: number) =>
     sql`DELETE FROM web_guest_joins WHERE rowid IN (
       SELECT rowid FROM web_guest_joins WHERE expires_at <= ${at - 24 * 60 * 60 * 1000} LIMIT 500
     )`.pipe(Effect.asVoid, Effect.mapError(storageFailure))
 
-  return { insert, byHash, pending, pendingMembers, waiting, waitingMember, decide, claim, revoke, prune }
+  return { insert, byHash, pending, pendingMembers, pendingCount, waiting, waitingMember, decide, claim, revoke, prune }
 }

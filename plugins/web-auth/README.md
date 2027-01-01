@@ -75,6 +75,14 @@ timer, Signed-in browsers and Phone lock, Pair a phone and Access requests.
   link, `<origin>/#join=<code>`. `#join=` asks to join as a new person (`person:<id>`), where `#login=` signs in as whoever
   minted the link; the page reads and drops both fragments the same way and `/web/login` redeems both. A join always
   waits for the installation owner's approval (`members.joinDecide`).
+- `web.memberPassphrase` and `web.memberCode` are the same plumbing (IF8–IF10), Internal, installation owner only.
+  A passphrase is six words of the BIP-39 list (66 bits), typed at `<origin>/join` like a Wi-Fi password. It only asks to
+  join: the browser waits with two match words for the owner. It is stored as a tag (hash of its first two words, to find
+  the row) and a PBKDF2 hash; typing it never spends the invitation (`members.admit` does, at approval). Wrong tries are
+  refused after 5 per address per 15 minutes, 10 per invitation per 15 minutes, or 30 a minute from everywhere, and at
+  most 5 browsers wait on one invitation. Making a new passphrase replaces the old one and turns away every browser still
+  waiting on that invitation. A one-time code (six characters, fifteen minutes, one use) is the owner's approval: it
+  admits a new person at once and spends one use of the invitation's newest live link.
 - `web.participantRevoke` is the `members` plugin's plumbing, Internal: once `members.remove` leaves a person in no
   organization or project, it ends their browser sessions and unused sign-in links and revokes their passkeys. The
   installation owner is never signed out; a retried `members.remove` runs it again.

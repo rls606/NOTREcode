@@ -27,8 +27,11 @@ const waitWords = (millis: number): string => {
   return minutes === 1 ? '1 minute' : `${String(minutes)} minutes`
 }
 
-/** PBKDF2, the one password hash WebCrypto has; the wait after wrong tries is what protects ten thousand PINs. */
-const makePasswords = Effect.map(
+/**
+ * PBKDF2, the one password hash WebCrypto has; the wait after wrong tries is what protects ten thousand PINs. The
+ * passphrase of an installation invitation (`plugin.ts`) uses the same hash, so there is one slow hash in this plugin.
+ */
+export const makePasswords = Effect.map(
   Layer.build(
     Password.layer({ algorithm: Kdf.pbkdf2({ hash: Digest.sha256, iterations: pbkdf2Iterations }) }).pipe(
       Layer.provideMerge(Layer.mergeAll(Digest.layerWebCrypto, SecureRandom.layerWebCrypto, Kdf.layerWebCrypto)),

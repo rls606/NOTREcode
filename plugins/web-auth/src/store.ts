@@ -211,6 +211,21 @@ export const migrations: ReadonlyArray<Migration> = [
       ),
     ),
   },
+  {
+    // An installation invitation's passphrase (plans/work/instance-invites.md IF10) is a login row whose code nobody
+    // holds: `passphrase_tag` finds it (a SHA-256 of its first two words) and `passphrase_hash` (PBKDF2) checks it.
+    // migration-guard-allow: used and expired sign-in rows are pruned at each mint; on 20,000 made-up ones the two columns and the partial index take 1.4 ms in memory (2027-01-01), once
+    id: '013-web-member-passphrase',
+    run: Effect.flatMap(Effect.service(SqlClient.SqlClient), sql =>
+      Effect.asVoid(
+        Effect.all([
+          sql`ALTER TABLE web_logins ADD COLUMN passphrase_tag TEXT`,
+          sql`ALTER TABLE web_logins ADD COLUMN passphrase_hash TEXT`,
+          sql`CREATE INDEX web_logins_passphrase ON web_logins (passphrase_tag) WHERE passphrase_tag IS NOT NULL`,
+        ]),
+      ),
+    ),
+  },
 ]
 
 const PasskeyRow = Schema.Struct({
@@ -442,6 +457,7 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
         yield* sql`UPDATE web_logins
         SET uses = uses + 1, used_at = CASE WHEN uses + 1 >= max_uses THEN ${input.at} END
         WHERE code_hash = ${input.codeHash} AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ${input.at} AND ${onHost(input.host)}
+          AND passphrase_hash IS NULL
         RETURNING ${loginColumns}`,
       )
       return yield* consumedOf(rows[0])
@@ -482,6 +498,50 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
       Effect.mapError(storageFailure),
     )
 
+  /**
+   * An installation invitation's passphrase: a login row with a random code nobody is given, so no link redeems it, and
+   * `consumeLogin` skips it. Typing the passphrase never takes a use: it only opens a join the owner decides, and the
+   * invitation's use is spent by `members.admit` when the owner lets the person in. Rotating revokes the earlier row.
+   */
+  const insertPassphrase = (input: {
+    readonly codeHash: string
+    readonly tag: string
+    readonly passphraseHash: string
+    readonly participant: WebParticipant
+    readonly prefix: string
+    readonly sessionDays: number
+    readonly sharer: string | null
+    readonly createdAt: number
+    readonly expiresAt: number
+    readonly host: string
+  }) =>
+    Effect.gen(function* () {
+      const participant = yield* encodeParticipant(input.participant).pipe(Effect.mapError(corrupt))
+      yield* sql`UPDATE web_logins SET revoked_at = ${input.createdAt}
+        WHERE participant_prefix = ${input.prefix} AND passphrase_hash IS NOT NULL AND revoked_at IS NULL`
+      yield* sql`INSERT INTO web_logins (code_hash, participant, session_days, created_at, expires_at, participant_prefix, ceiling, max_uses, approval, sharer, thread, device_days, paired_by, host, shared, passphrase_tag, passphrase_hash)
+        VALUES (${input.codeHash}, ${participant}, ${input.sessionDays}, ${input.createdAt}, ${input.expiresAt}, ${input.prefix}, NULL, 1, 1, ${input.sharer}, NULL, NULL, NULL, ${input.host}, 0, ${input.tag}, ${input.passphraseHash})`
+    }).pipe(Effect.mapError(storageFailure))
+
+  /**
+   * The live passphrase rows a typed passphrase's tag names: usually none or one, bounded. Not bound to the `Host`: a
+   * passphrase is read off a card or said aloud and typed at whatever origin the friend reaches.
+   */
+  const passphrasesOf = (input: { readonly tag: string; readonly at: number }) =>
+    Effect.gen(function* () {
+      const rows = yield* sql<{ readonly code_hash: string; readonly passphrase_hash: string }>`SELECT code_hash, passphrase_hash FROM web_logins
+        WHERE passphrase_tag = ${input.tag} AND passphrase_hash IS NOT NULL AND revoked_at IS NULL AND expires_at > ${input.at}
+        ORDER BY created_at DESC LIMIT 5`
+      const logins = yield* Effect.forEach(rows, row =>
+        Effect.gen(function* () {
+          const found = yield* getLogins(yield* sql`SELECT ${loginColumns} FROM web_logins WHERE code_hash = ${row.code_hash}`)
+          const consumed = yield* consumedOf(found[0])
+          return Option.map(consumed, value => ({ codeHash: row.code_hash, passphraseHash: row.passphrase_hash, consumed: value }))
+        }),
+      )
+      return logins.flatMap(login => (Option.isSome(login) ? [login.value] : []))
+    }).pipe(Effect.mapError(storageFailure))
+
   /** The threads one invitation's live links open: one in practice, and null for a link that names none. */
   const threadsOfLive = (input: { readonly prefix: string; readonly at: number }) =>
     sql<{ readonly thread: string | null }>`SELECT DISTINCT thread FROM web_logins
@@ -502,6 +562,26 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
       Effect.map(rows => rows.length > 0),
       Effect.mapError(storageFailure),
     )
+
+  /**
+   * An installation invitation's one-time code (IF8 "Ask for a one-time code"): it replaces every earlier code of the
+   * invitation and sits on exactly one live link of it, the newest, shared or not, never its passphrase row, so one code
+   * spends one use of one link. Answers whether a link took it.
+   */
+  const setMemberShortCode = (input: { readonly prefix: string; readonly shortHash: string; readonly shortExpiresAt: number; readonly at: number }) =>
+    Effect.gen(function* () {
+      yield* sql`UPDATE web_logins SET short_hash = NULL, short_expires_at = NULL WHERE participant_prefix = ${input.prefix} AND short_hash IS NOT NULL`
+      const rows = yield* sql`UPDATE web_logins SET short_hash = ${input.shortHash}, short_expires_at = ${input.shortExpiresAt}
+        WHERE code_hash = (
+          SELECT code_hash FROM web_logins
+          WHERE participant_prefix = ${input.prefix} AND approval = 1 AND passphrase_hash IS NULL
+            AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ${input.at}
+          ORDER BY created_at DESC LIMIT 1
+        )
+        RETURNING code_hash`
+
+      return rows.length > 0
+    }).pipe(Effect.mapError(storageFailure))
 
   /**
    * Redeem an in-person code: one conditional UPDATE takes the link's next use and clears the code, so the code works
@@ -1077,6 +1157,9 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
     livePasskey,
     advancePasskey,
     insertLogin,
+    insertPassphrase,
+    passphrasesOf,
+    setMemberShortCode,
     consumeLogin,
     usedApprovalLogin,
     threadsOfLive,

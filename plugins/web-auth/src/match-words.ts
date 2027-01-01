@@ -190,3 +190,35 @@ export const wordCodeOf = (bytes: Uint8Array): string => {
   const bits = ((bytes[0] ?? 0) << 16) | ((bytes[1] ?? 0) << 8) | (bytes[2] ?? 0)
   return [matchWords[(bits >>> 13) & 0x7ff], matchWords[(bits >>> 2) & 0x7ff]].join('-')
 }
+
+/** How many words a passphrase has: 6 × 11 bits = 66 bits, above the ~64 of IF10's five Diceware words. */
+export const passphraseLength = 6
+
+/**
+ * An installation invitation's passphrase (plans/work/instance-invites.md IF10): six words of this list, two random bytes
+ * each, the low 11 bits picking a word (2^16 is a multiple of 2^11, so no modulo bias). A secret, unlike the match code:
+ * it is shown once, hashed slowly, and only ever asks to join.
+ */
+export const passphraseOf = (bytes: Uint8Array): string =>
+  Array.from({ length: passphraseLength }, (_unused, index) => {
+    const bits = (((bytes[index * 2] ?? 0) << 8) | (bytes[index * 2 + 1] ?? 0)) & 0x7ff
+    return matchWords[bits]
+  }).join(' ')
+
+const byPrefix = new Map(matchWords.map(word => [word.slice(0, 4), word]))
+const known = new Set(matchWords)
+
+/**
+ * A typed passphrase, normalised to its six words joined by single spaces, or null when the text is not one: case,
+ * dashes, commas and extra spaces do not count, and a word's first four letters are enough (the list is built so they
+ * name one word). Anything else (a link, a six-character code) is left for the other readers.
+ */
+export const passphraseWordsOf = (typed: string): string | null => {
+  const words = typed
+    .toLowerCase()
+    .split(/[\s,.-]+/u)
+    .filter(word => word !== '')
+  if (words.length !== passphraseLength) return null
+  const full = words.map(word => (known.has(word) ? word : word.length >= 4 ? byPrefix.get(word.slice(0, 4)) : undefined))
+  return full.every(word => word !== undefined) ? full.join(' ') : null
+}

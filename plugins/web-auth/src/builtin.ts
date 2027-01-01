@@ -53,6 +53,8 @@ export const webAuthBuiltin = {
         'web.memberRequests',
         'web.memberDecide',
         'web.memberRevoke',
+        'web.memberCode',
+        'web.memberPassphrase',
         'web.requestAccess',
         'web.requestStatus',
         'web.accessRequests',

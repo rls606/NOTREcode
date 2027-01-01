@@ -588,7 +588,7 @@ const membershipOf = (snapshot: Snapshot, options: { readonly org: string; reado
 
 const patternsOf = (
   snapshot: Snapshot,
-  options: { readonly org: string; readonly role: string; readonly friendAgents?: boolean | undefined },
+  options: { readonly org: string; readonly role: string; readonly friendAgents?: boolean | 'walled' | undefined },
 ): ReadonlyArray<string> =>
   options.role === 'friend' && options.friendAgents === true
     ? friendAgentPatterns
@@ -622,9 +622,17 @@ export interface DecideOptions {
   /** The project of a call without a thread (`threads.create { project }`, the invocation's scope). */
   readonly project: string | null
   readonly defaultVisibility: Visibility
-  /** `members.friendAgents`: whether a friend may start and steer agents (off: it reads and comments only). */
-  readonly friendAgents?: boolean
+  /**
+   * `members.friendAgents`: whether a friend may start and steer agents (off: it reads and comments only). `walled`: the
+   * setting is on but `tools.sandbox` does not enforce, so a friend still reads and comments only and the refusal of an
+   * agent call names the sandbox setting (plans/work/instance-invites.md, the strict machine wall).
+   */
+  readonly friendAgents?: boolean | 'walled'
 }
+
+/** The way out of the strict machine wall, in a person's words: the setting that confines a friend's shell. */
+export const friendWallHint =
+  "friends start agents only while the OS sandbox confines every shell command: run `notre config set tools.sandbox '{\"mode\":\"enforce\"}'` on this installation"
 
 /** Whether any thread is private: by the default, or because somebody chose it. */
 const keepsPrivate = (options: { readonly snapshot: Snapshot; readonly defaultVisibility: Visibility }): boolean =>
@@ -716,6 +724,8 @@ const decide = (options: DecideOptions): Decision => {
     )
   )
     return allow
+  if (membership.role === 'friend' && options.friendAgents === 'walled' && friendAgentPatterns.some(pattern => matches(pattern, options.operation)))
+    return deny(`${options.subject} may not run ${options.operation} yet: ${friendWallHint}`)
   return deny(
     `role ${membership.role} in ${org.id} does not allow ${options.operation}; ask an owner or admin to change the role (\`notre members update ${org.id} ${options.subject} --role member\`) or to grant ${options.right ?? 'it'} on the thread`,
   )

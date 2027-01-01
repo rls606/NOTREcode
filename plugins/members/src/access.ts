@@ -622,8 +622,8 @@ export interface AccessOptions {
   readonly store: MembersStore
   readonly installationOwners: ReadonlySet<string>
   readonly defaultVisibility: Visibility
-  /** `members.friendAgents`: whether a friend may start and steer agents. */
-  readonly friendAgents?: boolean
+  /** `members.friendAgents`: whether a friend may start and steer agents; `walled` while the sandbox does not enforce. */
+  readonly friendAgents?: boolean | 'walled'
   /** `members.defaultApprovals`: who needs approval in a thread that chose nothing. */
   readonly defaultApprovals: ApprovalPolicy
   readonly cacheMillis: number
@@ -905,7 +905,8 @@ export const makeAccess = (options: AccessOptions) => {
       thread: options_.thread,
       project: options_.project,
       defaultVisibility: options.defaultVisibility,
-      friendAgents: options.friendAgents === true,
+      // `walled` reaches the decision so a friend's refused agent call names the sandbox setting.
+      friendAgents: options.friendAgents ?? false,
     })
 
   /**

@@ -43,7 +43,7 @@ export const MembersOptions = Schema.Struct({
   /** Whether a friend (role friend) may start and steer agents. Off by default: a friend reads and comments only, and no account of this installation runs for them. */
   friendAgents: Schema.optionalKey(Schema.Boolean).annotate({
     description:
-      'Whether a friend (role friend) may start and steer agents. Off by default: a friend reads and comments only, and no account of this installation runs for them.',
+      'Whether a friend (role friend) may start and steer agents. Off by default: a friend reads and comments only, and no account of this installation runs for them. On, it takes effect only while `tools.sandbox` enforces the OS sandbox; until then a friend still reads and comments only, and a refused agent call names that setting.',
   }),
 })
 export type MembersOptions = typeof MembersOptions.Type

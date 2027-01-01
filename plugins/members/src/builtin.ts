@@ -10,6 +10,12 @@ const ServerTokens = Schema.Struct({
   server: Schema.Struct({ tokens: Schema.Array(Schema.Struct({ participant: Schema.Struct({ id: Schema.String }) })) }),
 })
 
+/** `tools.sandbox`, which the runtime's config carries beyond its contract: the strict machine wall reads its mode. */
+const ToolsSandbox = Schema.Struct({ tools: Schema.Struct({ sandbox: Schema.Struct({ mode: Schema.String }) }) })
+
+const sandboxEnforced = (config: RuntimeConfigShape) =>
+  Option.match(Schema.decodeUnknownOption(ToolsSandbox)(config), { onNone: () => false, onSome: decoded => decoded.tools.sandbox.mode === 'enforce' })
+
 const tokenParticipants = (config: RuntimeConfigShape) =>
   Option.match(Schema.decodeUnknownOption(ServerTokens)(config), {
     onNone: () => [],
@@ -62,6 +68,7 @@ export const membersBuiltin = {
             ...config,
             ownerTargets: offered,
             owners: [...new Set(['local', runtime.participant.id, ...(config.owners ?? [])])],
+            sandboxEnforced: sandboxEnforced(runtime),
             knownParticipants: [
               { participant: runtime.participant.id, source: 'local', name: null },
               ...tokenParticipants(runtime).map(participant => ({ participant, source: 'token' as const, name: null })),

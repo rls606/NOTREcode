@@ -136,7 +136,6 @@ export const MembersMessage = UiSchema.TaggedEnum({
   UpdateRole: { org: Schema.String, participant: Schema.String, role: Schema.String },
   Invited: { invitation: Schema.String, code: Schema.String, link: Schema.optionalKey(Schema.String) },
   /** How the friend gets in (IF8): the installation owner approves each browser, or hands over a one-time code. */
-  PickedLetIn: { value: Schema.String },
   ClickedPassphrase: {},
   PassphraseMade: { passphrase: Schema.String, joinUrl: Schema.String, expiresAt: Schema.Number, cancelled: Schema.Int },
   ClickedPrintCard: {},
@@ -828,10 +827,40 @@ const styles = {
   filter: css.class({ maxWidth: '20rem' }),
   /** The link just made: tight, one block under the form. */
   result: css.class({ display: 'flex', flexDirection: 'column', gap: 1 }),
-  /** The link, Copy and QR code on one line; the link gives up width first. */
-  linkRow: css.class({ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, phone: { flexWrap: 'wrap' }, '& > button': { flexShrink: 0 } }),
-  /** On a phone the link takes its own line and the two buttons sit under it. */
-  linkBox: css.class({ flexGrow: 1, flexShrink: 1, minWidth: 0, margin: 0, paddingBlock: 1, phone: { flexBasis: '100%' } }),
+  /** The invitation just made: its head, then the ways to share it as rows between quiet rules. */
+  share: css.class({ display: 'flex', flexDirection: 'column', gap: 0, minWidth: 0 }),
+  /**
+   * One way to share: its name, its value and its button on one row, all three rows alike. On a phone the name and the
+   * button share the first line and the value takes the whole second one.
+   */
+  way: css.class({
+    display: 'grid',
+    gridTemplateColumns: '6.5rem minmax(0, 1fr) auto',
+    gridTemplateAreas: '"name value actions"',
+    alignItems: 'center',
+    columnGap: 2,
+    rowGap: 1,
+    minHeight: '44px',
+    paddingBlock: 1,
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: 'border',
+    phone: { gridTemplateColumns: 'minmax(0, 1fr) auto', gridTemplateAreas: '"name actions" "value value"' },
+  }),
+  wayName: css.class({ gridArea: 'name', fontSize: 'sm', fontWeight: 'medium', color: 'fg' }),
+  wayValue: css.class({ gridArea: 'value', minWidth: 0, margin: 0 }),
+  wayActions: css.class({ gridArea: 'actions', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1 }),
+  /** The way in that skips approval, set apart from the three that keep it. */
+  apart: css.class({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 1,
+    marginTop: 2,
+    paddingTop: 2,
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: 'border',
+  }),
   /** What the link grants and that it is shown once, as one quiet line. */
   meta: css.class({ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, margin: 0, fontSize: 'sm', color: 'fg-muted' }),
   qrRow: css.class({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, '& > p': { flex: '1 1 12rem', margin: 0 } }),
@@ -975,8 +1004,6 @@ const MembersModel = Schema.Struct({
   roleOperations: Schema.String,
   /** The invitation just made: what a passphrase or a one-time code is made for. */
   invitation: Schema.String,
-  /** How the friend gets in (IF8): `approve` (a passphrase, then the owner's approval) or `code` (a one-time code). */
-  letIn: Schema.Literals(['approve', 'code']),
   /** The passphrase just made, shown once like the link, with where to type it and until when it works. */
   passphrase: Schema.String,
   joinUrl: Schema.String,
@@ -1618,54 +1645,64 @@ const projectPicks = MembersDef.fragment((h, model: MembersModel) => {
 })
 
 /**
- * The invitation just made, as compact as Discord's invite box: the link on one line with Copy and QR code beside it, then
- * one line of what it grants and that it is shown once. The QR code opens next to how to join without a browser.
+ * The invitation just made, as one block, the way Slack's, Notion's and Discord's share sheets hand a link over: what it
+ * grants and that it is shown once, then three equal ways to give it, one row each with its name, its value and its
+ * button: the link with Copy, its QR code, and a passphrase typed at the join page or printed on a card. All three still
+ * ask for your approval. Under them, apart, the one way that skips it: a one-time code said aloud in person, as Signal
+ * and WhatsApp link a device.
  */
 const inviteResult = MembersDef.fragment((h, model: MembersModel) => {
   if (model.link === '') return model.code === '' ? [] : h.p.attr('data-members-code', model.code).class(styles.code).children(`Shown once: ${model.code}`)
   return h.div
     .attr('data-members-link', '')
-    .class(styles.result)
+    .class(styles.share)
     .children(
-      h.div.class(styles.linkRow).children(
+      h.div.class(styles.result).children(
+        h.h4.class(styles.heading).children('Share the invitation'),
+        h.p
+          .class(styles.meta)
+          .children(
+            model.linkGrants === '' ? [] : h.span.attr('data-members-grants', '').children(model.linkGrants),
+            h.span.attr('data-members-once', '').class(styles.warn).children('Shown once: copy it now.'),
+          ),
+      ),
+      h.div.attr('data-members-way', 'link').class(styles.way).children(
+        h.span.class(styles.wayName).children('Link'),
         h.p
           .attr('data-members-code', model.code)
           .attr('data-tip', model.link)
-          .class(classes(styles.code, styles.oneLine, styles.linkBox))
+          .class(classes(styles.code, styles.oneLine, styles.wayValue))
           .children(model.link),
-        Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedCopyLink() })
-          .attr('data-members-action', 'copy-link')
-          .class(buttonClasses.primarySm)
-          .children(model.linkCopied ? 'Copied' : 'Copy link'),
-        Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedShowQr() })
-          .attr('data-members-action', 'show-qr')
-          .attr('aria-expanded', String(model.qrOpen))
-          .class(buttonClasses.secondarySm)
-          .children('QR code'),
-      ),
-      h.p
-        .class(styles.meta)
-        .children(
-          model.linkGrants === '' ? [] : h.span.attr('data-members-grants', '').children(model.linkGrants),
-          h.span.attr('data-members-once', '').class(styles.warn).children('Shown once: copy it now.'),
+        h.div.class(styles.wayActions).children(
+          Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedCopyLink() })
+            .attr('data-members-action', 'copy-link')
+            .class(buttonClasses.secondarySm)
+            .children(model.linkCopied ? 'Copied' : 'Copy link'),
         ),
+      ),
+      h.div.attr('data-members-way', 'qr').class(styles.way).children(
+        h.span.class(styles.wayName).children('QR code'),
+        h.p.class(classes(settingsNote, styles.wayValue)).children('Your friend scans it with a phone camera.'),
+        h.div.class(styles.wayActions).children(
+          Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedShowQr() })
+            .attr('data-members-action', 'show-qr')
+            .attr('aria-expanded', String(model.qrOpen))
+            .class(buttonClasses.secondarySm)
+            .children(model.qrOpen ? 'Hide QR code' : 'Show QR code'),
+        ),
+      ),
       model.qrOpen && model.qr !== null
         ? h.div
             .class(styles.qrRow)
             .children(
               qrView(h, { code: model.qr, label: 'QR code of the invitation link' }).attr('data-members-qr', ''),
-              h.p.class(settingsNote).children(`Your friend scans it with a phone camera. Without a browser: notre members accept ${model.code}`),
+              h.p.class(settingsNote).children(`Without a browser: notre members accept ${model.code}`),
             )
         : [],
-      letInView(h, model),
+      model.invitation === '' ? [] : passphraseWay(h, model),
+      model.invitation === '' ? [] : oneTimeCodeView(h, model),
     )
 })
-
-/** The two ways in (IF8), as a form's one-of choice; approving each person is the default. */
-const letInOptions = [
-  { value: 'approve', label: 'I approve each person' },
-  { value: 'code', label: 'Ask for a one-time code' },
-]
 
 /** Where a passphrase or a code is typed: `/join` on the link's own address. */
 const joinPageOf = (model: MembersModel): string => {
@@ -1674,38 +1711,28 @@ const joinPageOf = (model: MembersModel): string => {
 }
 
 /**
- * How the friend gets in, under the link just made (IF8, IF9): with "I approve each person" a passphrase of six words to
- * type at `/join` or print on a card, which only asks to join; with "Ask for a one-time code" a six-character code that
- * joins at once, once. Borrowed from the Wi-Fi card of a guest room (name, passphrase, QR code on one printed page),
- * Signal's and WhatsApp's device linking (a short code shown in person) and Tailscale's approve-each-device choice.
+ * The third way (IF9): six words made on request, typed at `/join` or printed on a card like the Wi-Fi card of a guest
+ * room; they only ask to join, so you still approve the two words their page shows.
  */
-const letInView = MembersDef.fragment((h, model: MembersModel) => {
-  if (model.invitation === '') return []
-  return h.div
-    .attr('data-members-let-in', model.letIn)
-    .class(styles.result)
-    .children(
-      h.span.class(styles.fieldName).children('How they get in'),
-      PanelParts.segmented(h, {
-        label: 'How they get in',
-        value: model.letIn,
-        choice: true,
-        marker: 'data-members-let-in-choice',
-        options: letInOptions,
-        onPick: value => MembersMessage.PickedLetIn({ value }),
-      }),
-      model.letIn === 'approve' ? passphraseView(h, model) : oneTimeCodeView(h, model),
-    )
-})
-
-/** The passphrase: made on request, shown once, with where to type it and the card to print. */
-const passphraseView = MembersDef.fragment((h, model: MembersModel) =>
+const passphraseWay = MembersDef.fragment((h, model: MembersModel) =>
   h.div
+    .attr('data-members-way', 'passphrase')
     .attr('data-members-passphrase', model.passphrase === '' ? 'none' : 'shown')
-    .class(styles.result)
+    .class(styles.way)
     .children(
-      h.p.class(settingsNote).children('They open the link, or type a passphrase at the join page. Either way you approve the two words their page shows.'),
-      h.div.class(styles.form).children(
+      h.span.class(styles.wayName).children('Passphrase'),
+      model.passphrase === ''
+        ? h.p.class(classes(settingsNote, styles.wayValue)).children(`Six words your friend types at ${joinPageOf(model)}.`)
+        : h.div.class(classes(styles.result, styles.wayValue)).children(
+            h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
+            h.p
+              .class(styles.meta)
+              .children(
+                h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
+                h.span.class(styles.warn).children('Shown once: print or write it down now.'),
+              ),
+          ),
+      h.div.class(styles.wayActions).children(
         Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedPassphrase() })
           .attr('data-members-action', 'make-passphrase')
           .attr('data-tip', model.passphrase === '' ? undefined : 'Replaces this passphrase and turns away the browsers still waiting on it.')
@@ -1715,41 +1742,30 @@ const passphraseView = MembersDef.fragment((h, model: MembersModel) =>
           ? []
           : Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedPrintCard() })
               .attr('data-members-action', 'print-card')
-              .class(buttonClasses.primarySm)
+              .class(buttonClasses.secondarySm)
               .children('Print card…'),
       ),
-      model.passphrase === ''
-        ? []
-        : [
-            h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
-            h.p
-              .class(styles.meta)
-              .children(
-                h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
-                h.span.class(styles.warn).children('Shown once: print or write it down now.'),
-              ),
-          ],
     ),
 )
 
-/** The one-time code: made on request, said aloud or shown in person, good once for fifteen minutes. */
+/**
+ * The one way in without your approval (IF8): a six-character code made on request, said aloud or shown in person,
+ * good once for fifteen minutes. It sits apart from the three ways above because it skips the approval they keep.
+ */
 const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
   h.div
     .attr('data-members-one-time-code', model.oneTimeCode === '' ? 'none' : 'shown')
-    .class(styles.result)
+    .class(styles.apart)
     .children(
-      h.p
-        .class(settingsNote)
-        .children(
-          'Whoever types this code at the join page joins at once, without your approval: say it aloud or show it in person. It works once, for fifteen minutes.',
-        ),
-      h.div.class(styles.form).children(
+      h.div.class(styles.headRow).children(
+        h.span.class(styles.fieldName).children('In person, without approval'),
         Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedOneTimeCode() })
           .attr('data-members-action', 'make-one-time-code')
           .attr('data-tip', model.oneTimeCode === '' ? undefined : 'Replaces this code.')
-          .class(model.oneTimeCode === '' ? buttonClasses.primarySm : buttonClasses.ghostSm)
-          .children(model.oneTimeCode === '' ? 'Show a code' : 'New code'),
+          .class(model.oneTimeCode === '' ? buttonClasses.secondarySm : buttonClasses.ghostSm)
+          .children(model.oneTimeCode === '' ? 'Show a one-time code' : 'New code'),
       ),
+      h.p.class(settingsNote).children('Whoever types this code at the join page joins at once. It works once, for fifteen minutes.'),
       model.oneTimeCode === ''
         ? []
         : [
@@ -1918,7 +1934,6 @@ export const MembersNoDeps = MembersDef.make({
       roleName: '',
       roleOperations: '',
       invitation: '',
-      letIn: 'approve',
       passphrase: '',
       joinUrl: '',
       passphraseUntil: 0,
@@ -2092,7 +2107,6 @@ export const MembersNoDeps = MembersDef.make({
         error: '',
         ...($.model.roleName.trim() === name ? { roleName: '', roleOperations: '' } : {}),
       }).run(LoadMembers.make({ org: $.model.org })),
-    PickedLetIn: ($, { value }) => $.evolve({ letIn: value === 'code' ? 'code' : 'approve' }),
     ClickedPassphrase: $ => $.evolve({ busy: true, notice: '', error: '' }).run(MakePassphrase.make({ invitation: $.model.invitation })),
     // The card carries the link's QR code too, so it is made with the passphrase if nobody opened it yet.
     PassphraseMade: ($, { passphrase, joinUrl, expiresAt, cancelled }) =>

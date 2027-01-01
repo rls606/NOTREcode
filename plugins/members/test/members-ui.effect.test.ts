@@ -508,24 +508,27 @@ describe('Settings › Members shows an organization’s projects, roles and ope
       s.resolve(LoadMembers, loaded([]))
       s.resolve(LoadRules, MembersMessage.RulesLoaded({ rules: [] }))
 
-      // The link is shown once; Copy and the QR code are the two ways to hand it over.
+      // The link is shown once, in one block with three equal ways to hand it over: the link, its QR code, a passphrase.
       s.expect(Locator.attr('data-members-link', '')).toExist()
       s.expect(Locator.attr('data-members-code', 'CODE-2')).toHaveText(link)
+      for (const way of ['link', 'qr', 'passphrase']) s.expect(Locator.attr('data-members-way', way)).toExist()
       // What the link grants, read when it was made, sits above it so the owner checks it before sending.
       s.childEmit(SelectField, 'invite-uses', SelectFieldEvents.Changed({ value: '1' }))
       s.expect(Locator.attr('data-members-grants', '')).toHaveText('Friend on web · 3 people · link works 1 day · access ends after 7 days')
-      // Copy is the next step now; a second invitation is the quieter choice.
+      // A second invitation is the quieter choice once one is made.
       s.expect(invite).toHaveText('Create another')
       s.expect(Locator.attr('data-members-once', '')).toHaveText('Shown once: copy it now.')
       s.click(Locator.attr('data-members-action', 'copy-link'))
       s.expectExact(CopyInviteLink.make({ link }))
       s.resolve(CopyInviteLink, MembersMessage.LinkCopied({ copied: true }))
       s.expect(Locator.attr('data-members-action', 'copy-link')).toHaveText('Copied')
+      s.expect(Locator.attr('data-members-action', 'show-qr')).toHaveText('Show QR code')
       s.click(Locator.attr('data-members-action', 'show-qr'))
       s.expectExact(MakeInviteQr.make({ link }))
       s.resolve(MakeInviteQr, MembersMessage.QrReady({ qr: encodeQr(link) }))
       s.expect(Locator.attr('data-members-qr', '')).toExist()
-      s.expect(Locator.text('Your friend scans it with a phone camera. Without a browser: notre members accept CODE-2')).toExist()
+      s.expect(Locator.text('Without a browser: notre members accept CODE-2')).toExist()
+      s.expect(Locator.attr('data-members-action', 'show-qr')).toHaveText('Hide QR code')
       s.click(Locator.attr('data-members-action', 'show-qr'))
       s.expect(Locator.attr('data-members-qr', '')).toBeAbsent()
 
@@ -548,8 +551,8 @@ describe('Settings › Members shows an organization’s projects, roles and ope
 
 /**
  * How a friend gets in and what their agents run on (plans/work/instance-invites.md IF8, IF9, IF13; lines ^vb9hsa3e and
- * ^ce6dzf5y): under the link just made, "I approve each person" makes a passphrase on request and prints its card, "Ask
- * for a one-time code" shows a code on request; reading the section never makes either. Lent accounts lists each
+ * ^ce6dzf5y): in the block of the link just made, the passphrase row makes a passphrase on request and prints its card,
+ * and the one-time code set apart below shows a code on request; reading the section never makes either. Lent accounts lists each
  * friend with the accounts that may be lent; a subscription is drawn but cannot be picked.
  */
 describe('Settings › Members: passphrase, one-time code and lent accounts', () => {
@@ -588,14 +591,13 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
       s.resolve(LoadLending, MembersMessage.LendingLoaded({}))
       s.resolve(LoadMembers, loaded)
       s.resolve(LoadRules, MembersMessage.RulesLoaded({ rules: [] }))
-      s.expect(Locator.attr('data-members-let-in')).toBeAbsent()
+      s.expect(Locator.attr('data-members-passphrase')).toBeAbsent()
       s.click(Locator.attr('data-members-action', 'invite'))
       s.resolve(InviteMember, MembersMessage.Invited({ invitation: 'inv_new', code: 'CODE-3', link }))
       s.resolve(LoadMembers, loaded)
       s.resolve(LoadRules, MembersMessage.RulesLoaded({ rules: [] }))
 
-      // Approving each person is the default; nothing is made until asked.
-      s.expect(Locator.attr('data-members-let-in', 'approve')).toExist()
+      // The passphrase is the third way to share; nothing is made until asked.
       s.expect(Locator.attr('data-members-passphrase', 'none')).toExist()
       s.click(Locator.attr('data-members-action', 'make-passphrase'))
       s.expectExact(MakePassphrase.make({ invitation: 'inv_new' }))
@@ -620,8 +622,7 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
       s.resolve(PrintInviteCard, MembersMessage.CardPrinted({ printed: false }))
       s.expect(HtmlLocator.role('alert')).toHaveText('The browser blocked the card: allow pop-ups for this page, or write the passphrase down.')
 
-      // The other way in: a one-time code, shown on request, typed at the same join page.
-      s.click(Locator.attr('data-members-let-in-choice', 'code'))
+      // Apart from the three ways: a one-time code that skips approval, shown on request, typed at the same join page.
       s.expect(Locator.attr('data-members-one-time-code', 'none')).toExist()
       s.click(Locator.attr('data-members-action', 'make-one-time-code'))
       s.expectExact(MakeOneTimeCode.make({ invitation: 'inv_new' }))

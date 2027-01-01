@@ -31,6 +31,7 @@ import {
   webOrigins,
   type OriginReach,
   webGuestSignIn,
+  webGuestRelink,
   webGuestRemove,
   webGuestRequests,
   webGuestRevoke,
@@ -559,6 +560,11 @@ const exposures = exposeTools({
       operation: webGuestSignIn.id,
       reason: 'invite plumbing: the invites plugin shares the thread, then mints the guest link; in-process only, never a tool',
     },
+    {
+      _tag: 'Internal',
+      operation: webGuestRelink.id,
+      reason: "invite plumbing: Share's New link renews the invitation's code in place; in-process only, never a tool",
+    },
     { _tag: 'Internal', operation: webGuestSessions.id, reason: 'invite plumbing: invites.list reads who joined an invitation; in-process only' },
     {
       _tag: 'Internal',
@@ -628,6 +634,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
       webRevoke,
       webExtend,
       webGuestSignIn,
+      webGuestRelink,
       webGuestSessions,
       webGuestRevoke,
       webGuestRemove,
@@ -1257,6 +1264,25 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           // A guest needs no `@ui`: the page calls the `@guest` family, so only the origin's own warning applies.
           return { link, expiresAt, warnings: [...resolved.warnings] }
         }).pipe(Effect.withSpan('web guest login'))
+
+      /** Share's New link: the invitation's live link takes a new code in place; the old link stops working at once. */
+      const relinkGuest = (input: typeof webGuestRelink.input.Type) =>
+        Effect.gen(function* () {
+          if (!(yield* mayUseLink(input.prefix)))
+            return yield* failure(
+              'only someone who may share this thread makes a new link to it',
+              'Ask whoever shared the thread for a new link (Share › New link).',
+            )
+          const at = yield* now
+          const resolved = yield* originOf(input)
+          const code = yield* randomToken(32)
+          const renewed = yield* store.relinkGuest({ prefix: input.prefix, codeHash: yield* hash(code), host: new URL(resolved.origin).host, at })
+          if (Option.isNone(renewed)) return { link: null, warnings: [] }
+          const thread = renewed.value
+          const link = `${resolved.origin}/${thread === null ? '' : `?thread=${encodeURIComponent(thread)}`}#join=${code}`
+
+          return { link, warnings: [...resolved.warnings] }
+        }).pipe(Effect.withSpan('web guest relink'))
 
       /**
        * One prefix or a page of them, read in one call; a prefix named twice answers once. A page leaves out what the caller
@@ -2024,6 +2050,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
         contribute(webMemberCode).impl({ name: 'web', strength: 'default', run: mintMemberCode }),
         contribute(webMemberPassphrase).impl({ name: 'web', strength: 'default', run: mintMemberPassphrase }),
         contribute(webGuestSessions).impl({ name: 'sqlite', strength: 'default', run: listGuestSessions }),
+        contribute(webGuestRelink).impl({ name: 'sqlite', strength: 'default', run: relinkGuest }),
         contribute(webGuestRevoke).impl({ name: 'sqlite', strength: 'default', run: revokeGuests }),
         contribute(webGuestRemove).impl({ name: 'sqlite', strength: 'default', run: removeOneGuest }),
         contribute(webGuestRequests).impl({ name: 'sqlite', strength: 'default', run: listGuestRequests }),

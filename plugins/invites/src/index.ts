@@ -5,7 +5,7 @@ export {
   invitesCode,
   invitesCreate,
   invitesDeny,
-  invitesLink,
+  invitesNewLink,
   invitesList,
   invitesPending,
   invitesPhoneLink,

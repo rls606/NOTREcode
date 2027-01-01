@@ -10,7 +10,7 @@ import { messagesList, threadsCreate, threadsGet, threadsList } from '@notrecode
 import { webGuestSessions, webPublicOrigin } from '@notrecode/web-auth/contracts'
 import { Effect, Exit, Schema } from 'effect'
 import { SqlClient } from 'effect/sql'
-import { invitesApprove, invitesAudit, invitesCode, invitesCreate, invitesDeny, invitesLink, invitesList, invitesPending, invitesReset } from '../src/index.ts'
+import { invitesApprove, invitesAudit, invitesCode, invitesCreate, invitesDeny, invitesList, invitesNewLink, invitesPending, invitesReset } from '../src/index.ts'
 import {
   alice,
   as,
@@ -294,7 +294,7 @@ describe('invites: who may', () => {
         ['list', yield* Effect.exit(listInvites(kernel, mac, thread.id))],
         ['pending', yield* Effect.exit(kernel.invoke(invitesPending, { thread: thread.id }).pipe(withInvocation(mac)))],
         ['code', yield* Effect.exit(kernel.invoke(invitesCode, { id: unopened.invite.id }).pipe(withInvocation(mac)))],
-        ['link', yield* Effect.exit(kernel.invoke(invitesLink, { id: anyone.invite.id }).pipe(withInvocation(mac)))],
+        ['new link', yield* Effect.exit(kernel.invoke(invitesNewLink, { id: anyone.invite.id }).pipe(withInvocation(mac)))],
         ['remove', yield* Effect.exit(removeGuest(kernel, mac, anyone.invite.id, guest.participant.id))],
         ['reset', yield* Effect.exit(kernel.invoke(invitesReset, { id: anyone.invite.id, confirm: true }).pipe(withInvocation(mac)))],
         ['revoke', yield* Effect.exit(revokeInvite(kernel, mac, named.invite.id))],
@@ -404,11 +404,11 @@ describe('invites: who may', () => {
       const thread = yield* createThread(kernel, root, 'Public')
       const created = yield* createInvite(kernel, root, { thread: thread.id, target: 'anyone' }, false)
       assert.isTrue(created.link.startsWith(`${publicUrl}/?thread=${thread.id}#join=`), created.link)
-      // A link made on the tailnet before the tunnel started is handed out again on the public URL, code unchanged.
+      // A link made on the tailnet before the tunnel started is renewed on the public URL.
       const earlier = yield* createInvite(kernel, root, { thread: thread.id, target: 'person', name: 'Bea' })
       assert.isTrue(earlier.link.startsWith(origin), earlier.link)
-      const kept = yield* kernel.invoke(invitesLink, { id: earlier.invite.id }).pipe(withInvocation(root))
-      assert.strictEqual(kept.link, earlier.link.replace(origin, publicUrl))
+      const renewed = yield* kernel.invoke(invitesNewLink, { id: earlier.invite.id }).pipe(withInvocation(root))
+      assert.isTrue(renewed.link?.startsWith(`${publicUrl}/?thread=${thread.id}#join=`) ?? false, renewed.link ?? 'no link')
     }).pipe(Effect.provide(database)),
   )
 
@@ -711,28 +711,31 @@ describe('invites: a list costs a few calls, never some per row (PR #82 review)'
   )
 })
 
-// Owner decision D43: the server keeps a link's code, so Share can copy it again after a reload; Reset link replaces the
-// code and ends every session opened through the old one.
-describe('invites: kept links and Reset link (D43)', () => {
-  it.effect('a manager reads a live invitation’s link again; a revoked one has none; a non-manager is refused', () =>
+// IF9 (line ^tr4pxn8c): the server keeps no link. New link gives a live invitation a new code and the old link stops
+// working; Reset link replaces the invitation and ends every session opened through the old one.
+describe('invites: New link and Reset link', () => {
+  it.effect('New link renews a live invitation’s code, the old link stops; a used-up or revoked one gets none; a non-manager is refused', () =>
     Effect.gen(function* () {
       const kernel = yield* invitesKernel()
       const thread = yield* createThread(kernel, root)
       const created = yield* createInvite(kernel, root, { thread: thread.id, target: 'anyone', role: 'viewer' })
-      const kept = yield* kernel.invoke(invitesLink, { id: created.invite.id }).pipe(withInvocation(root))
-      assert.deepStrictEqual(kept, { id: created.invite.id, link: created.link })
-      // Still never in the list: copying is its own call, so a list read leaks no code.
-      assert.notInclude(JSON.stringify(yield* listInvites(kernel, root, thread.id)), created.link.split('#join=')[1] ?? '?')
-      // One person's link is spent once it signed them in: nothing to copy.
+      const renewed = yield* kernel.invoke(invitesNewLink, { id: created.invite.id }).pipe(withInvocation(root))
+      assert.strictEqual(renewed.id, created.invite.id)
+      assert.isTrue(renewed.link !== null && renewed.link !== created.link, 'a new code')
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(redeem(kernel, created.link))), 'the old link signs nobody in')
+      yield* redeem(kernel, renewed.link ?? '')
+      // Still never in the list: a list read leaks no code.
+      assert.notInclude(JSON.stringify(yield* listInvites(kernel, root, thread.id)), renewed.link?.split('#join=')[1] ?? '?')
+      // One person's link is spent once it signed them in: nothing to renew.
       const person = yield* createInvite(kernel, root, { thread: thread.id, target: 'person', name: 'Lee' })
       yield* redeem(kernel, person.link)
-      assert.isNull((yield* kernel.invoke(invitesLink, { id: person.invite.id }).pipe(withInvocation(root))).link, 'a used-up link is not handed out')
+      assert.isNull((yield* kernel.invoke(invitesNewLink, { id: person.invite.id }).pipe(withInvocation(root))).link, 'a used-up link is not renewed')
       assert.strictEqual(
-        reasonOf(failureText(yield* Effect.exit(kernel.invoke(invitesLink, { id: created.invite.id }).pipe(withInvocation(mac))))),
+        reasonOf(failureText(yield* Effect.exit(kernel.invoke(invitesNewLink, { id: created.invite.id }).pipe(withInvocation(mac))))),
         'forbidden',
       )
       yield* revokeInvite(kernel, root, created.invite.id)
-      assert.isNull((yield* kernel.invoke(invitesLink, { id: created.invite.id }).pipe(withInvocation(root))).link, 'a revoked link is not handed out')
+      assert.isNull((yield* kernel.invoke(invitesNewLink, { id: created.invite.id }).pipe(withInvocation(root))).link, 'a revoked link is not renewed')
     }).pipe(Effect.provide(database)),
   )
 

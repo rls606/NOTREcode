@@ -140,15 +140,15 @@
     },
     {
       "id": "kept-links",
-      "title": "Copy a link again after a reload, and reset it",
-      "summary": "The server keeps each invitation's link (owner decision D43): Share lists the live links with their role and a Copy that reads it back through invites.link; Reset link (invites.reset) revokes the invitation, ending every session opened through the old code, and makes a new one with the same role and cap. With General access Restricted, Copy link copies the thread's own address.",
+      "title": "Make a new link for an invitation, or reset it",
+      "summary": "The server keeps no link (IF9): after a reload Share offers New link (invites.newLink), which gives the invitation a new code, stops the old link and keeps its guests, then Copy hands out the new one. Reset link (invites.reset) revokes the invitation, ending every session opened through the old code, and makes a new one with the same role and cap. With General access Restricted, Copy link copies the thread's own address.",
       "surfaces": ["web", "cli", "agent", "mcp"],
-      "operations": ["invites.link", "invites.reset"],
+      "operations": ["invites.newLink", "invites.reset"],
       "proof": [
         {
           "kind": "unit",
           "file": "plugins/invites/test/invites.test.ts",
-          "test": "a manager reads a live invitation’s link again; a revoked one has none; a non-manager is refused"
+          "test": "New link renews a live invitation’s code, the old link stops; a used-up or revoked one gets none; a non-manager is refused"
         },
         {
           "kind": "unit",
@@ -158,7 +158,7 @@
         {
           "kind": "unit",
           "file": "plugins/invites/test/share.effect.test.ts",
-          "test": "after a reload, Copy hands out the kept links, and Reset link asks before it replaces the link for anyone"
+          "test": "after a reload, New link renews a link before Copy hands it out, and Reset link asks before it replaces the link for anyone"
         },
         {
           "kind": "screenshot",

@@ -30,7 +30,7 @@ import {
   invitesDeny,
   invitesJoinRequested,
   invitesJoinClosed,
-  invitesLink,
+  invitesNewLink,
   invitesList,
   invitesPending,
   invitesRelayAsked,
@@ -138,6 +138,7 @@ const decodeServer = Schema.decodeUnknownOption(RuntimeServer)
 const PublicOrigin = Schema.Struct({ origin: Schema.NullOr(Schema.String) })
 const decodeOrigin = Schema.decodeUnknownOption(PublicOrigin)
 const GuestLink = Schema.Struct({ link: Schema.String, expiresAt: Schema.Int, warnings: Schema.Array(Schema.String) })
+const decodeRelink = Schema.decodeUnknownOption(Schema.Struct({ link: Schema.NullOr(Schema.String), warnings: Schema.Array(Schema.String) }))
 const decodeGuestLink = Schema.decodeUnknownOption(GuestLink)
 const GuestSessions = Schema.Struct({
   uses: Schema.optionalKey(Schema.Array(Schema.Struct({ prefix: Schema.String, uses: Schema.Int }))),
@@ -440,9 +441,13 @@ const exposures = exposeTools({
     },
     {
       _tag: 'Tool',
-      operation: invitesLink.id,
-      title: 'Copy an invitation’s link',
-      render: { _tag: 'Text', lines: ['{link|default:no link: the invitation was revoked or expired; create a new one with `notre invites create`}'] },
+      operation: invitesNewLink.id,
+      title: 'Make a new link for an invitation',
+      cli: { positional: ['id'] },
+      render: {
+        _tag: 'Text',
+        lines: ['{link|default:no new link: the invitation was revoked, expired or used up; create a new one with `notre invites create`}'],
+      },
     },
     {
       _tag: 'Tool',
@@ -1077,7 +1082,7 @@ export const makeInvitesPlugin = (options: InvitesPluginOptions = {}) =>
             createdAt: at,
             expiresAt: minted.expiresAt,
             maxUses,
-            link: minted.link,
+            origin: new URL(minted.link).origin,
           }
           yield* store
             .create(row, { invite: id, thread, kind: 'created', participant: invocation.participant.id, reason: null, at }, settings.auditEvents)
@@ -1155,7 +1160,7 @@ export const makeInvitesPlugin = (options: InvitesPluginOptions = {}) =>
                 createdAt: at,
                 expiresAt: input.expiresAt,
                 maxUses: 1,
-                link: null,
+                origin: null,
                 guest: existing?.guest,
               },
               { invite: id, thread, kind: 'created', participant: invocation.participant.id, reason: null, at },
@@ -1390,8 +1395,11 @@ export const makeInvitesPlugin = (options: InvitesPluginOptions = {}) =>
           return yield* describe(row)
         })
 
-      /** D43: the link a live invitation was created with, for Share's Copy after a reload; none once it cannot sign in. */
-      const link = (input: typeof invitesLink.input.Type) =>
+      /**
+       * Share's New link (IF9, line ^tr4pxn8c): the invitation's live link takes a new code in web-auth, so the old one stops
+       * working while its guests, its spent sign-ins and its expiry stay. Nothing keeps a link, so reading never mints one.
+       */
+      const newLink = (input: typeof invitesNewLink.input.Type) =>
         Effect.gen(function* () {
           const row = yield* store.byId(input.id)
           if (row === null) return yield* notFoundInvite(input.id)
@@ -1400,13 +1408,16 @@ export const makeInvitesPlugin = (options: InvitesPluginOptions = {}) =>
           if (row.stopped || row.revoked_at !== null || row.expires_at <= at) return { id: row.id, link: null }
           // A used-up link signs nobody in: one person's after its one use, a link for anyone after its cap.
           if ((yield* guestSessions(row.id)).uses >= row.max_uses) return { id: row.id, link: null }
-          const kept = yield* store.linkOf(row.id)
-          // Kept on the origin it was made on; while the server has a public one (a tunnel started since), that one.
-          const origin = reachableOrigin(yield* publicOrigin.pipe(Effect.orElseSucceed(() => undefined)))
+          // On the server's public origin while it has one (a tunnel started since), else the one the link was made on.
+          const origin = reachableOrigin(yield* publicOrigin.pipe(Effect.orElseSucceed(() => undefined))) ?? (yield* store.originOf(row.id)) ?? undefined
+          const kernel = yield* Kernel
+          const output = yield* kernel
+            .invokeEncoded('web.guestRelink', { prefix: prefixOf(row.id), ...(origin === undefined ? {} : { origin }) })
+            .pipe(Effect.catch(error => Effect.fail(mintFailure(error))))
+          const decoded = decodeRelink(output)
+          if (Option.isNone(decoded)) return yield* storage('web.guestRelink returned an unexpected answer')
 
-          const url = kept === null ? undefined : urlOf(kept)
-          if (url === undefined || origin === undefined) return { id: row.id, link: kept }
-          return { id: row.id, link: new URL(`${url.pathname}${url.search}${url.hash}`, `${origin.replace(/\/+$/u, '')}/`).href }
+          return { id: row.id, link: decoded.value.link }
         })
 
       /**
@@ -1426,9 +1437,8 @@ export const makeInvitesPlugin = (options: InvitesPluginOptions = {}) =>
           }
           if (row.immediate && !(yield* PersonGate.allows(immediateStep)))
             return yield* failure('forbidden', yield* PersonGate.refusal(immediateStep), 'Ask the person sharing the thread to reset this link in Share.')
-          const kept = yield* store.linkOf(row.id)
+          const keptOrigin = (yield* store.originOf(row.id)) ?? undefined
           yield* revoke({ id: row.id, confirm: true })
-          const keptOrigin = kept === null ? undefined : urlOf(kept)?.origin
           // Each optional field only when the old invitation had it: a new invitation like the old one.
           const base: typeof invitesCreate.input.Type = { thread: row.thread, role: row.role, target: row.target }
           const named = row.name === null ? base : { ...base, name: row.name }
@@ -1898,8 +1908,7 @@ export const makeInvitesPlugin = (options: InvitesPluginOptions = {}) =>
           // D68's code signs a browser in with no approval, so it is never minted for a guest a phone already holds.
           const phone = yield* phoneOn(row.id)
           if (phone !== undefined) return yield* heldByPhone(row, phone, 'no in-person code is minted for it')
-          const kept = yield* store.linkOf(row.id)
-          const keptOrigin = kept === null ? undefined : urlOf(kept)?.origin
+          const keptOrigin = (yield* store.originOf(row.id)) ?? undefined
           const origin = reachableOrigin(yield* publicOrigin.pipe(Effect.orElseSucceed(() => undefined))) ?? keptOrigin ?? (yield* originOf(undefined))
           const kernel = yield* Kernel
           const output = yield* kernel
@@ -2027,7 +2036,7 @@ export const makeInvitesPlugin = (options: InvitesPluginOptions = {}) =>
         contribute(invitesRevoke).impl({ name: 'invites', strength: 'default', run: revoke }),
         contribute(invitesRemoveGuest).impl({ name: 'invites', strength: 'default', run: removeGuest }),
         contribute(invitesAudit).impl({ name: 'invites', strength: 'default', run: audit }),
-        contribute(invitesLink).impl({ name: 'invites', strength: 'default', run: link }),
+        contribute(invitesNewLink).impl({ name: 'invites', strength: 'default', run: newLink }),
         contribute(invitesReset).impl({ name: 'invites', strength: 'default', run: reset }),
         contribute(invitesPending).impl({ name: 'invites', strength: 'default', run: pending }),
         contribute(invitesApprove).impl({ name: 'invites', strength: 'default', run: decide('approve') }),

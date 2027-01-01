@@ -542,6 +542,24 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
       return logins.flatMap(login => (Option.isSome(login) ? [login.value] : []))
     }).pipe(Effect.mapError(storageFailure))
 
+  /**
+   * Share's New link: the newest live link of one invitation (never its passphrase row) takes a new code hash in place,
+   * so its uses, its guests' numbering and its expiry stay and the old code finds nothing. Answers the thread the link
+   * opens, or none when no live link was left.
+   */
+  const relinkGuest = (input: { readonly prefix: string; readonly codeHash: string; readonly host: string; readonly at: number }) =>
+    sql<{ readonly thread: string | null }>`UPDATE web_logins SET code_hash = ${input.codeHash}, host = ${input.host}, short_hash = NULL, short_expires_at = NULL
+      WHERE code_hash = (
+        SELECT code_hash FROM web_logins
+        WHERE participant_prefix = ${input.prefix} AND passphrase_hash IS NULL
+          AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ${input.at}
+        ORDER BY created_at DESC LIMIT 1
+      )
+      RETURNING thread`.pipe(
+      Effect.map(rows => (rows[0] === undefined ? Option.none<string | null>() : Option.some(rows[0].thread))),
+      Effect.mapError(storageFailure),
+    )
+
   /** The threads one invitation's live links open: one in practice, and null for a link that names none. */
   const threadsOfLive = (input: { readonly prefix: string; readonly at: number }) =>
     sql<{ readonly thread: string | null }>`SELECT DISTINCT thread FROM web_logins
@@ -1163,6 +1181,7 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
     consumeLogin,
     usedApprovalLogin,
     threadsOfLive,
+    relinkGuest,
     setShortCode,
     consumeShort,
     pruneLogins,

@@ -568,6 +568,31 @@ export const webGuestSessions = defineOperation({
 })
 
 /** Stop an invitation and, unless the caller keeps existing guests, end their sessions too. */
+/**
+ * Share's New link (plans/work/instance-invites.md IF9, line ^tr4pxn8c): the invitation's live link gets a new code in
+ * place, so the old link stops working while the uses already spent, the guests already in and the expiry stay. Opening
+ * or reading the sheet never calls it. Internal, never a tool.
+ */
+export const webGuestRelink = defineOperation({
+  id: 'web.guestRelink',
+  kind: 'mutation',
+  // The link it returns signs a browser in: for the caller alone, never a trigger's event.
+  confidential: true,
+  description:
+    "Give one invitation's live link a new code: the old link stops working at once, while the uses already spent, the guests already in and the expiry stay. Null when the invitation has no live link (used up, revoked or expired). It answers only a caller who may share the invitation's thread; the invites plugin calls it for Share's New link. Runs only when the person asked.",
+  input: Schema.Struct({
+    prefix: GuestPrefix,
+    /** The origin the browser reaches, under the same rules as `web.signIn`. */
+    origin: Schema.optionalKey(WebUrl),
+  }),
+  output: Schema.Struct({
+    /** `<origin>/?thread=<id>#join=<code>`, or null when no live link was left to renew. */
+    link: Schema.NullOr(Schema.String),
+    warnings: Schema.Array(Schema.String),
+  }),
+  error: WebFailure,
+})
+
 export const webGuestRevoke = defineOperation({
   id: 'web.guestRevoke',
   kind: 'mutation',
@@ -963,6 +988,7 @@ export const operations = [
   webRevoke,
   webExtend,
   webGuestSignIn,
+  webGuestRelink,
   webGuestSessions,
   webGuestRevoke,
   webGuestRemove,

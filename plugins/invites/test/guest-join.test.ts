@@ -12,7 +12,7 @@ import {
   invitesCode,
   invitesCreate,
   invitesDeny,
-  invitesLink,
+  invitesNewLink,
   invitesList,
   invitesPending,
   invitesPhoneLink,
@@ -209,7 +209,7 @@ describe('invites: role caps hold on the server (D65, D69)', () => {
       const beforeApproval = (yield* listInvites(kernel, root, thread.id)).invites[0]
       assert.strictEqual(beforeApproval?.uses, 2, 'the refused and waiting requests have spent both uses')
       assert.lengthOf(beforeApproval?.joined ?? [], 0)
-      const exhausted = yield* kernel.invoke(invitesLink, { id: created.invite.id }).pipe(withInvocation(root))
+      const exhausted = yield* kernel.invoke(invitesNewLink, { id: created.invite.id }).pipe(withInvocation(root))
       assert.isNull(exhausted.link)
       yield* kernel.invoke(invitesApprove, { code: second.matchCode }).pipe(withInvocation(root))
       assert.strictEqual((yield* kernel.invoke(webRequestStatus, { requestId: first.requestId }))._tag, 'Denied')

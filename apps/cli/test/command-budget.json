@@ -1253,7 +1253,6 @@
     "backup preview": "the fixture cannot answer archive",
     "instructions list": "the fixture cannot answer the instructions.list operation (not registered in this boot)",
     "instructions resolve": "the fixture cannot answer the instructions.resolve operation (not registered in this boot)",
-    "invites link": "the fixture cannot answer the invites.link operation (not registered in this boot)",
     "leftovers inspect": "the fixture cannot answer ids",
     "leftovers preview": "the fixture cannot answer action, ids",
     "members invitations": "the fixture cannot answer the members.invitations operation (not registered in this boot)",

@@ -9,6 +9,7 @@ import type { Invite } from '../src/contracts.ts'
 import {
   AskShareChange,
   CopyShareLink,
+  MakeNewLink,
   CreateShareInvite,
   DecideJoin,
   LoadShare,
@@ -84,7 +85,6 @@ const shared = ShareMessage.Loaded({
     invite('inv_link', { target: 'anyone', role: 'viewer', name: null, rights: ['read'], maxUses: 10, uses: 3, status: 'joined', joined: [] }),
   ],
   names: { local: 'Sam', bea: 'Bea' },
-  links: {},
   now,
   reach: configured,
 })
@@ -118,7 +118,7 @@ describe('Share', () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(shareComponent, {})
       s.expectHas(LoadShare.make())
-      s.resolve(LoadShare, ShareMessage.Loaded({ threadId: 't1', access: access(['read', 'comment']), invites: [], names: {}, links: {}, now, reach: offline }))
+      s.resolve(LoadShare, ShareMessage.Loaded({ threadId: 't1', access: access(['read', 'comment']), invites: [], names: {}, now, reach: offline }))
       s.expect(open).toBeAbsent()
     }),
   )
@@ -129,7 +129,7 @@ describe('Share', () => {
       s.expectHas(LoadShare.make())
       s.resolve(
         LoadShare,
-        ShareMessage.Loaded({ threadId: 't1', access: { ...manager, mayShare: false }, invites: [], names: {}, links: {}, now, reach: offline }),
+        ShareMessage.Loaded({ threadId: 't1', access: { ...manager, mayShare: false }, invites: [], names: {}, now, reach: offline }),
       )
       s.expect(open).toBeAbsent()
     }),
@@ -461,25 +461,32 @@ describe('Share', () => {
     }),
   )
 
-  // Owner decision D43: the server keeps each link, so after a reload Share still copies the link for anyone and a
-  // pending person's link; Reset link asks first, then makes a new code that signs out the old one's browsers.
-  it.effect('after a reload, Copy hands out the kept links, and Reset link asks before it replaces the link for anyone', () =>
+  // IF9 (line ^tr4pxn8c): the server keeps no link, so after a reload Share offers New link for the link for anyone and
+  // a pending person; opening never renews one. Reset link asks first, then makes a new code that signs out the old one's browsers.
+  it.effect('after a reload, New link renews a link before Copy hands it out, and Reset link asks before it replaces the link for anyone', () =>
     Effect.gen(function* () {
       const kept = 'https://m.tail.ts.net/?thread=t1#join=kept'
       const forMia = 'https://m.tail.ts.net/?thread=t1#join=mia'
       const reloaded = ShareMessage.Loaded({
         ...shared,
         invites: [...shared.invites, invite('inv_mia', { name: 'Mia', status: 'pending', uses: 0, joined: [] })],
-        links: { inv_link: kept, inv_mia: forMia },
       })
       const s = yield* HtmlScene.make(shareComponent, {})
       s.resolve(LoadShare, reloaded)
       s.childEmit(Popover, 'share', pressed)
       s.resolve(LoadShare, reloaded)
+      s.expect(Locator.attr('data-share', 'copy-link')).toBeAbsent()
+      s.expect(Locator.inside(Locator.attr('data-share-invite', 'inv_mia'), Locator.attr('data-share', 'copy-invite'))).toBeAbsent()
+      s.click(Locator.attr('data-share', 'new-link'))
+      s.expectHas(MakeNewLink.make({ id: 'inv_link' }))
+      s.resolve(MakeNewLink, ShareMessage.NewLinkMade({ id: 'inv_link', link: kept }))
+      s.click(Locator.inside(Locator.attr('data-share-invite', 'inv_mia'), Locator.attr('data-share', 'new-invite-link')))
+      s.expectHas(MakeNewLink.make({ id: 'inv_mia' }))
+      s.resolve(MakeNewLink, ShareMessage.NewLinkMade({ id: 'inv_mia', link: forMia }))
       s.click(Locator.attr('data-share', 'copy-link'))
       s.expectHas(CopyShareLink.make({ thread: 't1', link: kept, from: 'foot' }))
       s.resolve(CopyShareLink, ShareMessage.CopiedLink({ copied: true }))
-      // Only a person who has not joined keeps a link to copy: Lee's single use is spent.
+      // Only a person who has not joined gets a link to copy: Lee's single use is spent.
       s.expect(Locator.inside(Locator.attr('data-share-invite', 'inv_lee'), Locator.attr('data-share', 'copy-invite'))).toBeAbsent()
       s.click(Locator.inside(Locator.attr('data-share-invite', 'inv_mia'), Locator.attr('data-share', 'copy-invite')))
       s.expectHas(CopyShareLink.make({ thread: 't1', link: forMia, from: 'invite:inv_mia' }))
@@ -521,11 +528,12 @@ describe('Share', () => {
     }),
   )
 
-  it.effect('Copy link sits in the foot beside who needs approval: one row, no lone button under the list', () =>
+  it.effect('Copy link, or New link when the sheet holds no link, sits in the foot beside who needs approval: one row, no lone button under the list', () =>
     Effect.gen(function* () {
       const s = yield* openSheet
       const foot = Locator.attr('data-share', 'foot')
-      s.expect(Locator.inside(foot, Locator.attr('data-share', 'copy-link'))).toHaveText(/Copy link/)
+      // The link for anyone was made before this sheet opened and the server keeps none (IF9): New link stands in for Copy.
+      s.expect(Locator.inside(foot, Locator.attr('data-share', 'new-link'))).toHaveText(/New link/)
       s.expect(Locator.inside(foot, Locator.attr('data-share', 'policy'))).toHaveText('Needs permission')
       s.expect(Locator.inside(Locator.attr('data-share', 'invite-row'), Locator.attr('data-share', 'invite'))).toHaveText('Invite')
     }),
@@ -582,7 +590,7 @@ describe('Share', () => {
 
   it.effect('Anyone with the link while only this computer can open it waits for Turn on, then makes the link', () =>
     Effect.gen(function* () {
-      const s = yield* openSheetWith(ShareMessage.Loaded({ ...shared, invites: [], links: {}, reach: offline }))
+      const s = yield* openSheetWith(ShareMessage.Loaded({ ...shared, invites: [], reach: offline }))
       s.expect(Locator.attr('data-share', 'reach')).toBeAbsent()
       s.childEmit(SelectField, 'general', SelectFieldEvents.Changed({ value: 'anyone' }))
       s.click(Locator.attr('data-share', 'create-link'))
@@ -820,7 +828,7 @@ describe('Share', () => {
 
   it.effect('shared prompting waits by default and warns before immediate access', () =>
     Effect.gen(function* () {
-      const s = yield* openSheetWith(ShareMessage.Loaded({ ...shared, invites: [], links: {} }))
+      const s = yield* openSheetWith(ShareMessage.Loaded({ ...shared, invites: [] }))
       s.childEmit(SelectField, 'general', SelectFieldEvents.Changed({ value: 'anyone' }))
       s.childEmit(SelectField, 'draft-role', SelectFieldEvents.Changed({ value: 'member' }))
       for (const label of ['Who', 'Can', 'Starts', 'Limit', 'Ends']) s.expect(Locator.attr('data-share-row', label)).toExist()

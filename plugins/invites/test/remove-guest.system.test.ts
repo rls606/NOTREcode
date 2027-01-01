@@ -117,21 +117,23 @@ describe('web: removing one guest of a link for anyone', () => {
             const listed = Schema.decodeUnknownSync(Invites)(yield* call('owner', 'invites.list', { thread }))
             const anyone = listed.invites.find(invite => invite.target === 'anyone' && invite.status === 'pending' && !invite.stopped)
             assert.isDefined(anyone, 'a live link for anyone')
-            const link = Schema.decodeUnknownSync(KeptLink)(yield* call('owner', 'invites.link', { id: anyone?.id ?? '' })).link ?? ''
+            const link = Schema.decodeUnknownSync(KeptLink)(yield* call('owner', 'invites.newLink', { id: anyone?.id ?? '' })).link ?? ''
             assert.match(link, /#join=/u)
 
             return link
           })
           const promptLink = yield* createLink
-          const active = (size: string) =>
+          // The sheet that made the link holds it (Copy link); reopened, it holds none, since the server keeps no link,
+          // and offers New link instead.
+          const active = (size: string, foot: 'copy-link' | 'new-link') =>
             Effect.gen(function* () {
               yield* visible(sam, '[data-share="stop-link"]')
-              yield* visible(sam, '[data-share="copy-link"]', 'Copy link')
+              yield* visible(sam, `[data-share="${foot}"]`, foot === 'copy-link' ? 'Copy link' : 'New link')
               yield* shoot(sam, `${size}-created.png`)
             })
-          yield* active('phone')
+          yield* active('phone', 'copy-link')
           yield* resizeSheet(desktop)
-          yield* active('desktop')
+          yield* active('desktop', 'new-link')
           const guest = yield* open(phone, 'waiting browser')
           yield* Effect.promise(() => guest.goto(promptLink))
           yield* visible(guest, '#guest-waiting')

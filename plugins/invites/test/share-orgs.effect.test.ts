@@ -37,7 +37,6 @@ const loaded = ShareMessage.Loaded({
   access: manager,
   invites: [],
   names: { local: 'Sam', 'org:backend': 'Backend' },
-  links: {},
   now,
   reach: { origin: 'https://studio.example.com', running: false, tunnel: false, provider: 'none', usable: [], why: null },
   orgs,

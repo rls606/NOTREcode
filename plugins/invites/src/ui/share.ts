@@ -48,8 +48,8 @@ import {
   invitesAskLink,
   invitesCreate,
   invitesDeny,
-  invitesLink,
   invitesList,
+  invitesNewLink,
   invitesPending,
   invitesRemoveGuest,
   invitesReset,
@@ -226,8 +226,6 @@ export const ShareMessage = UiSchema.TaggedEnum({
     pictures: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
     /** Who each agent with access is (M33's `Profile.agent`), by participant; absent from a server older than the field. */
     agents: Schema.optionalKey(Schema.Record(Schema.String, ProfileAgent)),
-    /** The links the server keeps (D43), by invitation id: what Copy hands out after a reload. */
-    links: Schema.Record(Schema.String, Schema.String),
     now: Schema.Number,
     reach: Reach,
     /** Browsers waiting on a named link for the sharer to let them in (D66); absent from a server without them. */
@@ -272,6 +270,9 @@ export const ShareMessage = UiSchema.TaggedEnum({
   /** A pending person's row Copy: their kept link onto the clipboard. */
   ClickedCopyInvite: { id: Schema.String },
   CopiedInvite: { id: Schema.String, copied: Schema.Boolean },
+  /** New link (IF9): a new code for one invitation whose link this sheet does not hold; the old link stops working. */
+  ClickedNewLink: { id: Schema.String },
+  NewLinkMade: { id: Schema.String, link: Schema.NullOr(Schema.String) },
   /** General access's Reset link, asked first. */
   ClickedReset: {},
   Hidden: {},
@@ -321,7 +322,7 @@ export type ShareMessage = typeof ShareMessage.Type
 const liveAnyone = (invites: ReadonlyArray<Invite>) =>
   invites.find(invite => invite.target === 'anyone' && !invite.stopped && (invite.status === 'joined' || invite.status === 'pending'))
 
-/** The link for anyone Copy and the QR code hand out: the one the server keeps, or the one this sheet just made. */
+/** The link for anyone Copy and the QR code hand out: one this sheet made or renewed since it opened (the server keeps none). */
 const anyoneLinkOf = (model: {
   readonly invites: ReadonlyArray<Invite>
   readonly links: Readonly<Record<string, string>>
@@ -414,7 +415,7 @@ export class LoadShare extends Command.Service<LoadShare>()('invites/LoadShare',
           : Effect.gen(function* () {
               const access = yield* client.invoke(threadsAccess, { thread })
               const now = yield* Clock.currentTimeMillis
-              if (!mayShare(access)) return ShareMessage.Loaded({ threadId: thread, access, invites: [], names: {}, links: {}, now, reach: unreachable })
+              if (!mayShare(access)) return ShareMessage.Loaded({ threadId: thread, access, invites: [], names: {}, now, reach: unreachable })
               const ids = [
                 ...(access.createdBy === null ? [] : [access.createdBy]),
                 ...access.grants.map(grant => grant.participant).filter(id => !isGuestPattern(id)),
@@ -457,18 +458,6 @@ export class LoadShare extends Command.Service<LoadShare>()('invites/LoadShare',
               const [page, named, reached, orgs, waitingNow] = yield* Effect.all([client.invoke(invitesList, { thread }), names, reach, teams, waiting], {
                 concurrency: 'unbounded',
               })
-              // The links still worth copying, read when the sheet opens, so a Copy never waits on the network (a
-              // clipboard write must follow the press): pending people and the link for anyone.
-              const copyable = page.invites.filter(invite => invite.status === 'pending' || (invite.target === 'anyone' && invite.status === 'joined'))
-              const kept = yield* Effect.forEach(
-                copyable,
-                invite =>
-                  client.invoke(invitesLink, { id: invite.id }).pipe(
-                    Effect.map(answer => (answer.link === null ? [] : [[invite.id, answer.link] as const])),
-                    Effect.orElseSucceed(() => []),
-                  ),
-                { concurrency: 4 },
-              )
 
               return ShareMessage.Loaded({
                 threadId: thread,
@@ -480,7 +469,6 @@ export class LoadShare extends Command.Service<LoadShare>()('invites/LoadShare',
                 names: { ...named.names, ...Object.fromEntries(orgs.map(org => [`org:${org.id}`, org.name] as const)) },
                 pictures: named.pictures,
                 agents: named.agents,
-                links: Object.fromEntries(kept.flat()),
                 now,
                 reach: reached,
                 waiting: [...waitingNow],
@@ -616,6 +604,29 @@ export class ShowPhoneLink extends Command.Service<ShowPhoneLink>()('invites/Sho
         client.invoke(invitesPhoneLink, { id }).pipe(
           Effect.match({
             onSuccess: shown => ShareMessage.PhoneLinkShown({ id, label, link: shown.link, expiresAt: shown.expiresAt }),
+            onFailure: error => ShareMessage.ChangeFailed({ message: `${describeError(error)}. Retry.` }),
+          }),
+        )
+    }),
+  )
+}
+
+/**
+ * New link (IF9, `invites.newLink`): the invitation's link takes a new code and the old one stops working. The server keeps
+ * no link, so opening the sheet never renews one; only this press does, and the sheet holds the answer until it closes.
+ */
+export class MakeNewLink extends Command.Service<MakeNewLink>()('invites/MakeNewLink', {
+  args: { id: Schema.String },
+  success: ShareMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* KernelClient
+
+      return ({ id }: { readonly id: string }) =>
+        client.invoke(invitesNewLink, { id }).pipe(
+          Effect.match({
+            onSuccess: answer => ShareMessage.NewLinkMade({ id, link: answer.link }),
             onFailure: error => ShareMessage.ChangeFailed({ message: `${describeError(error)}. Retry.` }),
           }),
         )
@@ -1008,7 +1019,7 @@ const Model = Schema.Struct({
   qr: Schema.NullOr(QrCode),
   qrOpen: Schema.Boolean,
   qrFrom: Schema.Literals(['link', 'name', 'code', 'phone', 'ask']),
-  /** The links the server keeps (D43), by invitation id, read when the sheet opens. */
+  /** Links made or renewed in this sheet since it opened, by invitation id: the server keeps none (IF9). */
   links: Schema.Record(Schema.String, Schema.String),
   /** The pending person whose link was just copied, so their row says Copied. */
   copiedInvite: Schema.NullOr(Schema.String),
@@ -1524,7 +1535,7 @@ const sheetView = (h: Html.H<ShareMessage>, model: Model, access: typeof ThreadA
   // D86: everyone who joined through a link for anyone is a person here too, each removable alone; the role is the link's.
   const linkGuests = shared.flatMap(each => each.joined.map(guest => ({ invite: each, guest })))
   const roleLabelOf = (invite: Invite) => [...roleOptions, editorOption].find(option => option.value === choiceOf(grantOf(invite)))?.label ?? ''
-  // The link for anyone Copy link hands out: the server keeps it (D43), so it is there after a reload too.
+  // The link for anyone Copy link hands out: made or renewed in this sheet; after a reload New link takes its place.
   const linkInHand = anyoneLinkOf(model)
   const accessRow = (label: string, value: View.Children<ShareMessage>[number]) =>
     h.div
@@ -1803,7 +1814,17 @@ const sheetView = (h: Html.H<ShareMessage>, model: Model, access: typeof ThreadA
               needsApproval: needsApproval(grantOf(invite), access.approvals),
               role: choiceOf(grantOf(invite)),
               control: h.span.class(styles.controls).children(
-                // D43: a person who has not joined yet keeps a link to send again, copied from the server's.
+                // A person who has not joined yet: Copy the link this sheet holds, else New link makes one (IF9).
+                invite.status === 'pending' &&
+                  model.links[invite.id] === undefined &&
+                  h.button
+                    .attr('type', 'button')
+                    .class(classes(buttonClasses.ghostSm, styles.rowAction))
+                    .attr('data-share', 'new-invite-link')
+                    .attr('data-tip', `A new link for ${label}; the old one stops working`)
+                    .disabled(model.busy)
+                    .on('click', ShareMessage.ClickedNewLink({ id: invite.id }))
+                    .children('New link'),
                 !(model.links[invite.id] === undefined || invite.status !== 'pending') &&
                   h.button
                     .attr('type', 'button')
@@ -1914,11 +1935,20 @@ const sheetView = (h: Html.H<ShareMessage>, model: Model, access: typeof ThreadA
                 .attr('aria-pressed', model.qrOpen && model.qrFrom === 'link' ? 'true' : 'false')
                 .on('click', ShareMessage.ToggledQr({ from: 'link' }))
                 .children(h.span.class(iconMasks.qr).attr('aria-hidden', 'true')),
-            h.button
+            // The link for anyone exists but this sheet does not hold it: New link renews its code, the old one stops.
+            link !== undefined && linkInHand === null
+              ? h.button
+                  .attr('type', 'button')
+                  .class(buttonClasses.secondarySm)
+                  .attr('data-share', 'new-link')
+                  .attr('data-tip', 'A new link; the old one stops working')
+                  .disabled(model.busy)
+                  .on('click', ShareMessage.ClickedNewLink({ id: link.id }))
+                  .children(h.span.class(classes(headerChip.icon, iconMasks.link)).attr('aria-hidden', 'true'), 'New link')
+              : h.button
               .attr('type', 'button')
               .class(buttonClasses.secondarySm)
               .attr('data-share', 'copy-link')
-              .disabled(link !== undefined && linkInHand === null)
               .on('click', ShareMessage.ClickedCopyLink())
               .children(
                 h.span.class(classes(headerChip.icon, model.copiedLink ? iconMasks.check : iconMasks.link)).attr('aria-hidden', 'true'),
@@ -1982,7 +2012,7 @@ export const shareComponent = Html.component({ name: 'Share', model: Model, mess
   update: {
     Loaded: (
       $,
-      { threadId, access, invites, ttlSeconds, maxUses, names, pictures, agents, links, now, reach, waiting, orgs, open, phones, publish, askLink },
+      { threadId, access, invites, ttlSeconds, maxUses, names, pictures, agents, now, reach, waiting, orgs, open, phones, publish, askLink },
     ) =>
       $.evolve({
         ...(open === true ? { open: true } : {}),
@@ -1995,7 +2025,6 @@ export const shareComponent = Html.component({ name: 'Share', model: Model, mess
         names: { ...names },
         pictures: { ...pictures },
         agents: { ...agents },
-        links: { ...links },
         now,
         reach,
         busy: false,
@@ -2161,7 +2190,7 @@ export const shareComponent = Html.component({ name: 'Share', model: Model, mess
         RunShareChange.make({ change: { _tag: 'Role', thread: $.model.threadId, participant: guestPattern(link.id), label: anyoneLabel, role: role.value } }),
       )
     },
-    // Copy link copies and only copies: the link for anyone (kept by the server, D43), else with General access
+    // Copy link copies and only copies: the link for anyone this sheet holds, else with General access
     // Restricted the thread's own address, which opens only for people with access.
     ClickedCopyLink: $ => $.run(CopyShareLink.make({ thread: $.model.threadId, link: anyoneLinkOf($.model), from: 'foot' })),
     ClickedCopyInvite: ($, { id }) => {
@@ -2170,6 +2199,12 @@ export const shareComponent = Html.component({ name: 'Share', model: Model, mess
     },
     CopiedInvite: ($, { id, copied }) =>
       copied ? $.evolve({ copiedInvite: id }) : $.evolve({ error: 'This browser refused the clipboard: copy the address bar instead.' }),
+    ClickedNewLink: ($, { id }) => ($.model.busy ? $ : $.evolve({ busy: true, error: '' }).run(MakeNewLink.make({ id }))),
+    // The clipboard write must follow a press, so the new link waits for Copy; a link that signs nobody in any more says so.
+    NewLinkMade: ($, { id, link }) =>
+      link === null
+        ? $.evolve({ busy: false, error: 'This invitation signs nobody in any more: invite them again.' })
+        : $.evolve({ busy: false, links: { ...$.model.links, [id]: link } }),
     ClickedReset: $ => {
       const link = liveAnyone($.model.invites)
       if (link === undefined || $.model.busy) return $
@@ -2317,6 +2352,7 @@ export default {
         DecideJoin.layer,
         ShowJoinCode.layer,
         ShowPhoneLink.layer,
+        MakeNewLink.layer,
         SetPhoneRequests.layer,
         RunShareChange.layer,
         SetReach.layer,

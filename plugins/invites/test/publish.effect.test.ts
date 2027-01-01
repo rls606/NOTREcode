@@ -383,7 +383,7 @@ const reach = {
   usable: ['tailscale-funnel' as const],
   why: null,
 }
-const shared = ShareMessage.Loaded({ threadId: 't1', access: manager, invites: [], names: { local: 'Sam' }, links: {}, now, reach, publish: true })
+const shared = ShareMessage.Loaded({ threadId: 't1', access: manager, invites: [], names: { local: 'Sam' }, now, reach, publish: true })
 
 describe('Share | Publish', () => {
   it.effect('Share keeps today’s sheet; Publish draws the Publish tab for this thread', () =>
@@ -409,7 +409,7 @@ describe('Share | Publish', () => {
   // Publish is share-links' page: without that plugin the sheet has no Publish tab to fail on, and only Share is drawn.
   it.effect('without share-links the sheet draws no Publish tab, and no tab row at all', () =>
     Effect.gen(function* () {
-      const off = ShareMessage.Loaded({ threadId: 't1', access: manager, invites: [], names: { local: 'Sam' }, links: {}, now, reach })
+      const off = ShareMessage.Loaded({ threadId: 't1', access: manager, invites: [], names: { local: 'Sam' }, now, reach })
       const s = yield* HtmlScene.make(shareComponent, {})
       s.resolve(LoadShare, off)
       s.childEmit(Popover, 'share', PopoverEvents.RequestedOpen({ triggerId: 'share-open', reason: 'trigger-press' }))

@@ -238,12 +238,15 @@ export const invitesAudit = defineOperation({
   error: InviteFailure,
 })
 
-export const invitesLink = defineOperation({
-  id: 'invites.link',
-  kind: 'query',
+export const invitesNewLink = defineOperation({
+  id: 'invites.newLink',
+  kind: 'mutation',
+  asksAs: 'makes a new link for an invitation',
   exposure: ['ui'],
+  // The link it returns signs a browser in: for the caller alone, never a trigger's event.
+  confidential: true,
   description:
-    'The browser link of one live invitation, as it was created, so a person can copy it again after a reload. Null once the invitation is revoked, expired or used up, or when it was made before links were kept. Needs the right to share the thread (`threads.share`; `manage` from renaming or archiving is not enough) or the installation owner; read-only. The link signs a browser in: hand it only to the person it is for.',
+    'Make a new link for one live invitation (Share › New link): the old link stops working at once, while the guests already in, the sign-ins already spent and the expiry stay. The server keeps no link, so this is how an invitation is handed out again after the link was lost; opening Share never makes one. Null once the invitation is revoked, expired or used up. Needs the right to share the thread (`threads.share`; `manage` from renaming or archiving is not enough) or the installation owner. Runs only when the person asked. The link signs a browser in: hand it only to the person it is for.',
   input: Schema.Struct({ id: InviteId.annotate({ description: 'The invitation id (`inv_…`, from invites.list).' }) }),
   output: Schema.Struct({ id: Schema.String, link: Schema.NullOr(Schema.String) }),
   error: InviteFailure,
@@ -497,7 +500,7 @@ export const operations = [
   invitesRevoke,
   invitesRemoveGuest,
   invitesAudit,
-  invitesLink,
+  invitesNewLink,
   invitesReset,
   invitesPending,
   invitesApprove,

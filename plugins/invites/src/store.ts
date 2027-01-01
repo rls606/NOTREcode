@@ -6,8 +6,9 @@ import { InviteEventKind, InviteFailure, InviteRight, InviteRole, InviteTarget }
 
 /**
  * Two tables, created by the first invitation call (never at boot): the invitations of one thread, and the bounded audit
- * events that say what happened to them. Each invitation keeps its link (owner decision D43), so a manager can copy it
- * again after a reload; `web.guestSignIn` still checks it by hash, and a revoke ends it there. A guest's access lives in the thread grant and the browser session, never here, so
+ * events that say what happened to them. No link is kept (IF9, line ^tr4pxn8c of plans/work/instance-invites.md): the
+ * link is shown once, and Share's New link gives the invitation a new code (`web.guestRelink`) when it must be handed out
+ * again; only the origin it was made on stays, so a new link, a reset or a code lands on the same address. A guest's access lives in the thread grant and the browser session, never here, so
  * revoking removes it from those owners and this table only records the decision.
  */
 const migrations: ReadonlyArray<Migration> = [
@@ -86,6 +87,23 @@ const migrations: ReadonlyArray<Migration> = [
       }),
     ),
   },
+  {
+    // IF9 (line ^tr4pxn8c): a kept link was a live credential in this table, and copying it again could never rotate it.
+    // Only its origin stays; the link itself goes.
+    // migration-guard-allow: one row per invitation a person made; on 20,000 made-up ones the column, the origins carried over and the drop take 120 ms in memory (2027-01-01), once
+    id: '007-invite-origin-not-link',
+    run: Effect.flatMap(Effect.service(SqlClient.SqlClient), sql =>
+      Effect.gen(function* () {
+        yield* sql`ALTER TABLE invites ADD COLUMN origin TEXT`
+        const kept = yield* sql<{ readonly id: string; readonly link: string }>`SELECT id, link FROM invites WHERE link IS NOT NULL`
+        for (const row of kept) {
+          if (!URL.canParse(row.link)) continue
+          yield* sql`UPDATE invites SET origin = ${new URL(row.link).origin} WHERE id = ${row.id}`
+        }
+        yield* sql`ALTER TABLE invites DROP COLUMN link`
+      }),
+    ),
+  },
 ]
 
 const RawInvite = Schema.Struct({
@@ -138,7 +156,7 @@ type StoredEvent = typeof StoredEvent.Type
 
 const decodeRawInvites = Schema.decodeUnknownEffect(Schema.Array(RawInvite))
 const decodeRawEvents = Schema.decodeUnknownEffect(Schema.Array(StoredEvent))
-const decodeLinks = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ link: Schema.NullOr(Schema.String) })))
+const decodeOrigins = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ origin: Schema.NullOr(Schema.String) })))
 const decodeHolds = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Struct({ code_expires_at: Schema.NullOr(Schema.Number), browser_approved_at: Schema.NullOr(Schema.Number) })),
 )
@@ -181,8 +199,8 @@ export interface NewInvite {
   readonly createdAt: number
   readonly expiresAt: number
   readonly maxUses: number
-  /** The browser link the invitation was created with (D43); null when it admitted a browser that already waited (D92). */
-  readonly link: string | null
+  /** The origin its link was made on; null when it admitted a browser that already waited (D92). Never the link itself. */
+  readonly origin: string | null
   /** M71 (D168): the existing guest it lets into its thread; absent for an invitation with guests of its own. */
   readonly guest?: string | undefined
 }
@@ -205,8 +223,8 @@ const pruneEvents = (sql: SqlClient.SqlClient, thread: string, keep: number) =>
   )`
 
 const insertInvite = (sql: SqlClient.SqlClient, invite: NewInvite) =>
-  sql`INSERT INTO invites (${sql.literal(columns)}, link)
-    VALUES (${invite.id}, ${invite.thread}, ${invite.role}, ${invite.target}, ${invite.name}, ${JSON.stringify(invite.rights)}, ${invite.createdBy}, ${invite.createdAt}, ${invite.expiresAt}, ${invite.maxUses}, NULL, ${invite.guest ?? null}, ${invite.immediate ? 1 : 0}, 0, ${invite.link})`
+  sql`INSERT INTO invites (${sql.literal(columns)}, origin)
+    VALUES (${invite.id}, ${invite.thread}, ${invite.role}, ${invite.target}, ${invite.name}, ${JSON.stringify(invite.rights)}, ${invite.createdBy}, ${invite.createdAt}, ${invite.expiresAt}, ${invite.maxUses}, NULL, ${invite.guest ?? null}, ${invite.immediate ? 1 : 0}, 0, ${invite.origin})`
 
 const insertEvent = (sql: SqlClient.SqlClient, entry: NewEvent) =>
   sql`INSERT INTO invite_events (invite, thread, kind, participant, reason, at)
@@ -286,9 +304,9 @@ export const makeInviteStore = Effect.fn('invites store open')(function* (sql: S
       }),
     )
 
-  /** The link an invitation keeps (D43); null for a row made before links were kept. */
-  const linkOf = (id: string) =>
-    run(Effect.flatMap(sql`SELECT link FROM invites WHERE id = ${id}`, rows => Effect.map(decodeLinks(rows), decoded => decoded[0]?.link ?? null)))
+  /** The origin an invitation's link was made on; null when none was kept. */
+  const originOf = (id: string) =>
+    run(Effect.flatMap(sql`SELECT origin FROM invites WHERE id = ${id}`, rows => Effect.map(decodeOrigins(rows), decoded => decoded[0]?.origin ?? null)))
 
   /**
    * What may still put a browser on this invitation's guest (PR #82 review): until when the in-person code last minted
@@ -335,5 +353,5 @@ export const makeInviteStore = Effect.fn('invites store open')(function* (sql: S
       ),
     )
 
-  return { create, byId, linkOf, browserHold, setCodeExpiresAt, setBrowserApproved, listByThread, liveApprovals, listLive, stop, revoke, event, events }
+  return { create, byId, originOf, browserHold, setCodeExpiresAt, setBrowserApproved, listByThread, liveApprovals, listLive, stop, revoke, event, events }
 })

@@ -967,7 +967,8 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 1,
+    columnGap: 0.5,
+    rowGap: 1,
     paddingBlock: 1,
     paddingInline: 2,
     borderTopWidth: '1px',
@@ -975,7 +976,20 @@ const styles = {
     borderTopColor: 'border',
     phone: { flexWrap: 'wrap', paddingInline: 1.5 },
   }),
-  footFacts: css.class({ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }),
+  // The label, the whole select and Copy link overflow the 420 px sheet at 1280 px: there the select takes the label's
+  // size and sits a little tighter (a phone stacks the foot and keeps it as is), and its wrapper may still shrink so a
+  // longer value ellipsizes instead of running under Copy link.
+  footFacts: css.class({
+    display: 'flex',
+    alignItems: 'center',
+    gap: 0.5,
+    minWidth: 0,
+    '& > :last-child': { display: 'flex', minWidth: 0 },
+    '& > :last-child > button': { fontSize: 'xs', gap: 0.5, paddingInline: 1 },
+    phone: { '& > :last-child > button': { fontSize: 'sm', gap: 1, paddingInline: 1.25 } },
+  }),
+  // The foot's label stays one line: the select beside it shrinks first.
+  footLabel: css.class({ color: 'fg-muted', fontSize: 'xs', whiteSpace: 'nowrap', flexShrink: 0 }),
   // A sentence that may take two lines rather than lose its end (the approval summary, what Make reachable uses).
   wrapFacts: css.class({ color: 'fg-muted', fontSize: 'xs', minWidth: 0 }),
   footActions: css.class({
@@ -1988,7 +2002,7 @@ const sheetView = (h: Html.H<ShareMessage>, model: Model, access: typeof ThreadA
           .class(styles.footFacts)
           .attr('data-share', 'policy')
           .children(
-            h.span.class(styles.wrapFacts).children('Needs permission'),
+            h.span.class(styles.footLabel).children('Needs permission'),
             SelectField(h, {
               key: 'approvals',
               props: { id: 'share-approvals', label: 'Who needs permission', value: access.approvals, disabled: model.busy, options: approvalOptions },

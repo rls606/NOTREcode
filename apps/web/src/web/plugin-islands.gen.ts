@@ -212,6 +212,7 @@ export const pluginIslands = {
   '@notrecode/thread-notify/ui/thread-notice': () => import('@notrecode/thread-notify/ui/thread-notice'),
   '@notrecode/thread-titles/ui/title-model': () => import('@notrecode/thread-titles/ui/title-model'),
   '@notrecode/threads/ui/breadcrumb': () => import('@notrecode/threads/ui/breadcrumb'),
+  '@notrecode/threads/ui/prefill-card': () => import('@notrecode/threads/ui/prefill-card'),
   '@notrecode/threads/ui/project-threads': () => import('@notrecode/threads/ui/project-threads'),
   '@notrecode/threads/ui/rail-threads': () => import('@notrecode/threads/ui/rail-threads'),
   '@notrecode/threads/ui/setup-project': () => import('@notrecode/threads/ui/setup-project'),

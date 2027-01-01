@@ -21,7 +21,7 @@ const fields = {
   environment: text(256),
   model: text(256),
   // Only modes that keep permission checks: a link never offers full-access (or its old name, full-auto).
-  mode: Schema.Literals(['ask', 'auto-edit', 'plan']),
+  mode: Schema.Literals(['ask', 'auto-edit']),
 } as const
 
 type Field = keyof typeof fields

@@ -113,6 +113,20 @@ export const phoneLandingThreads = {
   source: { _tag: 'Island', module: '@notrecode/threads/ui/thread-list-landing' },
 } satisfies UiContribution
 
+/**
+ * The prefill card above the new-thread composer (`threads.prefillLinks`, off by default): a link's `?q=`, `repo`,
+ * `branch` and `environment` fill the draft, and the card says so and offers the link's model and mode as choices.
+ */
+export const prefillCard = {
+  _tag: 'SlotItem',
+  plugin: 'threads',
+  slot: 'thread.composer.dock',
+  id: 'threads.prefill-card',
+  title: 'Filled from a link',
+  rank: 50,
+  source: { _tag: 'Island', module: '@notrecode/threads/ui/prefill-card' },
+} satisfies UiContribution
+
 /** The first-run card's folder screen: the new-thread page's folder picker, drawn by plugin-manager without importing it. */
 export const setupProjectPicker = {
   _tag: 'SlotItem',

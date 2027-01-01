@@ -4,6 +4,7 @@ import {
   draftThreadFallback,
   messagesPaletteScope,
   phoneLandingThreads,
+  prefillCard,
   projectImage,
   projectThreads,
   projectsMentionSource,
@@ -343,6 +344,8 @@ export interface ThreadsOptions {
   readonly housekeeping?: ThreadsHousekeepingOptions
   /** Show the phone's landing list above the new-thread composer (`threads.phoneLanding`). Default false. */
   readonly phoneLanding?: boolean
+  /** Let a link fill the new-thread page, with its card above the composer (`threads.prefillLinks`). Default false. */
+  readonly prefillLinks?: boolean
   /** How long after a server answers it builds a missing search index and checks it for entries it misses. Default 1 minute. */
   readonly searchCheckAfter?: Duration.Input
   /** How the turns of long threads are worked out beside the reads. The defaults leave the server to everybody else. */
@@ -901,6 +904,8 @@ export const makePortableThreadsPlugin = (
             projectThreads,
             // A phone's new page is its composer alone unless the installation asks for the list (`threads.phoneLanding`).
             ...(options.phoneLanding === true ? [phoneLandingThreads] : []),
+            // A link's `?q=` fills the new page only when the installation lets it (`threads.prefillLinks`).
+            ...(options.prefillLinks === true ? [prefillCard] : []),
             railThreadsItem,
             setupProjectPicker,
             projectImage,

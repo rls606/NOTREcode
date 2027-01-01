@@ -40,6 +40,7 @@
     "./folders": "./src/folders-contracts.ts",
     "./ui/breadcrumb": "./src/ui/breadcrumb.ts",
     "./header-measures": "./src/ui/header-measures.ts",
+    "./ui/prefill-card": "./src/ui/prefill-card.ts",
     "./ui/thread-list": "./src/ui/thread-list.ts",
     "./ui/project-threads": "./src/ui/project-threads.ts",
     "./thread-row": "./src/ui/thread-list-helpers.ts",

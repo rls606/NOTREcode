@@ -219,6 +219,7 @@ pageUrl.provide({
     const state = PageUrl.read()
     return { thread: state.thread, at: state.at }
   },
+  search: () => PageUrl.search(),
   write: (changes, mode) => PageUrl.write(changes, mode),
   changes: PageUrl.changes,
 })

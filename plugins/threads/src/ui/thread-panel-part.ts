@@ -2730,7 +2730,7 @@ const view = <M, RS = never>(h: Html.H<M>, model: ThreadPanelModel, inputs: Thre
                           h.div
                             .class(styles.dock)
                             .attr('data-part', 'composer-dock')
-                            .children(inputs.region(ThreadRegions.composerDock, {}, undefined, false)),
+                            .children(inputs.region(ThreadRegions.composerDock, {}, itemEvent, false)),
                           h.div
                             .class(styles.statusScrim)
                             .attr('data-part', 'thread-status-scrim')

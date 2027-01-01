@@ -702,6 +702,8 @@ Status: ✓ done · ◐ partly built · ○ not built · ✗ rejected or deferre
 
 221. ◐ A plugin suggestion card in a thread installs and enables the plugin on one press with Install (Enable when it is installed and off), opens its settings, or hides with Not now for that message; only a person presses it and errors offer Retry. missing: look against the reference, visual review.
 
+222. ◐ A link opens a new thread with its draft filled in (the prompt, the folder or a repository to clone, a workspace from a branch, the machine), never sent: a card above the composer says it came from a link, and offers the link's model and mode as choices I pick myself; a mode that removes permission checks is never offered from a link. Off until I turn on the threads setting Prefill links. missing: the visual review, the picked mode landing on a thread from the owner's browser, the owner's call on turning it on by default.
+
 ## 11. Distribution: federation, fleet, relay and pools
 
 1. ✓ Installations and participants have self-certifying identities. A thread's identity never depends on where it is hosted.

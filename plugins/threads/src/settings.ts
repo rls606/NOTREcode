@@ -91,6 +91,11 @@ export const ThreadsConfig = Schema.Struct({
     description: 'Draw the recent projects of the New page’s project picker as large picture tiles instead of rows. Default false.',
     default: false,
   }),
+  prefillLinks: Schema.optionalKey(Schema.Boolean).annotate({
+    description:
+      'Let a link fill the new-thread page: `?q=` (or `prompt`) writes the composer, `repo`, `branch` and `environment` pick the folder or clone, the workspace and the machine, and a card above the composer says the draft came from a link. A link never sends, and its `model` and `mode` are only offered as choices (never full access). Default false.',
+    default: false,
+  }),
   phoneLanding: Schema.optionalKey(Schema.Boolean).annotate({
     description:
       'Show the threads to resume above the new-thread composer on a phone. Off, the new page is its composer alone and the bottom bar’s Threads opens the list. Default false.',
@@ -124,8 +129,9 @@ export const threadsOptionsOf = (config: ThreadsConfig) => {
   const longReadRows = config.longReadRows ?? 5_000
   const rowReadThreads = config.rowReadThreads ?? 20
   const phoneLanding = config.phoneLanding === true
+  const prefillLinks = config.prefillLinks === true
   return config.autoArchive === false
-    ? { settleAfter, waitingAfter, detectProjectImages, longReadRows, rowReadThreads, phoneLanding, requireBackup: true }
+    ? { settleAfter, waitingAfter, detectProjectImages, longReadRows, rowReadThreads, phoneLanding, prefillLinks, requireBackup: true }
     : {
         settleAfter,
         waitingAfter,
@@ -133,6 +139,7 @@ export const threadsOptionsOf = (config: ThreadsConfig) => {
         longReadRows,
         rowReadThreads,
         phoneLanding,
+        prefillLinks,
         requireBackup: true,
         housekeeping: {
           settleAfter,

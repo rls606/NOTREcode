@@ -12,13 +12,15 @@ export type UrlPatch = Readonly<Record<string, string | null>>
 export interface PageUrlView {
   /** The fields a panel acts on, as the address bar names them now. */
   readonly read: () => { readonly thread: string; readonly at: string }
+  /** The address bar's query as it stands (`?q=…`), for a view that decodes parameters of its own, such as a prefill link. */
+  readonly search: () => string
   /** Writes one parameter change: `push` adds a history entry, `replace` refines the current one. */
   readonly write: (changes: UrlPatch, mode?: 'push' | 'replace') => void
   /** Back, Forward, and a view's parameters put back as it shows again. */
   readonly changes: Stream.Stream<void>
 }
 
-const empty: PageUrlView = { read: () => ({ thread: '', at: '' }), write: () => undefined, changes: Stream.empty }
+const empty: PageUrlView = { read: () => ({ thread: '', at: '' }), search: () => '', write: () => undefined, changes: Stream.empty }
 
 let view: PageUrlView = empty
 

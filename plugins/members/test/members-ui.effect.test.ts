@@ -608,7 +608,15 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
       s.expect(Locator.attr('data-members-action', 'make-passphrase')).toHaveText('New passphrase')
       s.resolve(MakeInviteQr, MembersMessage.QrReady({ qr: encodeQr(link) }))
       s.click(Locator.attr('data-members-action', 'print-card'))
-      s.expectExact(PrintInviteCard.make({ title: 'Join Acme', address: 'https://box.example/join', passphrase: 'amber fox lamp river stone tulip', link }))
+      s.expectExact(
+        PrintInviteCard.make({
+          title: 'Join Acme',
+          address: 'https://box.example/join',
+          passphrase: 'amber fox lamp river stone tulip',
+          until: '1970-01-01',
+          link,
+        }),
+      )
       s.resolve(PrintInviteCard, MembersMessage.CardPrinted({ printed: false }))
       s.expect(HtmlLocator.role('alert')).toHaveText('The browser blocked the card: allow pop-ups for this page, or write the passphrase down.')
 

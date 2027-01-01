@@ -450,7 +450,7 @@ export class MakeOneTimeCode extends Command.Service<MakeOneTimeCode>()('members
   )
 }
 
-const CardArgs = { title: Schema.String, address: Schema.String, passphrase: Schema.String, link: Schema.String }
+const CardArgs = { title: Schema.String, address: Schema.String, passphrase: Schema.String, until: Schema.String, link: Schema.String }
 
 /**
  * The printable card (IF9), like the Wi-Fi card a guest room has: the installation's name, where to go, the passphrase
@@ -492,7 +492,8 @@ export class PrintInviteCard extends Command.Service<PrintInviteCard>()('members
               line('p', 'and type the passphrase', { fontSize: '11pt', margin: '0' }),
               line('p', input.passphrase, { fontSize: '18pt', fontWeight: '600', margin: '1mm 0 0', lineHeight: '1.4' }),
               code,
-              line('p', 'or scan the code with a phone camera. The person who invited you still approves you.', { fontSize: '10pt', margin: '0' }),
+              line('p', 'or scan the code with a phone camera. The person who invited you still approves you.', { fontSize: '11pt', margin: '0' }),
+              line('p', `The passphrase works until ${input.until}.`, { fontSize: '11pt', margin: '3mm 0 0' }),
             )
             card.addEventListener('afterprint', () => card.close())
             card.focus()
@@ -843,7 +844,7 @@ const styles = {
   fields: css.class({ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(7.5rem, 1fr))', gap: 1 }),
   /** The one warning of the result: the link is not shown again. */
   warn: css.class({ fontWeight: 'medium', color: 'warning-ink' }),
-  fieldName: css.class({ fontSize: 'sm', fontWeight: 'medium', color: 'fg-muted' }),
+  fieldName: css.class({ fontSize: 'sm', fontWeight: 'medium', color: 'fg' }),
   /** A long link on one line: Copy and the QR code carry the whole value. */
   oneLine: css.class({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', overflowWrap: 'normal' }),
   /** A list a phone reads as wrapped words, not a table it would scroll sideways. */
@@ -1502,6 +1503,13 @@ const orgForms = MembersDef.fragment((h, model: MembersModel) => [
 const inviteForm = MembersDef.fragment((h, model: MembersModel) => {
   const role = chosenRole(model.roles, model.inviteRole)
   const needsProject = role === 'friend' && model.inviteProjects.length === 0
+  const createRow = h.div.class(styles.form).children(
+    Button(h, { props: { type: 'button', disabled: model.busy || needsProject }, onPress: MembersMessage.ClickedInvite() })
+      .attr('data-members-action', 'invite')
+      .class(model.link === '' ? buttonClasses.primarySm : buttonClasses.secondarySm)
+      .children(model.link === '' ? 'Create invitation' : 'Create another'),
+    needsProject ? h.span.class(settingsNote).children('Pick at least one project for a friend.') : [],
+  )
   return h.div
     .attr('data-members-invite', '')
     .class(styles.section)
@@ -1545,14 +1553,10 @@ const inviteForm = MembersDef.fragment((h, model: MembersModel) => {
         ),
       ),
       projectPicks(h, model),
-      h.div.class(styles.form).children(
-        Button(h, { props: { type: 'button', disabled: model.busy || needsProject }, onPress: MembersMessage.ClickedInvite() })
-          .attr('data-members-action', 'invite')
-          .class(model.link === '' ? buttonClasses.primarySm : buttonClasses.secondarySm)
-          .children(model.link === '' ? 'Create invitation' : 'Create another'),
-        needsProject ? h.span.class(settingsNote).children('Pick at least one project for a friend.') : [],
-      ),
+      // Before a link exists its button ends the form; once made, the link comes first and Create another follows it.
+      model.link === '' ? createRow : [],
       inviteResult(h, model),
+      model.link === '' ? [] : createRow,
       joinsView(h, model),
     )
 })
@@ -2105,7 +2109,13 @@ export const MembersNoDeps = MembersDef.make({
       }).run(...($.model.qr === null && $.model.link !== '' ? [MakeInviteQr.make({ link: $.model.link })] : [])),
     ClickedPrintCard: $ =>
       $.run(
-        PrintInviteCard.make({ title: `Join ${orgName($.model, $.model.org)}`, address: $.model.joinUrl, passphrase: $.model.passphrase, link: $.model.link }),
+        PrintInviteCard.make({
+          title: `Join ${orgName($.model, $.model.org)}`,
+          address: $.model.joinUrl,
+          passphrase: $.model.passphrase,
+          until: day($.model.passphraseUntil),
+          link: $.model.link,
+        }),
       ),
     CardPrinted: ($, { printed }) =>
       printed ? $.evolve({}) : $.evolve({ error: 'The browser blocked the card: allow pop-ups for this page, or write the passphrase down.' }),

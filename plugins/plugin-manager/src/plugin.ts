@@ -152,6 +152,7 @@ import {
   shareEntry,
   shareThreadCommand,
   shareThreadMenuItem,
+  shareThreadMenuItemAlways,
   sharingModeStatusItem,
   sharingStatusItem,
   updatePanel,
@@ -755,6 +756,8 @@ export const makePluginManagerPlugin = (options: {
   readonly recommended?: ReadonlyArray<string> | undefined
   /** Whether agents may suggest a plugin in a thread. Default on: a card spends nothing and installs nothing. */
   readonly suggestions?: { readonly enabled?: boolean | undefined } | undefined
+  /** Where the thread's ⋯ offers Share…: on a phone only, or on every page. Absent: phone. */
+  readonly shareInThreadMenu?: 'phone' | 'always' | undefined
 }) =>
   definePlugin({
     id: managerId,
@@ -1427,7 +1430,7 @@ export const makePluginManagerPlugin = (options: {
           updateChip,
           shareEntry,
           shareThreadCommand,
-          shareThreadMenuItem,
+          options.shareInThreadMenu === 'always' ? shareThreadMenuItemAlways : shareThreadMenuItem,
           joinTeamPanel,
           joinTeamCommand,
           sharingStatusItem,

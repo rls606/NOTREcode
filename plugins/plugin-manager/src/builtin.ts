@@ -73,6 +73,10 @@ export const pluginManagerBuiltin: BuiltinPlugin = builtin({
     ).annotate({
       description: 'Plugins an agent suggests in a thread as a card a person installs from. On by default: a card spends nothing and installs nothing.',
     }),
+    shareInThreadMenu: Schema.optionalKey(Schema.Literals(['phone', 'always'])).annotate({
+      description:
+        "Where the thread's ⋯ offers Share…: phone (only on a phone, where the header has no Share button) or always (also on a wide page, next to the header's button). Default phone.",
+    }),
   }),
   manifest: {
     tags: ['ui'],
@@ -90,6 +94,7 @@ export const pluginManagerBuiltin: BuiltinPlugin = builtin({
       catalog: config.catalog ?? {},
       recommended: config.recommended,
       suggestions: config.suggestions ?? {},
+      shareInThreadMenu: config.shareInThreadMenu ?? 'phone',
     }),
   ],
 })

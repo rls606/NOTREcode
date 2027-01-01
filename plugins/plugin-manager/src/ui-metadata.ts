@@ -321,6 +321,15 @@ export const shareThreadMenuItem = {
 } satisfies UiContribution
 
 /**
+ * Share in every thread's ⋯, a wide page's too (the Claude app's session menu has it): what `shareInThreadMenu: 'always'`
+ * contributes instead of the phone-only row. Opening Share still shares nothing until the person presses a button in it.
+ */
+export const shareThreadMenuItemAlways = {
+  ...shareThreadMenuItem,
+  input: { threadId: '{threadId}' },
+} satisfies UiContribution
+
+/**
  * Join a team (multiplayer M39, D105): the form a teammate's invite link is pasted into, from any page. It lives here, not
  * in the team plugin, because a solo home has no team plugin yet: Join enables sharing and loads it first.
  */

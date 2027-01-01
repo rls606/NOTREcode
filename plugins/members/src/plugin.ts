@@ -279,13 +279,20 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
       const lentScope = Effect.gen(function* () {
         const person = Policy.subjectOf((yield* CurrentInvocation).participant)
         if (person.kind !== 'human' || person.installation !== undefined || installationOwners.has(person.id)) return undefined
-        const held = (yield* access.current).memberships.filter(membership => membership.participant === person.id)
-        if (held.length === 0 || held.some(membership => membership.role !== 'friend')) return undefined
+        const snapshot = yield* access.current
+        const held = snapshot.memberships.filter(membership => membership.participant === person.id)
+        // Someone who holds no membership any more (removed, or their invitation withdrawn with its joiners) pays with
+        // nothing: their queued messages, triggers and running turns reach this check on their next model call.
+        if (held.length === 0) return Policy.enforced(snapshot) && !Policy.isGuest(person.id) ? { person: person.id, lent: new Set<string>(), gone: true } : undefined
+        if (held.some(membership => membership.role !== 'friend')) return undefined
         const lent = new Set((yield* store.lent({ participant: person.id })).map(row => row.account))
-        return { person: person.id, lent }
+        return { person: person.id, lent, gone: false }
       })
 
-      const nothingLent = (person: string) => `Nothing is lent to ${person} yet: ask the installation owner to run \`notre members lend ${person} --accounts <account>\`.`
+      const nothingLent = (scope: { readonly person: string; readonly gone: boolean }) =>
+        scope.gone
+          ? `${scope.person} is no longer a member of this installation, so their runs have no account; an owner can add them again (\`notre members invite\`).`
+          : `Nothing is lent to ${scope.person} yet: ask the installation owner to run \`notre members lend ${scope.person} --accounts <account>\`.`
       const notLent = (person: string, account: string) =>
         `Account ${account} is not lent to ${person}: ask the installation owner to run \`notre members lend ${person} --accounts ${account}\`, or use an account lent to you.`
       const unreadLoans = (error: MembersFailure) => `The lent accounts could not be read (${error.message}); try again in a moment.`
@@ -731,6 +738,14 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
               )
           }
           yield* store.signOutDone(options)
+        })
+
+      /** After a removal: a person left with no membership loses their loans and shares for good (no revival on return). */
+      const forgetIfGone = (participant: string) =>
+        Effect.gen(function* () {
+          if (installationOwners.has(participant) || (yield* fresh).memberships.some(row => row.participant === participant)) return
+          yield* store.forgetPerson({ participant })
+          yield* access.invalidate
         })
 
       /**
@@ -1372,6 +1387,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
                   outcome === 'last-owner' ? Effect.fail(soleOwner(org.id, input.participant)) : Effect.succeed(outcome === 'removed'),
                 )
                 yield* signOutIfGone({ org: org.id, participant: input.participant })
+                yield* forgetIfGone(input.participant)
 
                 return { org: org.id, participant: input.participant, removed }
               }),
@@ -1455,6 +1471,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
                 const rows = input.removeJoined === true ? yield* store.removeMembershipsOf(invitation.id) : []
                 const people = [...new Map(rows.map(row => [JSON.stringify([row.org, row.participant]), row])).values()]
                 yield* Effect.forEach(people, row => signOutIfGone({ org: row.org, participant: row.participant }), { discard: true })
+                yield* Effect.forEach(new Set(people.map(row => row.participant)), forgetIfGone, { discard: true })
 
                 return { invitation: (yield* store.invitation({ id: invitation.id })) ?? invitation, removed: rows.length }
               }),
@@ -1641,7 +1658,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
                 const scope = yield* lentScope
                 if (scope === undefined) return yield* next(input)
                 const refused = (hint: string) => new NoAccountAvailable({ kind: input.kind, skipped: [], hint })
-                if (scope.lent.size === 0) return yield* refused(nothingLent(scope.person))
+                if (scope.lent.size === 0) return yield* refused(nothingLent(scope))
                 const all = yield* (yield* Kernel).invoke(accountsList, { kind: input.kind })
                 const others = all.map(view => view.account.id).filter(id => !scope.lent.has(id))
                 const chosen = yield* next({ ...input, exclude: [...(input.exclude ?? []), ...others] })
@@ -1660,7 +1677,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
                 if (scope === undefined) return yield* next(input)
                 const refused = (hint: string) =>
                   new ModelError({ model: input.model, provider: input.provider, reason: 'missing-account', message: hint, hint })
-                if (scope.lent.size === 0) return yield* refused(nothingLent(scope.person))
+                if (scope.lent.size === 0) return yield* refused(nothingLent(scope))
                 if (input.account !== undefined && !scope.lent.has(input.account)) return yield* refused(notLent(scope.person, input.account))
                 const chosen = yield* next(input)
                 if (chosen !== null && !scope.lent.has(chosen.id)) return yield* refused(notLent(scope.person, chosen.id))
@@ -1679,7 +1696,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
             name: 'lent-accounts',
             wrap: next => input =>
               Effect.gen(function* () {
-                const scope = yield* lentScope.pipe(Effect.orElseSucceed(() => ({ person: '', lent: new Set<string>() })))
+                const scope = yield* lentScope.pipe(Effect.orElseSucceed(() => ({ person: '', lent: new Set<string>(), gone: false })))
                 const payers = yield* next(input)
                 return scope === undefined ? payers : payers.filter(payer => scope.lent.has(payer.id))
               }),

@@ -663,6 +663,18 @@ export const makeStore = Effect.fn('store make')(function* (sql: SqlClient.SqlCl
       ),
     removeGrant: (options: { readonly thread: string; readonly participant: string }) =>
       run('remove the grant', sql`DELETE FROM members_grants WHERE thread = ${options.thread} AND participant = ${options.participant}`),
+    /**
+     * What a person who left the installation held here: the accounts lent to them and the threads shared with them by
+     * name. Forgotten, not kept for a return: added again, they start with nothing lent and nothing shared.
+     */
+    forgetPerson: (options: { readonly participant: string }) =>
+      run(
+        'forget what the person held',
+        Effect.gen(function* () {
+          yield* sql`DELETE FROM members_lent_accounts WHERE participant = ${options.participant}`
+          yield* sql`DELETE FROM members_grants WHERE participant = ${options.participant}`
+        }),
+      ),
     /** Replaces the accounts lent to one person; an empty list lends nothing. */
     lend: (options: { readonly participant: string; readonly accounts: ReadonlyArray<string>; readonly by: string; readonly at: number }) =>
       run(

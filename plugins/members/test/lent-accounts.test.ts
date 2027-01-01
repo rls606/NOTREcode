@@ -7,10 +7,11 @@ import { definePlugin } from '@notrecode/kernel/plugin'
 import { modelsAccount } from '@notrecode/models/contracts'
 import { modelsPayers } from '@notrecode/models/routes-contracts'
 import { threadsPlugin } from '@notrecode/threads'
+import { messagesSend, threadsCreate } from '@notrecode/threads/contracts'
 import { Effect } from 'effect'
-import { type MembersFailure, membersAdd, membersLend, membersLent, orgsCreate } from '../src/contracts.ts'
+import { type MembersFailure, membersAdd, membersLend, membersLent, membersRemove, orgsCreate, threadsShare } from '../src/contracts.ts'
 import { makeMembersPlugin } from '../src/plugin.ts'
-import { database, root } from './harness.ts'
+import { database, root, text } from './harness.ts'
 
 const person = (id: string): Invocation => ({ participant: { id, kind: 'human' }, scope: {}, correlationId: id })
 /** An agent turn run for a person: the call acts for them. */
@@ -165,4 +166,32 @@ describe('accounts lent to a friend', () => {
       }).pipe(Effect.provide(database)),
     )
   })
+
+  it.effect('a removed friend: their trigger fires into a refusal, and adding them again revives no loan or share (review item 3)', () =>
+    Effect.gen(function* () {
+      const { kernel, select } = yield* setUp
+      const thread = yield* kernel.invoke(threadsCreate, { title: 'Shared with fay' }).pipe(withInvocation(root))
+      yield* kernel.invoke(threadsShare, { thread: thread.id, with: 'fay', rights: ['read', 'queue'] }).pipe(withInvocation(root))
+      yield* kernel.invoke(membersLend, { participant: 'fay', accounts: ['key-b'] }).pipe(withInvocation(root))
+      yield* kernel.invoke(membersRemove, { org: 'acme', participant: 'fay', confirm: true }).pipe(withInvocation(root))
+
+      // How a trigger fires (TriggerIdentity.invocation): its own automation identity, on behalf of the person who made it.
+      const fire: Invocation = {
+        participant: { id: 'trigger:t1', kind: 'automation', onBehalfOf: { id: 'fay', kind: 'human' } },
+        scope: { thread: thread.id },
+        correlationId: 'trigger:t1:f1',
+      }
+      const sent = yield* Effect.exit(kernel.invoke(messagesSend, { thread: thread.id, parts: [text('go')] }).pipe(withInvocation(fire)))
+      assert.isFalse(sent._tag === 'Success', 'the old share does not let the trigger send')
+      const paid = yield* Effect.flip(kernel.invoke(modelsAccount, { provider: 'anthropic', model: 'anthropic/x' }).pipe(withInvocation(fire)))
+      assert.include(paid.message, 'no longer a member')
+      assert.strictEqual((yield* Effect.flip(select(fire)))._tag, 'NoAccountAvailable', 'no account of any kind pays for them')
+
+      yield* kernel.invoke(membersAdd, { org: 'acme', participant: 'fay', role: 'friend' }).pipe(withInvocation(root))
+      const again = yield* Effect.flip(select(agentFor('fay')))
+      assert.strictEqual(again._tag, 'NoAccountAvailable')
+      if (again._tag === 'NoAccountAvailable') assert.include(again.hint, 'Nothing is lent to fay', 'the loan did not come back')
+      assert.deepStrictEqual(yield* kernel.invoke(membersLent, {}).pipe(withInvocation(root)), [])
+    }).pipe(Effect.provide(database)),
+  )
 })

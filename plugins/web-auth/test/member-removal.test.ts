@@ -39,7 +39,7 @@ const carol = human('carol')
 const host = 'mac.tail0000.ts.net'
 const origin = `https://${host}`
 
-const codeOf = (link: string): string => link.slice(link.indexOf('#login=') + '#login='.length)
+const codeOf = (link: string): string => link.replace(/^[^#]*#(?:login|join)=/u, '')
 
 /** One person's paired phone, with a passkey saved on it. */
 const pairWithPasskey = (kernel: KernelShape, who: Invocation) =>

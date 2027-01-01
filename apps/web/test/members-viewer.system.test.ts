@@ -398,7 +398,7 @@ describe('web: a viewer session', () => {
           )
           assert.match(
             invitation.link,
-            new RegExp(`^${publicUrl.replaceAll('.', '\\.')}/?\\?thread=${thread.id}#login=[A-Za-z0-9_-]{43}$`, 'u'),
+            new RegExp(`^${publicUrl.replaceAll('.', '\\.')}/?\\?thread=${thread.id}#join=[A-Za-z0-9_-]{43}$`, 'u'),
             `the viewer link names the thread and the origin a guest's browser reaches: ${invitation.link}`,
           )
 
@@ -442,7 +442,7 @@ describe('web: a viewer session', () => {
             const page = yield* open(viewport, label)
             yield* Effect.promise(() => page.goto(invitation.link))
             yield* connected(page)
-            assert.notInclude(yield* Effect.sync(() => page.url()), '#login=', 'the invitation code leaves the address bar')
+            assert.notInclude(yield* Effect.sync(() => page.url()), '#join=', 'the invitation code leaves the address bar')
             // Read: the one thread the invitation granted, its title, its timeline and the run parked on its approval.
             yield* openThread(page, viewport, title, thread.id)
             yield* Effect.promise(() =>

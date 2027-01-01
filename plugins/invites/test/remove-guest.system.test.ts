@@ -118,7 +118,7 @@ describe('web: removing one guest of a link for anyone', () => {
             const anyone = listed.invites.find(invite => invite.target === 'anyone' && invite.status === 'pending' && !invite.stopped)
             assert.isDefined(anyone, 'a live link for anyone')
             const link = Schema.decodeUnknownSync(KeptLink)(yield* call('owner', 'invites.link', { id: anyone?.id ?? '' })).link ?? ''
-            assert.match(link, /#login=/u)
+            assert.match(link, /#join=/u)
 
             return link
           })

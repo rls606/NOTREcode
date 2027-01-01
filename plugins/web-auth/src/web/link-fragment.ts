@@ -1,9 +1,10 @@
 import { Stream } from 'effect'
 
 /**
- * The two fragments that carry a one-use code: `#login=` signs in as whoever minted it (a sign-in link, Pair a phone,
- * a guest link) and `#join=` asks to join the installation as a new person (`members.invite`, plans/work/instance-invites.md
- * IF9). The server redeems both the same way; the page only needs to read and drop them.
+ * The two fragments that carry a one-use code: `#login=` signs in as whoever minted it (a sign-in link, Pair a phone)
+ * and `#join=` joins as a new person: a thread's guest (`invites.create`) or a member of the installation
+ * (`members.invite`, plans/work/instance-invites.md IF9). The server redeems both the same way; the page only needs to
+ * read and drop them.
  */
 export const linkMarkers = ['#login=', '#join='] as const
 

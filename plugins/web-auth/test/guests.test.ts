@@ -58,9 +58,8 @@ const databaseFile = Effect.gen(function* () {
 
 /** The code a browser sends back: it lives in the fragment, next to the thread the invitation names. */
 const codeOf = (link: string): string => {
-  const marker = '#login='
-  const at = link.indexOf(marker)
-  return at === -1 ? '' : link.slice(at + marker.length)
+  const found = /#(?:login|join)=/u.exec(link)
+  return found === null ? '' : link.slice(found.index + found[0].length)
 }
 
 interface Harness {
@@ -132,7 +131,7 @@ describe('web guest logins', () => {
   scenario('a guest link mints one numbered guest per use, up to its cap', ({ kernel }) =>
     Effect.gen(function* () {
       const minted = yield* guestLink(kernel, { prefix: inviteA, thread: 'th_invited', maxUses: 2 })
-      assert.match(minted.link, /^http:\/\/localhost:3000\/\?thread=th_invited#login=[A-Za-z0-9_-]{43}$/u)
+      assert.match(minted.link, /^http:\/\/localhost:3000\/\?thread=th_invited#join=[A-Za-z0-9_-]{43}$/u)
       assert.strictEqual(minted.expiresAt, start + 300_000)
 
       const first = yield* redeem(kernel, codeOf(minted.link))

@@ -38,9 +38,8 @@ const decodeRedeemed = Schema.decodeUnknownEffect(Schema.fromJsonString(Redeemed
 const decodeRefusal = Schema.decodeUnknownEffect(Schema.fromJsonString(Refusal))
 
 const codeOf = (link: string): string => {
-  const marker = '#login='
-  const at = link.indexOf(marker)
-  return at === -1 ? '' : link.slice(at + marker.length)
+  const found = /#(?:login|join)=/u.exec(link)
+  return found === null ? '' : link.slice(found.index + found[0].length)
 }
 
 const loginRequest = (url: string, code: string, origin?: string, browser?: string) => {

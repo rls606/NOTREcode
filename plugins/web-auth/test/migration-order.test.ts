@@ -26,7 +26,7 @@ const columnsOf = (table: string) =>
     Effect.map(sql<{ readonly name: string }>`SELECT name FROM pragma_table_info(${table})`, rows => rows.map(row => row.name)),
   )
 
-const codeOf = (link: string): string => link.slice(link.indexOf('#login=') + '#login='.length)
+const codeOf = (link: string): string => link.replace(/^[^#]*#(?:login|join)=/u, '')
 
 describe('web-auth migrations', () => {
   it.effect('a database already at 006 and 007 without 005-web-devices gains device_days on the next boot', () =>

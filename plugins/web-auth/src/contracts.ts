@@ -537,7 +537,7 @@ export const webGuestSignIn = defineOperation({
     sharer: Schema.optionalKey(Bounded(100)),
   }),
   output: Schema.Struct({
-    /** `<origin>/?thread=<id>#login=<code>`: the fragment never reaches a server log or a `Referer`. */
+    /** `<origin>/?thread=<id>#join=<code>`: the fragment never reaches a server log or a `Referer`. */
     link: Schema.String,
     expiresAt: Millis,
     warnings: Schema.Array(Schema.String),

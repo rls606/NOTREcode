@@ -112,11 +112,11 @@ const login = Effect.fn('web-auth login')(function* (options: RouteOptions) {
     })
   const body = yield* request.text
   if (new TextEncoder().encode(body).byteLength > maxLoginBodyBytes)
-    return json(400, { error: `the sign-in body is larger than ${String(maxLoginBodyBytes)} bytes`, hint: 'Send only {"code": "<the #login= value>"}.' })
+    return json(400, { error: `the sign-in body is larger than ${String(maxLoginBodyBytes)} bytes`, hint: 'Send only {"code": "<the #login= or #join= value>"}.' })
   const decoded = Schema.decodeUnknownOption(Schema.fromJsonString(loginBody))(body)
   if (Option.isNone(decoded))
     return json(400, {
-      error: 'the sign-in body is not {"code": "<the #login= value>"}',
+      error: 'the sign-in body is not {"code": "<the #login= or #join= value>"}',
       hint: 'Copy the whole link; the page sends its fragment back as `code`.',
     })
   const input: RedeemInput = { code: decoded.value.code }

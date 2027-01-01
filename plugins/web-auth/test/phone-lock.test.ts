@@ -212,7 +212,7 @@ describe('phone lock', () => {
           origin: `https://${host}`,
         })
         .pipe(withInvocation(owner))
-      const code = link.link.slice(link.link.indexOf('#login=') + '#login='.length)
+      const code = link.link.slice(link.link.indexOf('#join=') + '#join='.length)
       const guest = yield* kernel.invoke(webRedeem, { code, host, userAgent: iphone })
       assert.isFalse((yield* kernel.invoke(webPinStatus, { token: guest.token, host })).offered)
       const refused = yield* Effect.flip(kernel.invoke(webPinSave, { token: guest.token, host, pin: '1234' }))

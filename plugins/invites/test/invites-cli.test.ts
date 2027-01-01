@@ -18,7 +18,7 @@ const placeholders = (home: string, project: string, text: string) => [
   [project, '<project>'] as const,
   ...[...text.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gu)].map(match => [match[0], '<thread>'] as const),
   ...[...text.matchAll(/inv_[a-z2-7]{16}/gu)].map(match => [match[0], '<invite>'] as const),
-  ...[...text.matchAll(/#login=[A-Za-z0-9_-]{43}/gu)].map(match => [match[0], '#login=<code>'] as const),
+  ...[...text.matchAll(/#join=[A-Za-z0-9_-]{43}/gu)].map(match => [match[0], '#join=<code>'] as const),
   ...[...text.matchAll(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/gu)].map(match => [match[0], '<time>'] as const),
 ]
 
@@ -58,7 +58,7 @@ describe('invites in the CLI', () => {
 
         const invited = yield* run(['invites', 'create', thread, '--role', 'member', '--target', 'person', '--name', 'Bea'])
         assert.isTrue(invited.success, invited.output)
-        assert.include(invited.output, '#login=', 'the link carries a one-time code in its fragment')
+        assert.include(invited.output, '#join=', 'the link carries a one-time code in its fragment')
         assert.include(invited.output, 'https://mates.tail1234.ts.net:7340/?thread=', 'the link uses the named public URL')
         const inviteId = /inv_[a-z2-7]{16}/u.exec(invited.stdout)?.[0]
         assert.isDefined(inviteId, 'the create output names the invitation')
@@ -117,7 +117,7 @@ describe('invites in the CLI', () => {
         const invite = (name: string) => ok(['invites', 'create', thread, '--role', 'member', '--target', 'person', '--name', name])
 
         // Bea's browser opens the link on the same installation: the sign-in route's own operation, on the same database.
-        const link = /https:\/\/\S+#login=[A-Za-z0-9_-]{43}/u.exec((yield* invite('Bea')).stdout)?.[0] ?? ''
+        const link = /https:\/\/\S+#join=[A-Za-z0-9_-]{43}/u.exec((yield* invite('Bea')).stdout)?.[0] ?? ''
         const waiting = yield* Effect.gen(function* () {
           return yield* Effect.flip(open(yield* makeKernelWithBus([webAuthPlugin()]), link))
         }).pipe(Effect.scoped, Effect.provide(SqlitePlatform.node({ filename: path.join(dirs.home, 'data', 'notrecode.sqlite') })))

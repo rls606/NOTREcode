@@ -43,7 +43,7 @@ const databaseFile = Effect.gen(function* () {
   return path.join(yield* fs.makeTempDirectoryScoped(), 'web-guest-join.db')
 })
 
-const codeOf = (link: string): string => link.slice(link.indexOf('#login=') + '#login='.length)
+const codeOf = (link: string): string => link.replace(/^[^#]*#(?:login|join)=/u, '')
 
 const scenario = (title: string, body: (kernel: KernelShape, sql: SqlClient.SqlClient) => Effect.Effect<void, unknown>) =>
   it.effect(title, () =>

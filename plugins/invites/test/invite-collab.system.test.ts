@@ -359,7 +359,7 @@ describe('web: two browsers, one invitation', () => {
           const inviteLink = yield* mintedLink(owner)
           assert.match(
             inviteLink,
-            new RegExp(`^${publicUrl.replaceAll('.', '\\.')}/?\\?thread=${thread.id}#login=[A-Za-z0-9_-]{43}$`, 'u'),
+            new RegExp(`^${publicUrl.replaceAll('.', '\\.')}/?\\?thread=${thread.id}#join=[A-Za-z0-9_-]{43}$`, 'u'),
             `the link names the thread and the origin a guest's browser reaches: ${inviteLink}`,
           )
           yield* shoot(owner, 'invite-desktop-01-invite.png')
@@ -381,7 +381,7 @@ describe('web: two browsers, one invitation', () => {
           yield* letGuestIn(guest, code => callOk({ url: serve.url, token: ownerToken, operation: 'invites.approve', body: { code } }))
           yield* connected(guest)
           // The fragment is a one-use credential: it never stays in the address bar.
-          assert.notInclude(yield* Effect.sync(() => guest.url()), '#login=', 'the guest link’s code leaves the address bar')
+          assert.notInclude(yield* Effect.sync(() => guest.url()), '#join=', 'the guest link’s code leaves the address bar')
           assert.strictEqual(yield* Effect.promise(() => guest.locator('#login').count()), 0, 'the guest link signs in without a code field')
           // The link names the thread, so the guest lands in it, and the guest's whole thread list is that one row.
           yield* waitForComposer(guest)

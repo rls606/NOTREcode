@@ -68,7 +68,7 @@ timer, Signed-in browsers and Phone lock, Pair a phone and Access requests.
   grant), listed in the thread's Share, so Remove there ends the live view. A View or Comment request with no thread is
   refused before it waits; a request with no thread is the installation sign-in it always was.
 - `web.guestSignIn` / `web.guestSessions` / `web.guestRevoke` / `web.guestRemove` are the `invites` plugin's plumbing, Internal (no group, no
-  tool): an invitation's link signs in numbered guests (`guest:<inviteId>:<n>`), each session carrying the `@guest`
+  tool): an invitation's link (`<origin>/?thread=<id>#join=<code>`: a guest joins as a new guest, never as the person who shared it) signs in numbered guests (`guest:<inviteId>:<n>`), each session carrying the `@guest`
   ceiling, so a browser joiner reaches only the one thread its invitation shared and only that operation family. Each asks
   whether the caller may share the invitation's thread, which `web_guest_links` keeps after the link itself is used up.
 - `web.memberSignIn` is the `members` plugin's plumbing, Internal: `members.invite` mints an installation invitation's

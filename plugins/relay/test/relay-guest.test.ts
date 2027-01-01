@@ -108,9 +108,9 @@ const installation = Effect.gen(function* () {
 
     return { pairing, link: link.value, credentials }
   })
-  /** A served browser opening the person link Share copied (the code after `#login=`). */
+  /** A served browser opening the person link Share copied (the code after `#join=`). */
   const openInBrowser = kernel.invoke(webRedeem, {
-    code: inviteLink.slice(inviteLink.indexOf('#login=') + '#login='.length),
+    code: inviteLink.slice(inviteLink.indexOf('#join=') + '#join='.length),
     address: '203.0.113.9',
     userAgent: 'test-browser',
   })

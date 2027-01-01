@@ -256,7 +256,7 @@ describe('web: the commenter role and Share', () => {
           const minted = sam.locator('[data-share="minted"] input')
           yield* Effect.promise(() => minted.waitFor({ state: 'visible', timeout: 30_000 }))
           const invitation = { link: yield* Effect.promise(() => minted.inputValue()) }
-          assert.match(invitation.link, new RegExp(`\\?thread=${thread}#login=`, 'u'), `the link names the thread: ${invitation.link}`)
+          assert.match(invitation.link, new RegExp(`\\?thread=${thread}#join=`, 'u'), `the link names the thread: ${invitation.link}`)
           // The QR waits behind its button: the kit's crisp code a phone camera reads (owner round 40).
           yield* Effect.promise(() => sam.locator('[data-share="qr"]').click())
           yield* Effect.promise(() => sam.locator('[data-share="qr-code"]').waitFor({ state: 'visible', timeout: 30_000 }))
@@ -358,7 +358,7 @@ describe('web: the commenter role and Share', () => {
             return Schema.decodeUnknownSync(KeptLink)(yield* owner('invites.link', { id: anyone?.id ?? '' })).link ?? ''
           })
           const anyoneLink = yield* keptLink
-          assert.match(anyoneLink, /#login=/u)
+          assert.match(anyoneLink, /#join=/u)
           const mia = yield* open(phone, 'mia phone')
           yield* Effect.promise(() => mia.goto(anyoneLink))
           yield* connected(mia)

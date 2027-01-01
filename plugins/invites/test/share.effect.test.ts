@@ -370,7 +370,7 @@ describe('Share', () => {
         target: 'anyone' as const,
         role: 'commenter' as const,
         label: 'Anyone with the link',
-        link: 'https://m.tail.ts.net/?thread=t1#login=xyz',
+        link: 'https://m.tail.ts.net/?thread=t1#join=xyz',
       }
       s.resolve(CreateShareInvite, ShareMessage.Minted({ minted }))
       s.resolve(LoadShare, shared)
@@ -410,7 +410,7 @@ describe('Share', () => {
         target: 'person' as const,
         role: 'member' as const,
         label: 'Mia',
-        link: 'https://m.tail.ts.net/?thread=t1#login=abc',
+        link: 'https://m.tail.ts.net/?thread=t1#join=abc',
       }
       s.resolve(CreateShareInvite, ShareMessage.Minted({ minted }))
       s.expectHas(CopyShareLink.make({ thread: 't1', link: minted.link, from: 'name' }))
@@ -465,8 +465,8 @@ describe('Share', () => {
   // pending person's link; Reset link asks first, then makes a new code that signs out the old one's browsers.
   it.effect('after a reload, Copy hands out the kept links, and Reset link asks before it replaces the link for anyone', () =>
     Effect.gen(function* () {
-      const kept = 'https://m.tail.ts.net/?thread=t1#login=kept'
-      const forMia = 'https://m.tail.ts.net/?thread=t1#login=mia'
+      const kept = 'https://m.tail.ts.net/?thread=t1#join=kept'
+      const forMia = 'https://m.tail.ts.net/?thread=t1#join=mia'
       const reloaded = ShareMessage.Loaded({
         ...shared,
         invites: [...shared.invites, invite('inv_mia', { name: 'Mia', status: 'pending', uses: 0, joined: [] })],

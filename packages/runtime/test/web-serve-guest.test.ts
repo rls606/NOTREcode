@@ -60,11 +60,13 @@ const postInvoke = (options: { readonly url: string; readonly operation: string;
     headers: { authorization: `Bearer ${options.token}` },
   })
 
-/** The code a browser sends back: it lives in the fragment, next to the thread the invitation names. */
-const codeOf = (link: string): string => {
-  const marker = '#login='
+/**
+ * The code a browser sends back: it lives in the fragment, next to the thread the invitation names. A guest link reads
+ * `#join=`, a person's own sign-in link `#login=`.
+ */
+const codeOf = (link: string, marker: '#join=' | '#login=' = '#join='): string => {
   const at = link.indexOf(marker)
-  assert.notStrictEqual(at, -1, 'the guest link carries its code in the fragment')
+  assert.notStrictEqual(at, -1, `the link carries its code in the fragment after ${marker}`)
   return link.slice(at + marker.length)
 }
 
@@ -153,7 +155,7 @@ describe('a browser guest on a real notre serve', () => {
           yield* Effect.gen(function* () {
             const running = Option.getOrThrow((yield* Runtime).server)
             const { invited, minted } = yield* invitation({ origin: running.url })
-            assert.isTrue(minted.link.startsWith(`${running.url}/?thread=${invited.id}#login=`), 'the link names this server and thread')
+            assert.isTrue(minted.link.startsWith(`${running.url}/?thread=${invited.id}#join=`), 'the link names this server and thread')
             const code = codeOf(minted.link)
 
             const session = yield* redeem({ url: running.url, code })
@@ -369,7 +371,7 @@ describe('a browser guest on a real notre serve', () => {
             const running = Option.getOrThrow((yield* Runtime).server)
             const aliceSession = yield* redeem({
               url: running.url,
-              code: codeOf((yield* kernel.invoke(webSignIn, { origin: running.url }).pipe(withInvocation(alice))).link),
+              code: codeOf((yield* kernel.invoke(webSignIn, { origin: running.url }).pipe(withInvocation(alice))).link, '#login='),
             })
             assert.deepStrictEqual(aliceSession.participant, { id: 'alice', kind: 'human' })
             const created = yield* postInvoke({ url: running.url, operation: 'threads.create', token: aliceSession.token, body: { title: 'Alice’s own' } })
@@ -416,7 +418,7 @@ describe('a browser guest on a real notre serve', () => {
 
             const ownerSession = yield* redeem({
               url: running.url,
-              code: codeOf((yield* kernel.invoke(webSignIn, { origin: running.url }).pipe(withInvocation(owner))).link),
+              code: codeOf((yield* kernel.invoke(webSignIn, { origin: running.url }).pipe(withInvocation(owner))).link, '#login='),
             })
             assert.strictEqual((yield* postInvoke({ url: running.url, operation: 'ui.contributions', token: ownerSession.token })).status, 200)
             assert.strictEqual((yield* postInvoke({ url: running.url, operation: 'threads.list', token: ownerSession.token })).status, 200)

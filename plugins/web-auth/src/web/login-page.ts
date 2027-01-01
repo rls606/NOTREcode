@@ -107,7 +107,7 @@ const joinCodeOf = (text: string): string => text.replace(/[\s-]/g, '').toUpperC
 
 /**
  * A pasted code, or a whole link pasted as text: the fragment carries the code, and a link with a query before it still
- * ends at `#login=` or `#join=` (`?thread=…#login=…`). Anything else (a passphrase of words) goes to the server as typed.
+ * ends at `#login=` or `#join=` (`?thread=…#join=…`). Anything else (a passphrase of words) goes to the server as typed.
  */
 const codeOf = (text: string): string => {
   const found = linkMarkers.map(marker => ({ marker, at: text.indexOf(marker) })).find(each => each.at !== -1)

@@ -99,9 +99,8 @@ export const removeGuest = (kernel: KernelShape, who: Invocation, id: string, gu
 
 /** The code a browser sends back: it lives in the fragment, next to the thread the invitation names. */
 const codeOf = (link: string): string => {
-  const marker = '#login='
-  const at = link.indexOf(marker)
-  return at === -1 ? '' : link.slice(at + marker.length)
+  const found = /#(?:login|join)=/u.exec(link)
+  return found === null ? '' : link.slice(found.index + found[0].length)
 }
 
 /** The browser's first answer: signed in, or waiting for the person who shared the link. */

@@ -156,7 +156,7 @@ export const invitesCreate = defineOperation({
   }),
   output: Schema.Struct({
     invite: Invite,
-    /** `<origin>/?thread=<id>#login=<code>`: the fragment never reaches a server log or a Referer. */
+    /** `<origin>/?thread=<id>#join=<code>`: the fragment never reaches a server log or a Referer. */
     link: Schema.String,
     /** What a person must fix before the link works, in their terms (a plain-HTTP origin, a missing plugin). */
     warnings: Schema.Array(Schema.String),

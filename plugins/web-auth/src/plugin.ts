@@ -1252,7 +1252,8 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             host: new URL(resolved.origin).host,
           })
 
-          const link = `${resolved.origin}/?thread=${encodeURIComponent(input.thread)}#login=${code}`
+          // A guest joins the thread as a new guest, never as the person who shared it: `#join=`, like an installation invitation.
+          const link = `${resolved.origin}/?thread=${encodeURIComponent(input.thread)}#join=${code}`
           // A guest needs no `@ui`: the page calls the `@guest` family, so only the origin's own warning applies.
           return { link, expiresAt, warnings: [...resolved.warnings] }
         }).pipe(Effect.withSpan('web guest login'))

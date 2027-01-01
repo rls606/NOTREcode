@@ -73,7 +73,7 @@ describe('web: an outsider signs in with a code', () => {
           const minted = sam.locator('[data-share="minted"] input')
           yield* Effect.promise(() => minted.waitFor({ state: 'visible', timeout: 30_000 }))
           const link = yield* Effect.promise(() => minted.inputValue())
-          assert.match(link, new RegExp(`\\?thread=${thread}#login=`, 'u'), `the link names the thread: ${link}`)
+          assert.match(link, new RegExp(`\\?thread=${thread}#join=`, 'u'), `the link names the thread: ${link}`)
           yield* shoot(sam, 'desktop-01-invited.png')
           yield* Effect.promise(() => sam.keyboard.press('Escape'))
 

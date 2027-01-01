@@ -90,7 +90,7 @@ describe('invites: one person', () => {
       assert.strictEqual(created.invite.status, 'pending')
       assert.deepStrictEqual(created.invite.rights, ['read', 'queue', 'steer'])
       assert.strictEqual(created.invite.expiresAt - created.invite.createdAt, 3_600_000, 'the settings ttl is the default')
-      assert.isTrue(created.link.startsWith(`${origin}/?thread=${invited.id}#login=`), created.link)
+      assert.isTrue(created.link.startsWith(`${origin}/?thread=${invited.id}#join=`), created.link)
       assert.notInclude(JSON.stringify(created.invite), 'login=', 'the view never carries the code')
 
       const redeemed = yield* redeem(kernel, created.link)
@@ -403,7 +403,7 @@ describe('invites: who may', () => {
       const kernel = yield* invitesKernel({}, [tunnel])
       const thread = yield* createThread(kernel, root, 'Public')
       const created = yield* createInvite(kernel, root, { thread: thread.id, target: 'anyone' }, false)
-      assert.isTrue(created.link.startsWith(`${publicUrl}/?thread=${thread.id}#login=`), created.link)
+      assert.isTrue(created.link.startsWith(`${publicUrl}/?thread=${thread.id}#join=`), created.link)
       // A link made on the tailnet before the tunnel started is handed out again on the public URL, code unchanged.
       const earlier = yield* createInvite(kernel, root, { thread: thread.id, target: 'person', name: 'Bea' })
       assert.isTrue(earlier.link.startsWith(origin), earlier.link)
@@ -722,7 +722,7 @@ describe('invites: kept links and Reset link (D43)', () => {
       const kept = yield* kernel.invoke(invitesLink, { id: created.invite.id }).pipe(withInvocation(root))
       assert.deepStrictEqual(kept, { id: created.invite.id, link: created.link })
       // Still never in the list: copying is its own call, so a list read leaks no code.
-      assert.notInclude(JSON.stringify(yield* listInvites(kernel, root, thread.id)), created.link.split('#login=')[1] ?? '?')
+      assert.notInclude(JSON.stringify(yield* listInvites(kernel, root, thread.id)), created.link.split('#join=')[1] ?? '?')
       // One person's link is spent once it signed them in: nothing to copy.
       const person = yield* createInvite(kernel, root, { thread: thread.id, target: 'person', name: 'Lee' })
       yield* redeem(kernel, person.link)

@@ -77,7 +77,7 @@ export const WebAuthOptions = Schema.Struct({
    */
   trustedProxies: Schema.optionalKey(Schema.Array(Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(100))).check(Schema.isMaxLength(20))).annotate({
     description:
-      'The addresses of your reverse proxies (for example 127.0.0.1 when Caddy or nginx runs on this machine): sign-in limits then count each browser by the address the proxy forwards in X-Forwarded-For. The header is ignored from any other address. Default none.',
+      'The addresses of your reverse proxies, one address or a range (for example 127.0.0.1 when Caddy or nginx runs on this machine, or 10.0.0.0/8): sign-in limits then count each browser by the address the proxy forwards in X-Forwarded-For, an IPv6 browser by its /64. The header is ignored from any other address. Default none.',
   }),
   allowInsecureOrigins: Schema.optionalKey(
     Schema.Array(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100))).check(Schema.isMaxLength(32)),

@@ -102,6 +102,16 @@ describe('guesses sent all at once', () => {
     }),
   )
 
+  scenario('fifty wrong passphrases from fifty addresses of one IPv6 /64: they count as one address (review item 6)', kernel =>
+    Effect.gen(function* () {
+      const passphrase = yield* passphraseOfInvitation(kernel)
+      assert.deepStrictEqual(yield* burst(kernel, nearMiss(passphrase), index => `2001:db8:1:2::${(index + 1).toString(16)}`), {
+        notValid: 5,
+        throttled: 45,
+      })
+    }),
+  )
+
   scenario('fifty right passphrases from fifty addresses: five browsers wait, never more (review item 5)', kernel =>
     Effect.gen(function* () {
       const passphrase = yield* passphraseOfInvitation(kernel, 50)

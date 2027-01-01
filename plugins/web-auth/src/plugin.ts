@@ -76,6 +76,7 @@ import {
   webMemberJoinKind,
 } from './notification.ts'
 import { makePasskeys } from './passkey.ts'
+import { limitKey } from './client-address.ts'
 import { makePasswords, makePhonePins } from './phone-pin.ts'
 import { deviceOf } from './device.ts'
 import { joinParticipantOf, makeGuestJoinStore } from './guest-joins.ts'
@@ -683,6 +684,11 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
       const passwords = yield* makePasswords
       /** One right passphrase at a time counts the waiting browsers and adds its own, so parallel ones cannot all fit under the cap. */
       const passphraseJoins = yield* Semaphore.make(1)
+      /**
+       * A hash no passphrase matches, made on the first miss: a passphrase whose tag finds no row still runs one slow
+       * hash against it, so the answer takes as long as a wrong passphrase of a real invitation and timing tells nothing.
+       */
+      const decoyHash = yield* Effect.cached(passwords.hash('web-member-passphrase decoy, never a passphrase'))
       /** The lookup key of a passphrase: its first two words, so a typed one finds its row without a slow hash per row. */
       const passphraseTagOf = (words: string) => hash(`web-member-passphrase:${words.split(' ').slice(0, 2).join(' ')}`)
 
@@ -856,7 +862,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           const at = yield* now
           const address = input.address ?? 'unknown'
           // Counted before the first asynchronous step, and given back below once the code turns out right.
-          if (!takeAttempt(misses, address, at, rateWindowMillis, failedRedeemsPerMinute))
+          if (!takeAttempt(misses, limitKey(address), at, rateWindowMillis, failedRedeemsPerMinute))
             return yield* failure(
               `too many failed sign-in attempts from ${address}`,
               `Wait a minute and retry: one address gets ${String(failedRedeemsPerMinute)} failed redeems a minute (HTTP 429), and a fresh link comes from \`notre web sign-in\`.`,
@@ -864,7 +870,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           const host = input.host?.toLowerCase()
           const words = passphraseWordsOf(input.code)
           // A passphrase and a short code keep their own, tighter windows.
-          if (words !== null || shortCodeOf(input.code) !== null) giveBackAttempt(misses, address, at)
+          if (words !== null || shortCodeOf(input.code) !== null) giveBackAttempt(misses, limitKey(address), at)
           if (words !== null) return yield* redeemPassphrase({ ...input, words, address, at, host })
           const short = shortCodeOf(input.code)
           if (short !== null) return yield* redeemShort({ ...input, code: short, address, at, host })
@@ -880,7 +886,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             if (Option.isSome(used)) return yield* alreadyUsed(used.value)
             return yield* invalidCode()
           }
-          giveBackAttempt(misses, address, at)
+          giveBackAttempt(misses, limitKey(address), at)
           if (consumed.value.approval && consumed.value.prefix !== null) return yield* openJoin({ consumed: consumed.value, codeHash, input, at })
           return yield* startSession({ consumed: consumed.value, input: { ...input, host }, at })
         }).pipe(Effect.withSpan('web redeem'))
@@ -944,9 +950,9 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           const { at, address } = input
           // Both windows are taken before the first asynchronous step, so parallel guesses cannot all pass the check
           // (this code joins without an approval); a right code gives its attempts back.
-          if (!takeAttempt(codeMisses, address, at, codeWindowMillis, codeFailuresPerAddress)) return yield* tooManyCodes(`from ${address}`)
+          if (!takeAttempt(codeMisses, limitKey(address), at, codeWindowMillis, codeFailuresPerAddress)) return yield* tooManyCodes(`from ${address}`)
           if (!takeAttempt(codeBurst, everywhere, at, rateWindowMillis, codeFailuresPerMinute)) {
-            giveBackAttempt(codeMisses, address, at)
+            giveBackAttempt(codeMisses, limitKey(address), at)
             return yield* tooManyCodes('on this server right now')
           }
           const consumed = yield* store.consumeShort({ shortHash: yield* hash(input.code), at })
@@ -955,7 +961,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
               'this code is not valid',
               'Check the six characters with the person showing it; a code works once and only for fifteen minutes.',
             )
-          giveBackAttempt(codeMisses, address, at)
+          giveBackAttempt(codeMisses, limitKey(address), at)
           giveBackAttempt(codeBurst, everywhere, at)
           if (!isMemberPrefix(consumed.value.prefix)) return yield* startSession({ consumed: consumed.value, input, at })
           // A members invitation's code (IF8): the owner handing it over is the approval, so the typist becomes a new
@@ -980,13 +986,19 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           const { at, address } = input
           // Every window is taken before the asynchronous step it guards, so attempts sent in parallel cannot all pass
           // the check and then run the slow hash; a right passphrase gives its attempts back.
-          if (!takeAttempt(phraseMisses, address, at, codeWindowMillis, phraseFailuresPerAddress)) return yield* tooManyPassphrases(`from ${address}`)
+          if (!takeAttempt(phraseMisses, limitKey(address), at, codeWindowMillis, phraseFailuresPerAddress)) return yield* tooManyPassphrases(`from ${address}`)
           if (!takeAttempt(phraseBurst, everywhere, at, rateWindowMillis, phraseFailuresPerMinute)) {
-            giveBackAttempt(phraseMisses, address, at)
+            giveBackAttempt(phraseMisses, limitKey(address), at)
             return yield* tooManyPassphrases('on this server right now')
           }
           const rows = yield* store.passphrasesOf({ tag: yield* passphraseTagOf(input.words), at })
-          if (rows.length === 0) return yield* wrongPassphrase()
+          if (rows.length === 0) {
+            yield* decoyHash.pipe(
+              Effect.flatMap(decoy => passwords.verify(input.words, decoy)),
+              Effect.catch(() => Effect.succeed(false)),
+            )
+            return yield* wrongPassphrase()
+          }
           for (const row of rows) {
             const prefix = row.consumed.prefix ?? ''
             if (!takeAttempt(phraseMissesOfInvitation, prefix, at, codeWindowMillis, phraseFailuresPerInvitation))
@@ -994,7 +1006,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             const right = yield* passwords.verify(input.words, row.passphraseHash).pipe(Effect.catch(() => Effect.succeed(false)))
             if (!right) continue
             giveBackAttempt(phraseMissesOfInvitation, prefix, at)
-            giveBackAttempt(phraseMisses, address, at)
+            giveBackAttempt(phraseMisses, limitKey(address), at)
             giveBackAttempt(phraseBurst, everywhere, at)
             return yield* Semaphore.withPermit(passphraseJoins)(
               Effect.gen(function* () {

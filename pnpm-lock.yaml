@@ -8085,6 +8085,9 @@ importers:
       '@notrecode/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@notrecode/models':
+        specifier: workspace:*
+        version: link:../models
       '@notrecode/runs':
         specifier: workspace:*
         version: link:../runs

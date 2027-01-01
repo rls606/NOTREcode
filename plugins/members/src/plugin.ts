@@ -6,6 +6,8 @@ import { composerAudience, editAskBanner, headerAudience, membersSettingsSection
 import { contribute } from '@notrecode/kernel/contribution'
 import { CallerGrant, CurrentInvocation, type Participant, Participants, withInvocation } from '@notrecode/kernel/invocation'
 import { accountsList, accountsSelect, NoAccountAvailable } from '@notrecode/ai-accounts/contracts'
+import { ModelError, modelsAccount } from '@notrecode/models/contracts'
+import { modelsPayers } from '@notrecode/models/routes-contracts'
 import { Kernel, KernelHandle, type KernelShape } from '@notrecode/kernel/kernel-service'
 import { repeatWhileCurrent } from '@notrecode/kernel/repeat-while-current'
 import { definePlugin } from '@notrecode/kernel/plugin'
@@ -268,6 +270,25 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
         participant: invocation.participant,
         subject: Policy.subjectOf(invocation.participant),
       }))
+
+      /**
+       * The accounts a call may pay with (IF13): `undefined` when nothing narrows it (the installation owner, a member, an
+       * agent of nobody), else the set the owner lent to the friend the call acts for, empty before the owner picks. Decided
+       * by the person the call acts for, not by how it arrived: a turn a friend started may run here with no session left.
+       */
+      const lentScope = Effect.gen(function* () {
+        const person = Policy.subjectOf((yield* CurrentInvocation).participant)
+        if (person.kind !== 'human' || person.installation !== undefined || installationOwners.has(person.id)) return undefined
+        const held = (yield* access.current).memberships.filter(membership => membership.participant === person.id)
+        if (held.length === 0 || held.some(membership => membership.role !== 'friend')) return undefined
+        const lent = new Set((yield* store.lent({ participant: person.id })).map(row => row.account))
+        return { person: person.id, lent }
+      })
+
+      const nothingLent = (person: string) => `Nothing is lent to ${person} yet: ask the installation owner to run \`notre members lend ${person} --accounts <account>\`.`
+      const notLent = (person: string, account: string) =>
+        `Account ${account} is not lent to ${person}: ask the installation owner to run \`notre members lend ${person} --accounts ${account}\`, or use an account lent to you.`
+      const unreadLoans = (error: MembersFailure) => `The lent accounts could not be read (${error.message}); try again in a moment.`
 
       /** Runs a notification call in this plugin's own name: the asker's call is not what a notification is about. */
       const asProducer = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -1608,40 +1629,60 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
             }),
         }),
         // IF13: a friend's runs use only the accounts the installation owner lent to that friend, and nothing before the
-        // owner picks. Subscriptions stay refused by ai-accounts' own owner-subscription guard whatever was lent.
+        // owner picks. Subscriptions stay refused by ai-accounts' own owner-subscription guard whatever was lent. The lent
+        // set is an allow-list checked where the account is finally chosen: ai-accounts' selection (first pick, fallback to
+        // the next account, a thread's sticky retry), `models.account` (a pinned account, a route's account, the settings
+        // keys when no account plugin answers) and `models.payers` (what a friend sees of the owner's accounts).
         whenLoaded(
           contribute(accountsSelect).around({
             name: 'lent-accounts',
             wrap: next => input =>
               Effect.gen(function* () {
-                // Decided by the person the call acts for, not by how it arrived: a turn a friend started may run in this
-                // process with no session or grant left on it.
-                const person = Policy.subjectOf((yield* CurrentInvocation).participant)
-                if (person.kind !== 'human' || person.installation !== undefined || installationOwners.has(person.id)) return yield* next(input)
-                const held = (yield* access.current).memberships.filter(membership => membership.participant === person.id)
-                if (held.length === 0 || held.some(membership => membership.role !== 'friend')) return yield* next(input)
-                const lent = new Set((yield* store.lent({ participant: person.id })).map(row => row.account))
-                if (lent.size === 0)
-                  return yield* new NoAccountAvailable({
-                    kind: input.kind,
-                    skipped: [],
-                    hint: `Nothing is lent to ${person.id} yet: ask the installation owner to run \`notre members lend ${person.id} --accounts <account>\`.`,
-                  })
+                const scope = yield* lentScope
+                if (scope === undefined) return yield* next(input)
+                const refused = (hint: string) => new NoAccountAvailable({ kind: input.kind, skipped: [], hint })
+                if (scope.lent.size === 0) return yield* refused(nothingLent(scope.person))
                 const all = yield* (yield* Kernel).invoke(accountsList, { kind: input.kind })
-                const others = all.map(view => view.account.id).filter(id => !lent.has(id))
+                const others = all.map(view => view.account.id).filter(id => !scope.lent.has(id))
+                const chosen = yield* next({ ...input, exclude: [...(input.exclude ?? []), ...others] })
+                if (!scope.lent.has(chosen.account.id)) return yield* refused(notLent(scope.person, chosen.account.id))
 
-                return yield* next({ ...input, exclude: [...(input.exclude ?? []), ...others] })
+                return { ...chosen, alternatives: chosen.alternatives.filter(id => scope.lent.has(id)) }
+              }).pipe(Effect.catchTag('MembersFailure', error => Effect.fail(new NoAccountAvailable({ kind: input.kind, skipped: [], hint: unreadLoans(error) })))),
+          }),
+        ),
+        whenLoaded(
+          contribute(modelsAccount).around({
+            name: 'lent-accounts',
+            wrap: next => input =>
+              Effect.gen(function* () {
+                const scope = yield* lentScope
+                if (scope === undefined) return yield* next(input)
+                const refused = (hint: string) =>
+                  new ModelError({ model: input.model, provider: input.provider, reason: 'missing-account', message: hint, hint })
+                if (scope.lent.size === 0) return yield* refused(nothingLent(scope.person))
+                if (input.account !== undefined && !scope.lent.has(input.account)) return yield* refused(notLent(scope.person, input.account))
+                const chosen = yield* next(input)
+                if (chosen !== null && !scope.lent.has(chosen.id)) return yield* refused(notLent(scope.person, chosen.id))
+
+                return chosen
               }).pipe(
-                Effect.catchTag('MembersFailure', error =>
-                  Effect.fail(
-                    new NoAccountAvailable({
-                      kind: input.kind,
-                      skipped: [],
-                      hint: `The lent accounts could not be read (${error.message}); try again in a moment.`,
-                    }),
-                  ),
-                ),
+                Effect.catchTag('MembersFailure', error => {
+                  const hint = unreadLoans(error)
+                  return Effect.fail(new ModelError({ model: input.model, provider: input.provider, reason: 'missing-account', message: hint, hint }))
+                }),
               ),
+          }),
+        ),
+        whenLoaded(
+          contribute(modelsPayers).around({
+            name: 'lent-accounts',
+            wrap: next => input =>
+              Effect.gen(function* () {
+                const scope = yield* lentScope.pipe(Effect.orElseSucceed(() => ({ person: '', lent: new Set<string>() })))
+                const payers = yield* next(input)
+                return scope === undefined ? payers : payers.filter(payer => scope.lent.has(payer.id))
+              }),
           }),
         ),
         contribute(membersJoinDecide).impl({

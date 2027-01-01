@@ -4,6 +4,8 @@ import { makeKernelWithBus } from '@notrecode/events-bus/testing'
 import { contribute } from '@notrecode/kernel/contribution'
 import { type Invocation, withInvocation } from '@notrecode/kernel/invocation'
 import { definePlugin } from '@notrecode/kernel/plugin'
+import { modelsAccount } from '@notrecode/models/contracts'
+import { modelsPayers } from '@notrecode/models/routes-contracts'
 import { threadsPlugin } from '@notrecode/threads'
 import { Effect } from 'effect'
 import { type MembersFailure, membersAdd, membersLend, membersLent, orgsCreate } from '../src/contracts.ts'
@@ -55,8 +57,29 @@ const accountsStand = definePlugin({
   ]),
 })
 
+/**
+ * `models.account` and `models.payers` as the models plugin answers them with no account plugin: the `models.accounts`
+ * settings, here one owner key `settings-key`, and a pin to any configured id. Every provider call resolves its key here.
+ */
+const settingsStand = definePlugin({
+  id: 'settings-stand',
+  version: '0.0.0',
+  operations: [modelsAccount, modelsPayers],
+  setup: Effect.succeed([
+    contribute(modelsAccount).impl({
+      name: 'settings',
+      run: input => Effect.succeed({ id: input.account ?? 'settings-key', provider: input.provider, apiKey: 'secret:OWNER_KEY' }),
+    }),
+    contribute(modelsPayers).impl({
+      name: 'settings',
+      run: () =>
+        Effect.succeed(['settings-key', 'key-b'].map(id => ({ id, usable: true, reason: null, until: null, left: null }))),
+    }),
+  ]),
+})
+
 const setUp = Effect.gen(function* () {
-  const kernel = yield* makeKernelWithBus([threadsPlugin, makeMembersPlugin({ owners: ['root'] }), accountsStand])
+  const kernel = yield* makeKernelWithBus([threadsPlugin, makeMembersPlugin({ owners: ['root'] }), accountsStand, settingsStand])
   yield* kernel.invoke(orgsCreate, { id: 'acme', name: 'Acme' }).pipe(withInvocation(root))
   yield* kernel.invoke(membersAdd, { org: 'acme', participant: 'fay', role: 'friend' }).pipe(withInvocation(root))
   yield* kernel.invoke(membersAdd, { org: 'acme', participant: 'max', role: 'member' }).pipe(withInvocation(root))
@@ -107,4 +130,39 @@ describe('accounts lent to a friend', () => {
       assert.deepStrictEqual(yield* kernel.invoke(membersLent, {}).pipe(withInvocation(root)), [], 'nothing was lent by the refused calls')
     }).pipe(Effect.provide(database)),
   )
+
+  describe('where the account is finally chosen (security review of c0851749, item 2)', () => {
+    const accountFor = (kernel: Effect.Success<typeof setUp>['kernel'], who: Invocation, account?: string) =>
+      kernel
+        .invoke(modelsAccount, account === undefined ? { provider: 'anthropic', model: 'anthropic/x' } : { provider: 'anthropic', model: 'anthropic/x', account })
+        .pipe(withInvocation(who))
+
+    it.effect('nothing lent and only a settings key: the friend is refused the owner key', () =>
+      Effect.gen(function* () {
+        const { kernel } = yield* setUp
+        const refused = yield* Effect.flip(accountFor(kernel, agentFor('fay')))
+        assert.strictEqual(refused._tag, 'ModelError')
+        assert.include(refused.message, 'notre members lend fay')
+        assert.strictEqual((yield* accountFor(kernel, root))?.id, 'settings-key', 'the owner keeps the settings key')
+      }).pipe(Effect.provide(database)),
+    )
+
+    it.effect('a pin to an account that was not lent is refused, the lent one works, and payers show only the loan', () =>
+      Effect.gen(function* () {
+        const { kernel } = yield* setUp
+        yield* kernel.invoke(membersLend, { participant: 'fay', accounts: ['key-b'] }).pipe(withInvocation(root))
+        const pinned = yield* Effect.flip(accountFor(kernel, agentFor('fay'), 'key-a'))
+        assert.strictEqual(pinned._tag, 'ModelError')
+        assert.include(pinned.message, 'key-a is not lent to fay')
+        assert.strictEqual((yield* Effect.flip(accountFor(kernel, agentFor('fay'))))._tag, 'ModelError', 'the settings fallthrough is not lent either')
+        assert.strictEqual((yield* accountFor(kernel, agentFor('fay'), 'key-b'))?.id, 'key-b')
+        const payers = yield* kernel.invoke(modelsPayers, { provider: 'anthropic' }).pipe(withInvocation(agentFor('fay')))
+        assert.deepStrictEqual(
+          payers.map(payer => payer.id),
+          ['key-b'],
+        )
+        assert.strictEqual((yield* kernel.invoke(modelsPayers, { provider: 'anthropic' }).pipe(withInvocation(agentFor('max')))).length, 2)
+      }).pipe(Effect.provide(database)),
+    )
+  })
 })

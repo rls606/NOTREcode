@@ -64,7 +64,15 @@ import {
 import { resolveWebAuthOptions, WebAuthOptions, type WebAuthOptions as WebAuthSettings } from './settings.ts'
 import { liveSession, WebSessions } from './resolver.ts'
 import { wordCodeOf as wordCode } from './match-words.ts'
-import { webAccessActions, webAccessDedupeKey, webAccessProducer, webAccessRequestKind } from './notification.ts'
+import {
+  webAccessActions,
+  webAccessDedupeKey,
+  webAccessProducer,
+  webAccessRequestKind,
+  webMemberJoinActions,
+  webMemberJoinDedupeKey,
+  webMemberJoinKind,
+} from './notification.ts'
 import { makePasskeys } from './passkey.ts'
 import { makePhonePins } from './phone-pin.ts'
 import { deviceOf } from './device.ts'
@@ -926,8 +934,9 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           if (expiresAt === undefined) return yield* invalidCode()
           const kernel = yield* Kernel
           // Best effort: the sharer also finds the row in Share and `notre invites pending`, so a missing notice never fails the guest.
-          // A member join has no invitation in the invites plugin: the owner finds it in `notre members joins`.
-          if (!member)
+          // A member join has no invitation in the invites plugin: the installation owner hears of it here (line mj5wq8rt).
+          if (member) yield* notifyMemberJoin({ id, matchCode, device: deviceOf(input.userAgent ?? null), host: input.host ?? consumed.host, at, expiresAt })
+          else
             yield* kernel
               .invokeEncoded('invites.joinRequested', { prefix, id, matchCode, expiresAt, device: deviceOf(input.userAgent ?? null) })
               .pipe(Effect.catchCause(cause => Effect.logDebug('web-auth: the sharer was not notified of a waiting guest', { cause: String(cause) })))
@@ -1286,6 +1295,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           if (waiting === null) return yield* notWaiting
           const decided = yield* joins.decide({ prefix: waiting.prefix, id: waiting.id, decision: input.decision, at })
           if (decided === null) return yield* notWaiting
+          yield* closeMemberJoin(waiting.id, at)
 
           return { request: decided, decision: input.decision }
         }).pipe(Effect.withSpan('web member decide'))
@@ -1383,6 +1393,48 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
               message: receipt.message,
             })
         })
+
+      /**
+       * The installation owner's `web.member-join` notification: a browser waits on an installation invitation. Best
+       * effort like the guest's: the row also shows in Settings › Members and `notre members joins`.
+       */
+      const notifyMemberJoin = (input: {
+        readonly id: string
+        readonly matchCode: string
+        readonly device: string | null
+        readonly host: string | null
+        readonly at: number
+        readonly expiresAt: number
+      }) =>
+        Effect.gen(function* () {
+          const host = input.host ?? 'this installation'
+          const on = input.device === null ? '' : ` on ${input.device}`
+          const receipt = yield* asProducer(
+            NotificationKinds.publish({
+              kind: webMemberJoinKind,
+              payload: { matchCode: input.matchCode, device: input.device, host },
+              audience: { _tag: 'Owner' },
+              eventId: webMemberJoinDedupeKey(input.id),
+              dedupeKey: webMemberJoinDedupeKey(input.id),
+              subject: { kind: webMemberJoinKind.id, id: input.id, label: input.matchCode },
+              title: `Someone asks to join ${host} · ${input.matchCode}`,
+              body: `A browser${on} opened your installation invitation and waits to join. Check it shows ${input.matchCode}. Approve: \`notre members join-decide '${input.matchCode}' --decision approve\` · deny: \`notre members join-decide '${input.matchCode}' --decision deny\`. The request expires in ten minutes.`,
+              actions: webMemberJoinActions,
+              occurredAt: input.at,
+              expiresAt: input.expiresAt,
+            }),
+          ).pipe(Effect.catchCause(cause => Effect.succeed({ _tag: 'Failed' as const, message: String(cause) })))
+          if (receipt._tag === 'Failed')
+            yield* Effect.logDebug('web-auth: the owner was not notified of a browser waiting to join; it still shows in `notre members joins`', {
+              message: receipt.message,
+            })
+        })
+
+      /** Closes the owner's member-join notification once the browser is approved or turned away. */
+      const closeMemberJoin = (joinId: string, at: number) =>
+        asProducer(
+          NotificationKinds.resolve({ kind: webMemberJoinKind, dedupeKey: webMemberJoinDedupeKey(joinId), resolution: 'resolved', resolvedAt: at }),
+        ).pipe(Effect.catchCause(() => Effect.void), Effect.asVoid)
 
       /** Closes the owner's notification once the request is decided, wherever it was decided. */
       const closeNotification = (accessId: string, at: number) =>

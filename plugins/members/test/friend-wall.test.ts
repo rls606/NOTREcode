@@ -28,26 +28,22 @@ const setUp = (options: MembersPluginOptions) =>
   })
 
 describe('the strict machine wall', () => {
-  it.effect('members.friendAgents on without an enforced sandbox still refuses a friend agent call, naming tools.sandbox', () =>
+  it.effect('members.friendAgents on still refuses a friend agent call, saying the sandbox does not confine their shell yet (review item 4)', () =>
     Effect.gen(function* () {
+      // Today's enforced sandbox binds the whole disk read-only, so a friend's shell could read this installation's home,
+      // its tokens and the provider sign-ins: the wall stays up whatever `tools.sandbox` says.
       const { send } = yield* setUp({ friendAgents: true })
       const reason = reasonOf(yield* send)
-      assert.include(reason, 'tools.sandbox', 'the refusal names the setting that lifts it')
-      assert.include(reason, 'enforce')
+      assert.include(reason, friendWallHint.slice(0, 40))
+      assert.include(reason, 'home')
     }).pipe(Effect.provide(database)),
   )
 
-  it.effect('members.friendAgents on with the sandbox enforced lets a friend start an agent', () =>
+  it.effect('members.friendAgents stays off by default: a friend is told friend agents are off, not about the sandbox', () =>
     Effect.gen(function* () {
-      const { send } = yield* setUp({ friendAgents: true, sandboxEnforced: true })
-      assert.isTrue(Exit.isSuccess(yield* send))
-    }).pipe(Effect.provide(database)),
-  )
-
-  it.effect('an enforced sandbox alone gives a friend nothing: members.friendAgents stays off by default', () =>
-    Effect.gen(function* () {
-      const { send } = yield* setUp({ sandboxEnforced: true })
+      const { send } = yield* setUp({})
       const reason = reasonOf(yield* send)
+      assert.include(reason, 'friend agents are off')
       assert.notInclude(reason, 'tools.sandbox', 'off is the owner choice, not the wall')
     }).pipe(Effect.provide(database)),
   )

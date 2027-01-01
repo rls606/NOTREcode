@@ -624,19 +624,19 @@ export interface DecideOptions {
   readonly defaultVisibility: Visibility
   /**
    * `members.friendAgents`: whether a friend may start and steer agents (off: it reads and comments only). `walled`: the
-   * setting is on but `tools.sandbox` does not enforce, so a friend still reads and comments only and the refusal of an
-   * agent call names the sandbox setting (plans/work/instance-invites.md, the strict machine wall).
+   * setting is on but no sandbox confines a friend's shell yet, so a friend still reads and comments only and the refusal
+   * of an agent call says why (plans/work/instance-invites.md, the strict machine wall).
    */
   readonly friendAgents?: boolean | 'walled'
 }
 
 /** The way out of the strict machine wall, in a person's words: the setting that confines a friend's shell. */
 export const friendWallHint =
-  "friends start agents only while the OS sandbox confines every shell command: run `notre config set tools.sandbox '{\"mode\":\"enforce\"}'` on this installation"
+  'friends start agents only once the OS sandbox keeps a shell away from this installation’s home, its tokens and the provider sign-ins, and today’s `tools.sandbox` enforce mode still lets a shell read them; until then friends read and comment, and their agents run on their own installation'
 
 /** Why a friend reads and comments only while the owner keeps friend agents off, and the owner's way to change it. */
 export const friendAgentsOffHint =
-  'friend agents are off on this installation, so friends read and comment only; the owner turns them on with `notre config set members.friendAgents true` (they then also need the OS sandbox enforced)'
+  'friend agents are off on this installation, so friends read and comment only; the owner turns them on with `notre config set members.friendAgents true` (their agents then still wait for a sandbox that confines a friend’s shell)'
 
 /** Whether any thread is private: by the default, or because somebody chose it. */
 const keepsPrivate = (options: { readonly snapshot: Snapshot; readonly defaultVisibility: Visibility }): boolean =>

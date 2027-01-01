@@ -2,16 +2,22 @@ import { Command, Component, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Button } from '@effect/ui-kit'
 import { SelectField } from '@notrecode/web-plugin/select-field'
+import { accountsList } from '@notrecode/ai-accounts/contracts'
 import {
   builtinRoles,
   Invitation,
+  LentAccount,
   MemberJoin,
   Membership,
   membersAdd,
   membersInvitations,
   membersInvite,
+  membersCode,
   membersJoinDecide,
   membersJoins,
+  membersLend,
+  membersLent,
+  membersPassphrase,
   membersRemove,
   membersUninvite,
   membersUpdate,
@@ -59,6 +65,12 @@ import { PanelParts } from '@notrecode/web-plugin/panel'
  * and deletes the organization's custom roles here as well (M52, VISION §6 item 8), under the rules `orgs.roles.set`
  * applies, checked before anything is sent.
  */
+
+/**
+ * One AI account as the lending picker shows it. Only an API key may be lent: a subscription's terms keep it to its
+ * holder (plans/09 "Lending an account to another person"), so it is drawn with that reason and cannot be picked.
+ */
+const LendableAccount = Schema.Struct({ id: Schema.String, name: Schema.String, subscription: Schema.Boolean })
 
 export const MembersMessage = UiSchema.TaggedEnum({
   Loaded: {
@@ -121,7 +133,22 @@ export const MembersMessage = UiSchema.TaggedEnum({
   RemoveConfirmed: { org: Schema.String, participant: Schema.String },
   Cancelled: {},
   UpdateRole: { org: Schema.String, participant: Schema.String, role: Schema.String },
-  Invited: { code: Schema.String, link: Schema.optionalKey(Schema.String) },
+  Invited: { invitation: Schema.String, code: Schema.String, link: Schema.optionalKey(Schema.String) },
+  /** How the friend gets in (IF8): the installation owner approves each browser, or hands over a one-time code. */
+  PickedLetIn: { value: Schema.String },
+  ClickedPassphrase: {},
+  PassphraseMade: { passphrase: Schema.String, joinUrl: Schema.String, expiresAt: Schema.Number, cancelled: Schema.Int },
+  ClickedPrintCard: {},
+  CardPrinted: { printed: Schema.Boolean },
+  ClickedOneTimeCode: {},
+  OneTimeCodeMade: { code: Schema.String, expiresAt: Schema.Number },
+  /**
+   * The AI accounts a friend's agents may run on (IF13): every account, when the accounts plugin answers, and what is lent
+   * to whom. Only the installation owner reads the loans; anyone else gets no message and no section.
+   */
+  LendingLoaded: { accounts: Schema.optionalKey(Schema.Array(LendableAccount)), lent: Schema.optionalKey(Schema.Array(LentAccount)) },
+  ToggledLent: { participant: Schema.String, account: Schema.String },
+  LentChanged: { participant: Schema.String, count: Schema.Int },
   Changed: {},
   ClickedCheckAgain: {},
   TypedRoleName: { value: Schema.String },
@@ -136,6 +163,8 @@ export const MembersMessage = UiSchema.TaggedEnum({
 })
 
 type MembersMessage = typeof MembersMessage.Type
+
+type LendableAccount = typeof LendableAccount.Type
 
 const loaded = (input: {
   readonly enforced: boolean
@@ -324,7 +353,12 @@ export class InviteMember extends Command.Service<InviteMember>()('members-islan
           })
           .pipe(
             Effect.match({
-              onSuccess: invited => MembersMessage.Invited({ code: invited.code, ...(invited.link === undefined ? {} : { link: invited.link }) }),
+              onSuccess: invited =>
+                MembersMessage.Invited({
+                  invitation: invited.invitation.id,
+                  code: invited.code,
+                  ...(invited.link === undefined ? {} : { link: invited.link }),
+                }),
               onFailure: error => MembersMessage.Failed({ message: describeError(error) }),
             }),
           )
@@ -368,6 +402,155 @@ export class MakeInviteQr extends Command.Service<MakeInviteQr>()('members-islan
     Effect.succeed(({ link }: { readonly link: string }) =>
       pageCode(() => import('@notrecode/web-plugin/qr-encode')).pipe(Effect.map(qr => MembersMessage.QrReady({ qr: qr.encodeQr(link) }))),
     ),
+  )
+}
+
+/**
+ * `members.passphrase`: six words for the invitation just made, shown once. Typed at `/join` they only ask to join, and
+ * a new one replaces the old and turns away the browsers still waiting on it, which the notice then counts.
+ */
+export class MakePassphrase extends Command.Service<MakePassphrase>()('members-island/MakePassphrase', {
+  args: { invitation: Schema.String },
+  success: MembersMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* KernelClient
+
+      return ({ invitation }: { readonly invitation: string }) =>
+        client.invoke(membersPassphrase, { id: invitation }).pipe(
+          Effect.match({
+            onSuccess: made =>
+              MembersMessage.PassphraseMade({ passphrase: made.passphrase, joinUrl: made.joinUrl, expiresAt: made.expiresAt, cancelled: made.cancelled }),
+            onFailure: error => MembersMessage.Failed({ message: describeError(error) }),
+          }),
+        )
+    }),
+  )
+}
+
+/** `members.code`: a six-character code that joins the person who types it at once, once, for fifteen minutes. */
+export class MakeOneTimeCode extends Command.Service<MakeOneTimeCode>()('members-island/MakeOneTimeCode', {
+  args: { invitation: Schema.String },
+  success: MembersMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* KernelClient
+
+      return ({ invitation }: { readonly invitation: string }) =>
+        client.invoke(membersCode, { id: invitation }).pipe(
+          Effect.match({
+            onSuccess: made => MembersMessage.OneTimeCodeMade({ code: made.code, expiresAt: made.expiresAt }),
+            onFailure: error => MembersMessage.Failed({ message: describeError(error) }),
+          }),
+        )
+    }),
+  )
+}
+
+const CardArgs = { title: Schema.String, address: Schema.String, passphrase: Schema.String, link: Schema.String }
+
+/**
+ * The printable card (IF9), like the Wi-Fi card a guest room has: the installation's name, where to go, the passphrase
+ * and the QR code of the link, alone on a page the browser prints. The QR code is an image there, since a printer drops
+ * the page's masks and backgrounds. `false` when the browser blocked the card's window.
+ */
+export class PrintInviteCard extends Command.Service<PrintInviteCard>()('members-island/PrintInviteCard', {
+  args: CardArgs,
+  success: MembersMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.succeed((input: Schema.Struct.Type<typeof CardArgs>) =>
+      pageCode(() => import('@notrecode/web-plugin/qr-encode')).pipe(
+        Effect.flatMap(qr => {
+          const image = qr.encodeQr(input.link).mask.replace(/^url\("/u, '').replace(/"\)$/u, '')
+          return Effect.sync(() => {
+            const card = globalThis.open('', '_blank', 'popup,width=480,height=680')
+            if (card === null) return false
+            const page = card.document
+            page.title = input.title
+            const line = (tag: string, text: string, style: Partial<CSSStyleDeclaration>) => {
+              const node = page.createElement(tag)
+              node.textContent = text
+              Object.assign(node.style, style)
+              return node
+            }
+            const code = page.createElement('img')
+            code.src = image
+            code.alt = 'QR code of the invitation link'
+            Object.assign(code.style, { width: '56mm', height: '56mm', margin: '6mm auto', display: 'block' })
+            Object.assign(page.body.style, { fontFamily: 'system-ui, sans-serif', textAlign: 'center', color: '#000', padding: '10mm' })
+            page.body.append(
+              line('h1', input.title, { fontSize: '22pt', margin: '0 0 4mm' }),
+              line('p', 'Go to', { fontSize: '11pt', margin: '0' }),
+              line('p', input.address, { fontSize: '14pt', fontFamily: 'ui-monospace, monospace', margin: '1mm 0 5mm', overflowWrap: 'anywhere' }),
+              line('p', 'and type the passphrase', { fontSize: '11pt', margin: '0' }),
+              line('p', input.passphrase, { fontSize: '18pt', fontWeight: '600', margin: '1mm 0 0', lineHeight: '1.4' }),
+              code,
+              line('p', 'or scan the code with a phone camera. The person who invited you still approves you.', { fontSize: '10pt', margin: '0' }),
+            )
+            card.addEventListener('afterprint', () => card.close())
+            card.focus()
+            card.print()
+            return true
+          })
+        }),
+        Effect.map(printed => MembersMessage.CardPrinted({ printed })),
+      ),
+    ),
+  )
+}
+
+/**
+ * `accounts.list` and `members.lent`, for the lending picker. Only the installation owner reads the loans, so a refused
+ * read draws no section; without the accounts plugin the section says so instead of offering nothing to pick.
+ */
+export class LoadLending extends Command.Service<LoadLending>()('members-island/LoadLending', { args: {}, success: MembersMessage, mode: 'switch' }) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* KernelClient
+
+      return () =>
+        Effect.all([client.invoke(membersLent, {}), Effect.option(client.invoke(accountsList, {}))], { concurrency: 'unbounded' }).pipe(
+          Effect.map(([lent, accounts]) =>
+            MembersMessage.LendingLoaded({
+              lent: [...lent],
+              ...(Option.isSome(accounts)
+                ? {
+                    accounts: accounts.value.map(view => ({
+                      id: view.account.id,
+                      name: view.account.displayName,
+                      subscription: view.account.kind !== 'api',
+                    })),
+                  }
+                : {}),
+            }),
+          ),
+          // Not the installation owner: no loans read, so no section, and nothing to report.
+          Effect.orElseSucceed(() => MembersMessage.LendingLoaded({})),
+        )
+    }),
+  )
+}
+
+/** `members.lend`: the accounts picked for one person replace what was lent before; an empty list takes every loan back. */
+export class LendAccounts extends Command.Service<LendAccounts>()('members-island/LendAccounts', {
+  args: { participant: Schema.String, accounts: Schema.Array(Schema.String) },
+  success: MembersMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* KernelClient
+
+      return ({ participant, accounts }: { readonly participant: string; readonly accounts: ReadonlyArray<string> }) =>
+        client.invoke(membersLend, { participant, accounts: [...accounts] }).pipe(
+          Effect.match({
+            onSuccess: lent => MembersMessage.LentChanged({ participant, count: lent.length }),
+            onFailure: error => MembersMessage.Failed({ message: describeError(error) }),
+          }),
+        )
+    }),
   )
 }
 
@@ -632,6 +815,10 @@ const styles = {
     phone: { minHeight: 'tap' },
   }),
   pickName: css.class({ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }),
+  /** An account that cannot be lent: drawn, muted, and not a target. */
+  pickOff: css.class({ color: 'fg-muted', cursor: 'default', _hover: { backgroundColor: 'transparent' } }),
+  /** A passphrase or a one-time code: large enough to read aloud or copy by hand. */
+  secret: css.class({ fontSize: 'lg', margin: 0, paddingBlock: 1 }),
   filter: css.class({ maxWidth: '20rem' }),
   /** The link just made: tight, one block under the form. */
   result: css.class({ display: 'flex', flexDirection: 'column', gap: 1 }),
@@ -767,6 +954,21 @@ const MembersModel = Schema.Struct({
   /** The role form (M52): a custom role's name and its operation patterns as typed. */
   roleName: Schema.String,
   roleOperations: Schema.String,
+  /** The invitation just made: what a passphrase or a one-time code is made for. */
+  invitation: Schema.String,
+  /** How the friend gets in (IF8): `approve` (a passphrase, then the owner's approval) or `code` (a one-time code). */
+  letIn: Schema.Literals(['approve', 'code']),
+  /** The passphrase just made, shown once like the link, with where to type it and until when it works. */
+  passphrase: Schema.String,
+  joinUrl: Schema.String,
+  passphraseUntil: Schema.Number,
+  /** The one-time code just made, and when it stops working. */
+  oneTimeCode: Schema.String,
+  oneTimeCodeUntil: Schema.Number,
+  /** Every AI account, when the accounts plugin answered; `undefined` without it. */
+  accounts: Schema.optional(Schema.Array(LendableAccount)),
+  /** What is lent to whom; `undefined` while the caller may not read it (anyone but the installation owner). */
+  lent: Schema.optional(Schema.Array(LentAccount)),
 })
 
 type MembersModel = typeof MembersModel.Type
@@ -1242,6 +1444,7 @@ const orgView = MembersDef.fragment((h, model: MembersModel) =>
             .children("A team: its members follow the team's signed roster. Invite, promote or remove them in the Team panel or with notre team.")
         : orgForms(h, model),
       model.invitations === undefined ? [] : invitationsView(h, model, model.invitations),
+      lendingView(h, model),
       projectsView(h, model),
       rolesView(h, model),
       rulesView(h, model),
@@ -1429,6 +1632,166 @@ const inviteResult = MembersDef.fragment((h, model: MembersModel) => {
               h.p.class(settingsNote).children(`Your friend scans it with a phone camera. Without a browser: notre members accept ${model.code}`),
             )
         : [],
+      letInView(h, model),
+    )
+})
+
+/** The two ways in (IF8), as a form's one-of choice; approving each person is the default. */
+const letInOptions = [
+  { value: 'approve', label: 'I approve each person' },
+  { value: 'code', label: 'Ask for a one-time code' },
+]
+
+/** Where a passphrase or a code is typed: `/join` on the link's own address. */
+const joinPageOf = (model: MembersModel): string => {
+  if (model.joinUrl !== '') return model.joinUrl
+  return URL.canParse(model.link) ? `${new URL(model.link).origin}/join` : '/join'
+}
+
+/**
+ * How the friend gets in, under the link just made (IF8, IF9): with "I approve each person" a passphrase of six words to
+ * type at `/join` or print on a card, which only asks to join; with "Ask for a one-time code" a six-character code that
+ * joins at once, once. Borrowed from the Wi-Fi card of a guest room (name, passphrase, QR code on one printed page),
+ * Signal's and WhatsApp's device linking (a short code shown in person) and Tailscale's approve-each-device choice.
+ */
+const letInView = MembersDef.fragment((h, model: MembersModel) => {
+  if (model.invitation === '') return []
+  return h.div
+    .attr('data-members-let-in', model.letIn)
+    .class(styles.result)
+    .children(
+      h.span.class(styles.fieldName).children('How they get in'),
+      PanelParts.segmented(h, {
+        label: 'How they get in',
+        value: model.letIn,
+        choice: true,
+        marker: 'data-members-let-in-choice',
+        options: letInOptions,
+        onPick: value => MembersMessage.PickedLetIn({ value }),
+      }),
+      model.letIn === 'approve' ? passphraseView(h, model) : oneTimeCodeView(h, model),
+    )
+})
+
+/** The passphrase: made on request, shown once, with where to type it and the card to print. */
+const passphraseView = MembersDef.fragment((h, model: MembersModel) =>
+  h.div.attr('data-members-passphrase', model.passphrase === '' ? 'none' : 'shown').class(styles.result).children(
+    h.p
+      .class(settingsNote)
+      .children('They open the link, or type a passphrase at the join page. Either way you approve the two words their page shows.'),
+    h.div.class(styles.form).children(
+      Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedPassphrase() })
+        .attr('data-members-action', 'make-passphrase')
+        .attr('data-tip', model.passphrase === '' ? undefined : 'Replaces this passphrase and turns away the browsers still waiting on it.')
+        .class(model.passphrase === '' ? buttonClasses.secondarySm : buttonClasses.ghostSm)
+        .children(model.passphrase === '' ? 'Make a passphrase' : 'New passphrase'),
+      model.passphrase === ''
+        ? []
+        : Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedPrintCard() })
+            .attr('data-members-action', 'print-card')
+            .class(buttonClasses.primarySm)
+            .children('Print card…'),
+    ),
+    model.passphrase === ''
+      ? []
+      : [
+          h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
+          h.p
+            .class(styles.meta)
+            .children(
+              h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
+              h.span.class(styles.warn).children('Shown once: print or write it down now.'),
+            ),
+        ],
+  ),
+)
+
+/** The one-time code: made on request, said aloud or shown in person, good once for fifteen minutes. */
+const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
+  h.div.attr('data-members-one-time-code', model.oneTimeCode === '' ? 'none' : 'shown').class(styles.result).children(
+    h.p
+      .class(settingsNote)
+      .children('Whoever types this code at the join page joins at once, without your approval: say it aloud or show it in person. It works once, for fifteen minutes.'),
+    h.div
+      .class(styles.form)
+      .children(
+        Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedOneTimeCode() })
+          .attr('data-members-action', 'make-one-time-code')
+          .attr('data-tip', model.oneTimeCode === '' ? undefined : 'Replaces this code.')
+          .class(model.oneTimeCode === '' ? buttonClasses.primarySm : buttonClasses.ghostSm)
+          .children(model.oneTimeCode === '' ? 'Show a code' : 'New code'),
+      ),
+    model.oneTimeCode === ''
+      ? []
+      : [
+          h.p.class(classes(styles.code, styles.secret)).children(model.oneTimeCode),
+          h.p.class(styles.meta).children(h.span.children(`Typed at ${joinPageOf(model)}`)),
+        ],
+  ),
+)
+
+/** The accounts lent to one person. */
+const lentTo = (model: MembersModel, participant: string): ReadonlyArray<string> =>
+  (model.lent ?? []).filter(loan => loan.participant === participant).map(loan => loan.account)
+
+/**
+ * Lent accounts (IF13): for each friend of this organization, the AI accounts their agents may run on, one checkbox an
+ * account; nothing is lent until the installation owner picks. A subscription is drawn but cannot be picked, with the
+ * reason in one line. Borrowed from 1Password's vault access (pick what one person may use, one row a vault) and
+ * GitHub's repository access picker (only what may be granted can be checked).
+ */
+const lendingView = MembersDef.fragment((h, model: MembersModel) => {
+  if (model.lent === undefined || isTeam(model)) return []
+  const friends = model.members.filter(member => member.role === 'friend')
+  const accounts = model.accounts
+  const subscriptions = (accounts ?? []).some(account => account.subscription)
+  const body =
+    accounts === undefined
+      ? h.p.class(settingsNote).children('No AI accounts plugin answers here: turn it on under Settings › Plugins to lend an account.')
+      : accounts.length === 0
+        ? h.p.class(settingsNote).children('No AI account yet: add an API key under Settings › Accounts, then lend it here.')
+        : friends.length === 0
+          ? h.p.class(settingsNote).children('No friend in this organization yet: invite one below.')
+          : [
+              ...friends.map(friend => {
+                const lent = lentTo(model, friend.participant)
+                const name = friend.name ?? friend.participant
+                return h.div
+                  .key(friend.participant)
+                  .attr('role', 'group')
+                  .attr('aria-label', `Accounts lent to ${name}`)
+                  .attr('data-members-lent', friend.participant)
+                  .class(styles.labelled)
+                  .children(
+                    h.span.class(styles.fieldName).children(lent.length === 0 ? `${name} · nothing lent` : `${name} · ${lent.length} lent`),
+                    h.ul.class(styles.picks).children(
+                      ...accounts.map(account =>
+                        h.li.key(account.id).children(
+                          h.label.class(classes(styles.pick, account.subscription && styles.pickOff)).children(
+                            h.input
+                              .attr('type', 'checkbox')
+                              .attr('data-members-lend-account', account.id)
+                              .disabled(account.subscription || model.busy)
+                              .checked(!account.subscription && lent.includes(account.id))
+                              .on('change', () => MembersMessage.ToggledLent({ participant: friend.participant, account: account.id })),
+                            h.span.class(styles.pickName).children(account.subscription ? `${account.name} · subscription` : account.name),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+              }),
+              ...(subscriptions
+                ? [h.p.class(settingsNote).children('A subscription stays yours: its terms do not allow lending it, or were not checked.')]
+                : []),
+            ]
+  return h.div
+    .attr('data-members-lending', String(friends.length))
+    .class(styles.section)
+    .children(
+      h.h3.class(styles.heading).children('Lent accounts'),
+      h.p.class(settingsNote).children("A friend's agents run only on the accounts you lend them. Nothing is lent until you pick."),
+      body,
     )
 })
 
@@ -1522,7 +1885,14 @@ export const MembersNoDeps = MembersDef.make({
       ruleRole: 'viewer',
       roleName: '',
       roleOperations: '',
-    }).run(LoadMembers.make({ org: '' })),
+      invitation: '',
+      letIn: 'approve',
+      passphrase: '',
+      joinUrl: '',
+      passphraseUntil: 0,
+      oneTimeCode: '',
+      oneTimeCodeUntil: 0,
+    }).run(LoadMembers.make({ org: '' }), LoadLending.make()),
   update: {
     Loaded: ($, { enforced, orgs, org, members, roles, projects, invitations, now, joins }) =>
       $.evolve({
@@ -1564,6 +1934,10 @@ export const MembersNoDeps = MembersDef.make({
         link: '',
         qr: null,
         qrOpen: false,
+        invitation: '',
+        passphrase: '',
+        joinUrl: '',
+        oneTimeCode: '',
         roleName: '',
         roleOperations: '',
         error: '',
@@ -1592,6 +1966,10 @@ export const MembersNoDeps = MembersDef.make({
         linkCopied: false,
         qr: null,
         qrOpen: false,
+        invitation: '',
+        passphrase: '',
+        joinUrl: '',
+        oneTimeCode: '',
       }).run(
         InviteMember.make({
           org: $.model.org,
@@ -1633,16 +2011,17 @@ export const MembersNoDeps = MembersDef.make({
     RemoveConfirmed: ($, { org, participant }) => $.evolve({ busy: true }).run(RemoveMember.make({ org, participant })),
     Cancelled: $ => $.evolve({ busy: false }),
     // Read again so the new invitation joins the open list; the code stays on screen, since it is never shown again.
-    Invited: ($, { code, link }) =>
+    Invited: ($, { invitation, code, link }) =>
       $.evolve({
         busy: true,
+        invitation,
         code,
         link: link ?? '',
         notice: link === undefined ? 'Invitation created: share the code once.' : 'Invitation created: send the link once.',
         error: '',
       }).run(LoadMembers.make({ org: $.model.org })),
     Changed: $ =>
-      $.evolve({ busy: true, notice: '', error: '', code: '', link: '', qr: null, qrOpen: false, participant: '', newProject: '' }).run(
+      $.evolve({ busy: true, notice: '', error: '', code: '', link: '', qr: null, qrOpen: false, participant: '', newProject: '', invitation: '', passphrase: '', joinUrl: '', oneTimeCode: '' }).run(
         LoadMembers.make({ org: $.model.org }),
       ),
     ClickedCheckAgain: $ => $.evolve({ busy: true, error: '' }).run(LoadMembers.make({ org: '' })),
@@ -1669,6 +2048,42 @@ export const MembersNoDeps = MembersDef.make({
         error: '',
         ...($.model.roleName.trim() === name ? { roleName: '', roleOperations: '' } : {}),
       }).run(LoadMembers.make({ org: $.model.org })),
+    PickedLetIn: ($, { value }) => $.evolve({ letIn: value === 'code' ? 'code' : 'approve' }),
+    ClickedPassphrase: $ => $.evolve({ busy: true, notice: '', error: '' }).run(MakePassphrase.make({ invitation: $.model.invitation })),
+    // The card carries the link's QR code too, so it is made with the passphrase if nobody opened it yet.
+    PassphraseMade: ($, { passphrase, joinUrl, expiresAt, cancelled }) =>
+      $.evolve({
+        busy: false,
+        passphrase,
+        joinUrl,
+        passphraseUntil: expiresAt,
+        notice:
+          cancelled === 0
+            ? 'Passphrase made: it only asks to join, and you approve each browser.'
+            : `Passphrase made: the old one stopped working and ${cancelled} waiting ${cancelled === 1 ? 'browser was' : 'browsers were'} turned away.`,
+        error: '',
+      }).run(...($.model.qr === null && $.model.link !== '' ? [MakeInviteQr.make({ link: $.model.link })] : [])),
+    ClickedPrintCard: $ =>
+      $.run(
+        PrintInviteCard.make({ title: `Join ${orgName($.model, $.model.org)}`, address: $.model.joinUrl, passphrase: $.model.passphrase, link: $.model.link }),
+      ),
+    CardPrinted: ($, { printed }) =>
+      printed ? $.evolve({}) : $.evolve({ error: 'The browser blocked the card: allow pop-ups for this page, or write the passphrase down.' }),
+    ClickedOneTimeCode: $ => $.evolve({ busy: true, notice: '', error: '' }).run(MakeOneTimeCode.make({ invitation: $.model.invitation })),
+    OneTimeCodeMade: ($, { code, expiresAt }) =>
+      $.evolve({ busy: false, oneTimeCode: code, oneTimeCodeUntil: expiresAt, notice: 'One-time code made: it joins whoever types it first.', error: '' }),
+    LendingLoaded: ($, { accounts, lent }) => $.evolve({ accounts, lent }),
+    ToggledLent: ($, { participant, account }) => {
+      const current = lentTo($.model, participant)
+      const next = current.includes(account) ? current.filter(picked => picked !== account) : [...current, account]
+      return $.evolve({ busy: true, notice: '', error: '' }).run(LendAccounts.make({ participant, accounts: next }))
+    },
+    LentChanged: ($, { participant, count }) =>
+      $.evolve({
+        busy: false,
+        notice: count === 0 ? `Nothing lent to ${participant}: their agents cannot start.` : `${participant} may run agents on ${count} ${count === 1 ? 'account' : 'accounts'}.`,
+        error: '',
+      }).run(LoadLending.make()),
     Failed: ($, { message }) => $.evolve({ busy: false, error: message }),
   },
   view: (h, model) =>
@@ -1686,7 +2101,7 @@ export const MembersNoDeps = MembersDef.make({
       ),
 })
 
-/** The section with the fourteen kernel calls it makes: the island's component (`effect-ui/island-loaders.ts`). */
+/** The section with the kernel calls it makes: the island's component (`effect-ui/island-loaders.ts`). */
 export const Members = MembersNoDeps.pipe(
   Component.provide([
     LoadMembers.layer,
@@ -1699,6 +2114,11 @@ export const Members = MembersNoDeps.pipe(
     DecideMemberJoin.layer,
     CopyInviteLink.layer,
     MakeInviteQr.layer,
+    MakePassphrase.layer,
+    MakeOneTimeCode.layer,
+    PrintInviteCard.layer,
+    LoadLending.layer,
+    LendAccounts.layer,
     LoadRules.layer,
     AddRule.layer,
     RemoveRule.layer,

@@ -153,11 +153,18 @@ const pluginCatalogue = (input: {
 }): TextCatalogue => {
   const bundle = input.bundles.find(candidate => candidate.plugin === input.plugin)
   const entries: { [key: string]: string } = {}
-  const pseudoLayer = input.lang.toLowerCase() === pseudoLanguage.toLowerCase()
+  // `fr-CH` reads its own messages first, then `fr`'s: the English stays in the code, never in the answer.
+  const parts = input.lang.split('-')
+  const chain = parts.map((_, index) => parts.slice(0, parts.length - index).join('-')).filter(lang => lang.toLowerCase() !== 'en')
   for (const entry of bundle?.entries ?? []) {
-    const override = input.overrides[input.lang]?.[entry.key]?.message
-    const message = override ?? (pseudoLayer ? pseudo(entry.en) : ownEntry(bundle ?? { plugin: '', entries: [], layers: [] }, input.lang, entry.key)?.message)
-    if (message !== undefined && usable(entry.en, message, input.lang)) entries[entry.key] = message
+    for (const lang of chain) {
+      const override = input.overrides[lang]?.[entry.key]?.message
+      const pseudoLayer = lang.toLowerCase() === pseudoLanguage.toLowerCase()
+      const message = override ?? (pseudoLayer ? pseudo(entry.en) : ownEntry(bundle ?? { plugin: '', entries: [], layers: [] }, lang, entry.key)?.message)
+      if (message === undefined || !usable(entry.en, message, lang)) continue
+      entries[entry.key] = message
+      break
+    }
   }
   const hash = Messages.hash(JSON.stringify(Object.entries(entries).sort(([a], [b]) => (a < b ? -1 : 1))))
   return { plugin: input.plugin, lang: input.lang, hash, entries }

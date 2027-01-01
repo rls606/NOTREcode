@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { contribute } from '@notrecode/kernel/contribution'
+import { withInvocation } from '@notrecode/kernel/invocation'
 import { makeKernel } from '@notrecode/kernel/kernel'
 import { defineOperation } from '@notrecode/kernel/operation'
 import { definePlugin } from '@notrecode/kernel/plugin'
@@ -7,7 +8,7 @@ import { toolsExposed } from '@notrecode/runtime-contracts/exposure'
 import { defineTexts } from '@notrecode/runtime-contracts/texts'
 import { contributeTexts } from '@notrecode/runtime-contracts/texts-contribution'
 import { textsBuiltin } from '@notrecode/texts/builtin'
-import { textsList, textsSet } from '@notrecode/texts/contracts'
+import { textsList, textsReader, textsSet, textsSetLanguage } from '@notrecode/texts/contracts'
 import { Effect, Ref, Schema } from 'effect'
 
 /** The tool seam the mcp plugin contributes at runtime: a base `tools.exposed` the exposure finalizer adds to. */
@@ -45,6 +46,61 @@ const configPlugin = (written: Ref.Ref<ReadonlyArray<{ readonly key: string; rea
     ]),
   })
 
+/**
+ * The settings reads and writes a person's language goes through, over one in-memory store: `config.resolve` answers a
+ * key's value (the narrowing to the caller's own row is the config plugin's, tested there), `config.set` and
+ * `config.unset` record the path they were given.
+ */
+const configResolve = defineOperation({
+  id: 'config.resolve',
+  kind: 'query',
+  description: 'The effective value of one setting. Read-only.',
+  input: Schema.Struct({ key: Schema.String }),
+  output: Schema.Struct({ key: Schema.String, value: Schema.Json }),
+})
+const configUnset = defineOperation({
+  id: 'config.unset',
+  kind: 'mutation',
+  description: 'Removes one setting. Runs only when the person asked.',
+  input: Schema.Struct({ key: Schema.String }),
+  output: Schema.Struct({}),
+})
+
+const settingsPlugin = (values: Readonly<Record<string, Schema.Json>>, writes: Ref.Ref<ReadonlyArray<string>>) =>
+  definePlugin({
+    id: 'texts-test-settings',
+    version: '1.0.0',
+    operations: [configResolve, configSet, configUnset],
+    setup: Effect.succeed([
+      contribute(configResolve).impl({
+        name: 'memory',
+        strength: 'default',
+        run: input => Effect.succeed({ key: input.key, value: values[input.key] ?? null }),
+      }),
+      contribute(configSet).impl({
+        name: 'memory',
+        strength: 'default',
+        run: input =>
+          Effect.as(
+            Ref.update(writes, all => [...all, `set ${input.key} ${JSON.stringify(input.value)}`]),
+            {},
+          ),
+      }),
+      contribute(configUnset).impl({
+        name: 'memory',
+        strength: 'default',
+        run: input =>
+          Effect.as(
+            Ref.update(writes, all => [...all, `unset ${input.key}`]),
+            {},
+          ),
+      }),
+    ]),
+  })
+
+const as = (id: string, installation?: string) =>
+  withInvocation({ participant: { id, kind: 'human', ...(installation === undefined ? {} : { installation }) }, scope: {}, correlationId: id })
+
 const greeting = defineTexts('greeting', { hello: 'Hello {name}' })
 
 const greetingPlugin = definePlugin({
@@ -53,10 +109,10 @@ const greetingPlugin = definePlugin({
   setup: Effect.succeed([contributeTexts({ texts: greeting })]),
 })
 
-/** The entry as the runtime loads it: its config decoded by its own Schema, the live `language` left out, then one kernel. */
+/** The entry as the runtime loads it: its config decoded by its own Schema, the live `language` and `people` left out. */
 const pluginsOf = (config: Schema.Json) =>
   Effect.gen(function* () {
-    const { language: _live, ...decoded } = yield* Schema.decodeUnknownEffect(textsBuiltin.config)(config)
+    const { language: _live, people: _people, ...decoded } = yield* Schema.decodeUnknownEffect(textsBuiltin.config)(config)
 
     return yield* Effect.promise(() => textsBuiltin.load(decoded))
   })
@@ -74,6 +130,8 @@ describe('the texts built-in', () => {
         ['texts.set', 'texts set'],
         ['texts.unset', 'texts unset'],
         ['texts.setForModels', 'texts set-for-models'],
+        ['texts.reader', 'texts language'],
+        ['texts.setLanguage', 'texts set-language'],
       ])
     }).pipe(Effect.scoped),
   )
@@ -99,6 +157,46 @@ describe('the texts built-in', () => {
       const kernel = yield* makeKernel([greetingPlugin, ...(yield* pluginsOf({}))])
       const refused = yield* Effect.flip(kernel.invoke(textsSet, { key: 'greeting.hello', message: 'Hi {name}' }))
       assert.deepInclude(refused, { _tag: 'TextsUnsaved', hint: 'Turn the config plugin on with notre plugins enable config, then set the text again.' })
+    }).pipe(Effect.scoped),
+  )
+
+  it.effect('each person reads their own language first, then the installation’s, then their system’s', () =>
+    Effect.gen(function* () {
+      const writes = yield* Ref.make<ReadonlyArray<string>>([])
+      const people = { local: { alice: 'de' }, federated: { B: { bob: 'it' } } }
+      const kernel = yield* makeKernel([settingsPlugin({ 'texts.people': people, 'texts.language': 'fr' }, writes), ...(yield* pluginsOf({}))])
+      const read = (id: string, installation?: string, locale?: ReadonlyArray<string>) =>
+        kernel.invoke(textsReader, locale === undefined ? {} : { locale }).pipe(as(id, installation))
+
+      assert.deepStrictEqual(yield* read('alice'), { lang: 'de', source: 'person' })
+      assert.deepStrictEqual(yield* read('bob', 'B'), { lang: 'it', source: 'person' })
+      // The bob who lives here is not the bob from installation B.
+      assert.deepStrictEqual(yield* read('bob'), { lang: 'fr', source: 'installation' })
+
+      const bare = yield* makeKernel([settingsPlugin({}, writes), ...(yield* pluginsOf({}))])
+      assert.deepStrictEqual(yield* bare.invoke(textsReader, { locale: ['', 'pt_BR.UTF-8'] }), { lang: 'pt-BR', source: 'system' })
+      assert.deepStrictEqual(yield* bare.invoke(textsReader, {}), { lang: 'en', source: 'default' })
+    }).pipe(Effect.scoped),
+  )
+
+  it.effect('choosing a language writes the caller’s own row, auto takes it out, a bad tag is refused', () =>
+    Effect.gen(function* () {
+      const writes = yield* Ref.make<ReadonlyArray<string>>([])
+      const kernel = yield* makeKernel([settingsPlugin({ 'texts.people': { local: { alice: 'de' } } }, writes), ...(yield* pluginsOf({}))])
+
+      assert.deepStrictEqual(yield* kernel.invoke(textsSetLanguage, { language: 'fr-CH' }).pipe(as('alice')), { previous: 'de', language: 'fr-CH' })
+      yield* kernel.invoke(textsSetLanguage, { language: 'fr' }).pipe(as('bob', 'B'))
+      assert.deepStrictEqual(yield* kernel.invoke(textsSetLanguage, { language: 'auto' }).pipe(as('alice')), { previous: 'de', language: null })
+      // Nothing to take out for someone who never chose.
+      yield* kernel.invoke(textsSetLanguage, { language: 'auto' }).pipe(as('carol'))
+      assert.deepStrictEqual(yield* Ref.get(writes), [
+        'set texts.people.local.alice "fr-CH"',
+        'set texts.people.federated.B.bob "fr"',
+        'unset texts.people.local.alice',
+      ])
+
+      const refused = yield* Effect.flip(kernel.invoke(textsSetLanguage, { language: 'français' }).pipe(as('alice')))
+      assert.deepInclude(refused, { _tag: 'TextRefused', hint: 'Use a tag such as fr or fr-CH, or auto to follow the installation and your system.' })
     }).pipe(Effect.scoped),
   )
 })

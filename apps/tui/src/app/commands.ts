@@ -7,7 +7,6 @@ import { ApprovalAnswers } from './approval-answers.ts'
 import { StatusItemText } from '@notrecode/runtime-contracts/status-items'
 import { toolsList } from '@notrecode/runtime-contracts/exposure'
 import { renderedFromFormatter, renderOutput } from '@notrecode/runtime-contracts/render'
-import { readerLanguage } from '@notrecode/runtime-contracts/texts-language'
 import { RenderFormatterOutput } from '@notrecode/runtime-contracts/render-formatter-output'
 import { runsApprove, runsGet, runsList, runsReject, runsWatch } from '@notrecode/runs/contracts'
 import { type Connection, errorHint, OperationDenied, ResolutionError } from '@notrecode/sdk/client'
@@ -128,28 +127,26 @@ const newestRead = (connection: Connection, emit: Emit): Emit => {
     })
 }
 
-const LanguageSetting = Schema.Struct({ value: Schema.String })
+const ReaderAnswer = Schema.Struct({ lang: Schema.String })
 const CatalogueAnswer = Schema.Struct({ lang: Schema.String, entries: Schema.Record(Schema.String, Schema.String) })
 const localeVariables = ['LC_ALL', 'LC_MESSAGES', 'LANG'] as const
 
 /**
- * `plugin`'s texts in the reader's language: the installation's `texts.language`, else the terminal's locale. English,
- * a server with no texts plugin, or any failed read gives `undefined`, and the screen renders the English in its code.
+ * `plugin`'s texts in the reader's language, as `texts.reader` names it from the person's choice, the installation's
+ * and this terminal's locale. English, a server with no texts plugin, or any failed read gives `null`: the screen
+ * renders the English in its code.
  */
-const screenCatalogue = Effect.fn('texts catalogue fetch')(function* (connection: Connection, plugin: string): Effect.fn.Return<ScreenCatalogue | undefined> {
-  const setting = yield* connection
-    .invokeEncoded('config.resolve', { key: 'texts.language' })
-    .pipe(Effect.flatMap(Schema.decodeUnknownEffect(LanguageSetting)), Effect.option)
-  const environment = yield* Effect.forEach(localeVariables, name => Effect.map(Config.option(Config.String(name)), Option.getOrUndefined)).pipe(
-    Effect.orElseSucceed(() => []),
-  )
-  const lang = readerLanguage({ installation: Option.getOrUndefined(setting)?.value, environment })
-  if (lang === 'en') return undefined
+const screenCatalogue = Effect.fn('texts catalogue fetch')(function* (connection: Connection, plugin: string): Effect.fn.Return<ScreenCatalogue | null> {
+  const locale = yield* Effect.forEach(localeVariables, name =>
+    Effect.map(Config.option(Config.String(name)), value => Option.getOrElse(value, () => '')),
+  ).pipe(Effect.orElseSucceed(() => []))
+  const reader = yield* connection.invokeEncoded('texts.reader', { locale }).pipe(Effect.flatMap(Schema.decodeUnknownEffect(ReaderAnswer)), Effect.option)
+  if (Option.isNone(reader) || reader.value.lang === 'en') return null
   const answer = yield* connection
-    .invokeEncoded('texts.catalogue', { plugin, lang })
+    .invokeEncoded('texts.catalogue', { plugin, lang: reader.value.lang })
     .pipe(Effect.flatMap(Schema.decodeUnknownEffect(CatalogueAnswer)), Effect.option)
 
-  return Option.getOrUndefined(answer)
+  return Option.getOrNull(answer)
 })
 
 /** A missing plugin (not loaded locally, not exposed remotely) hides the feature; anything else is a banner with the hint. */
@@ -186,6 +183,9 @@ const decodeStatusItems = Schema.decodeUnknownEffect(Schema.Array(StatusItemText
 
 /** As much of `sharing.status` as the terminal reads: its mode. Spelled here, as the Sharing screen does, to load no contracts. */
 const decodeSharingMode = Schema.decodeUnknownEffect(Schema.Struct({ mode: Schema.Literals(['solo', 'shared', 'team']) }))
+
+/** The key of a `config.changes` event, when it is one. */
+const settingChange = Schema.decodeUnknownOption(Schema.Struct({ key: Schema.String }))
 
 /**
  * What a command reads from the installation's own settings, fixed for the session: `statusItems` is `tui.statusItems`,
@@ -519,8 +519,13 @@ const body = (connection: Connection, command: Command, emit: Emit, settings: Co
     LoadScreen: (command): Effect.Effect<void, unknown> =>
       Effect.gen(function* () {
         const newest = newestRead(connection, emit)
-        const catalogue = command.texts === undefined ? undefined : yield* screenCatalogue(connection, command.texts)
-        const answer = (message: Msg) => newest(message._tag === 'ScreenLoaded' && catalogue !== undefined ? { ...message, catalogue } : message)
+        const wanted = command.texts
+        // Kept until a texts setting or a generation changes (`TextsChanged`, `Generation`): a reload reads no catalogue.
+        const texts =
+          wanted === undefined
+            ? undefined
+            : { plugin: wanted.plugin, catalogue: wanted.kept === undefined ? yield* screenCatalogue(connection, wanted.plugin) : wanted.kept }
+        const answer = (message: Msg) => newest(message._tag === 'ScreenLoaded' && texts !== undefined ? { ...message, texts } : message)
         const result = yield* connection.invokeEncoded(command.operation, command.input).pipe(Effect.result)
         if (result._tag === 'Failure') return yield* answer({ _tag: 'ScreenFailed', id: command.id, query: command.query, message: describe(result.failure) })
         const at = yield* Clock.currentTimeMillis
@@ -661,6 +666,13 @@ export const subscriptionStream = (connection: Connection, subscription: Subscri
           const msg: Msg = { _tag: 'RunState', runId: subscription.runId, state: entry.event.state, reason: entry.event.reason }
           return Stream.make(msg)
         }),
+      // A server without the config plugin has no `config.changes`: the kept catalogues then live until a generation.
+      TextsChanges: (): Stream.Stream<Msg, unknown> =>
+        connection.streamEncoded('config.changes', {}).pipe(
+          Stream.filter(change => Option.exists(settingChange(change), ({ key }) => key.startsWith('texts.'))),
+          Stream.map((): Msg => ({ _tag: 'TextsChanged' })),
+          Stream.catchCause(() => Stream.empty),
+        ),
       Generations: (): Stream.Stream<Msg, unknown> =>
         connection.generations === undefined
           ? Stream.empty

@@ -13,17 +13,33 @@ const TextOverride = Schema.Struct({
 export const TextOverrides = Schema.Record(Schema.String, Schema.Record(Schema.String, TextOverride))
 export type TextOverrides = typeof TextOverrides.Type
 
+/**
+ * Each person's own language: `local` by the id of someone who lives here, `federated` by installation then id. A
+ * per-person setting (`@notrecode/runtime-contracts/personal-fields`): anyone but the owner reads and writes their own row.
+ */
+export const TextsPeople = Schema.Struct({
+  local: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  federated: Schema.optionalKey(Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String))),
+})
+export type TextsPeople = typeof TextsPeople.Type
+
 /** What `plugins.builtin.texts.config` holds. */
 export const TextsSettings = Schema.Struct({
   language: Schema.optionalKey(Schema.String).annotate({
     description:
-      'The language people read notrecode in: `auto` (default) follows your system or browser, or a language tag such as `fr` or `fr-CH`. Agents always read English.',
+      'The language people read notrecode in when they chose none themselves: `auto` (default) follows their system or browser, or a language tag such as `fr` or `fr-CH`. Agents always read English.',
+  }),
+  people: Schema.optionalKey(TextsPeople).annotate({
+    description: 'Each person’s own language, which comes before the installation’s. Choose yours with notre texts set-language <tag>.',
   }),
   overrides: Schema.optionalKey(TextOverrides).annotate({
     description: 'Texts you reworded, by language then key. Change one with notre texts set <key> <message>, reset it with notre texts unset <key>.',
   }),
 })
 export type TextsSettings = typeof TextsSettings.Type
+
+/** Where a reader's language came from: their own choice, the installation's, their system or browser, or none. */
+const LanguageSource = Schema.Literals(['person', 'installation', 'system', 'default'])
 
 /** The state of one text in one language. */
 export const TextState = Schema.Literals(['translated', 'stale', 'missing', 'broken', 'overridden'])
@@ -106,6 +122,37 @@ export const textsCatalogue = defineOperation({
     'One plugin’s texts in one language with every layer merged (its own catalogue, then the installation’s overrides), and the hash that changes when any of them does: what a surface on another machine fetches once and caches. Entries that would show the wrong placeholders are left out. Read-only.',
   input: Schema.Struct({ plugin: Schema.String, lang: Schema.String }),
   output: TextCatalogue,
+})
+
+export const textsReader = defineOperation({
+  id: 'texts.reader',
+  kind: 'query',
+  exposure: ['default'],
+  description:
+    'The language you read notrecode in and where it comes from: your own choice, then the installation’s, then the locale your terminal or browser sends, then English. Every surface asks it, so a paired browser or terminal reads in its own person’s language. Read-only.',
+  input: Schema.Struct({
+    locale: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+      description: 'What the surface’s system says, first choice first: `LC_ALL`, `LC_MESSAGES`, `LANG`, or the browser’s languages.',
+    }),
+  }),
+  output: Schema.Struct({ lang: Schema.String, source: LanguageSource }),
+})
+
+export const textsSetLanguage = defineOperation({
+  id: 'texts.setLanguage',
+  kind: 'mutation',
+  exposure: ['default'],
+  asksAs: 'changes the language you read',
+  personOnly: {
+    step: 'choose their language with `notre texts set-language <tag>`',
+    undo: 'follow the installation and the system again with `notre texts set-language auto`',
+  },
+  idempotent: true,
+  description:
+    'Chooses the language you read notrecode in, for you alone: a tag such as `fr` or `fr-CH`, or `auto` to follow the installation and your system again. Every surface follows at once; agents keep reading English. Runs only when the person asked.',
+  input: Schema.Struct({ language: Schema.String }),
+  output: Schema.Struct({ previous: Schema.NullOr(Schema.String), language: Schema.NullOr(Schema.String) }),
+  error: Schema.Union([TextRefused, TextsUnsaved]),
 })
 
 export const textsCheck = defineOperation({

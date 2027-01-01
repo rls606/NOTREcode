@@ -1,10 +1,10 @@
 import { TextsSettings } from './contracts.ts'
 
 /**
- * Read in each call, so switching the reader language loads no plugin again: a surface reads it when it draws
- * (`BuiltinPlugin.liveSettings`).
+ * Read in each call, so switching the installation's or a person's language loads no plugin again: a surface asks
+ * `texts.reader` when it draws (`BuiltinPlugin.liveSettings`).
  */
-const liveSettings = ['language'] as const
+const liveSettings = ['language', 'people'] as const
 
 /**
  * The `texts` built-in entry, as data (the runtime builds the registry entry from it, `distribution-entries.ts`). Gathers
@@ -18,9 +18,10 @@ export const textsBuiltin = {
     'The words notrecode shows, in every language: each plugin’s translations, your rewordings (notre texts set) and a check of what is missing or stale (notre texts check).',
   enabledByDefault: true,
   config: TextsSettings,
-  personSettings: ['enabled', 'language', 'overrides'],
+  personSettings: ['enabled', 'language', 'people', 'overrides'],
   personAsks: {
     language: 'Ask the person to choose it in Settings or with notre config set texts.language <tag>.',
+    people: 'Ask the person to choose their own with notre texts set-language <tag>.',
     overrides: 'Ask for it with texts.set or texts.unset: the person sees the change on a card and answers there.',
   },
   liveSettings,

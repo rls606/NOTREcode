@@ -3,7 +3,7 @@ import type { Exposure } from '@notrecode/runtime-contracts/exposure'
 /**
  * What the texts operations offer each channel, as data: the plugin contributes it with `whenLoaded`, so a generation
  * without the mcp plugin skips it. `notre texts` lists, `notre texts check` finds problems, `set`, `unset` and
- * `set-for-models` change this installation's words.
+ * `set-for-models` change this installation's words; `notre texts language` and `set-language` show and choose yours.
  */
 
 /** One exposure entry: a tool every channel gets, with the CLI spelling and the human rendering. */
@@ -67,6 +67,34 @@ export const textsExposureEntries = [
       lines: [
         { when: '{forModels|map:true=1,*=}', lines: ['{key}: models now read your English'] },
         { when: '{forModels|map:true=,*=1}', lines: ['{key}: models read the English in the code again'] },
+      ],
+    },
+  },
+  {
+    _tag: 'Tool',
+    operation: 'texts.reader',
+    title: 'Your language',
+    readOnly: true,
+    cli: { path: ['texts', 'language'] },
+    render: {
+      _tag: 'Text',
+      lines: [
+        '{lang} ({source|map:person=your choice,installation=the installation’s,system=your system’s,*=the default})',
+        'next: notre texts set-language <tag> chooses yours, auto follows the installation and your system',
+      ],
+    },
+  },
+  {
+    _tag: 'Tool',
+    operation: 'texts.setLanguage',
+    title: 'Choose your language',
+    readOnly: false,
+    cli: { path: ['texts', 'set-language'] },
+    render: {
+      _tag: 'Text',
+      lines: [
+        { when: '{language}', lines: ['you now read notrecode in {language}'] },
+        { when: '{language|map:=1,*=}', lines: ['you now read the installation’s language, else your system’s'] },
       ],
     },
   },

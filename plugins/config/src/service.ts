@@ -899,10 +899,11 @@ export const makeConfigService = Effect.fn('config service make')(function* (opt
           return { previous, value: written }
         }),
       )
-      yield* PubSub.publish(changes, { key: definition.info.key, scope, value: value ?? null })
       const applied = ConfigDocument.sameJson(previous, value)
         ? null
         : yield* applyOrPutBack([{ key: definition.info.key, target, path, before: previous, after: value }])
+      // Announced once the runtime applied it: a follower that reads the setting again on the event reads the new value.
+      yield* PubSub.publish(changes, { key: definition.info.key, scope, value: value ?? null })
 
       return { previous, value, applied }
     })

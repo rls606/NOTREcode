@@ -171,6 +171,16 @@ describe('the texts plugin', () => {
     }).pipe(Effect.scoped),
   )
 
+  it.effect('a regional language reads its own overrides first, then the base language’s catalogue', () =>
+    Effect.gen(function* () {
+      const kernel = yield* makeKernel([weatherPlugin(currentFrench), textsPlugin({ save: () => Effect.void })])
+      yield* kernel.invoke(textsSet, { key: 'weather.rain', lang: 'fr-CH', message: 'Il pleut à {city}' })
+      const swiss = yield* kernel.invoke(textsCatalogue, { plugin: 'weather', lang: 'fr-CH' })
+      assert.deepStrictEqual(swiss.entries, { 'weather.rain': 'Il pleut à {city}', 'weather.days': currentFrench['weather.days'].message })
+      assert.deepStrictEqual((yield* kernel.invoke(textsCatalogue, { plugin: 'weather', lang: 'de-CH' })).entries, {}, 'no German: the English in the code')
+    }).pipe(Effect.scoped),
+  )
+
   it.effect('the pseudo-language accents the words and keeps placeholders, plurals and tags', () =>
     Effect.gen(function* () {
       assert.strictEqual(TextCatalogues.pseudo('Rain in {city}'), '[Ráíñ íñ {city} ·]')
@@ -182,9 +192,9 @@ describe('the texts plugin', () => {
   )
 
   it('a reader’s language comes from their setting, the installation’s, then the locale variables', () => {
-    assert.strictEqual(readerLanguage({ person: 'de', installation: 'fr' }), 'de')
-    assert.strictEqual(readerLanguage({ person: 'auto', installation: 'fr' }), 'fr')
-    assert.strictEqual(readerLanguage({ environment: [undefined, '', 'fr_CH.UTF-8'] }), 'fr-CH')
-    assert.strictEqual(readerLanguage({ environment: ['C'] }), 'en')
+    assert.deepStrictEqual(readerLanguage({ person: 'de', installation: 'fr' }), { lang: 'de', source: 'person' })
+    assert.deepStrictEqual(readerLanguage({ person: 'auto', installation: 'fr' }), { lang: 'fr', source: 'installation' })
+    assert.deepStrictEqual(readerLanguage({ environment: [undefined, '', 'fr_CH.UTF-8'] }), { lang: 'fr-CH', source: 'system' })
+    assert.deepStrictEqual(readerLanguage({ environment: ['C'] }), { lang: 'en', source: 'default' })
   })
 })

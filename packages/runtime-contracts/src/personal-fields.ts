@@ -18,6 +18,11 @@ const personalFields = {
     { field: 'recipients', keyed: 'local' },
     { field: 'federatedRecipients', keyed: 'federated' },
   ],
+  // Each person's own reading language (plans/work/i18n.md, T1d).
+  'texts.people': [
+    { field: 'local', keyed: 'local' },
+    { field: 'federated', keyed: 'federated' },
+  ],
 } satisfies Readonly<Record<string, ReadonlyArray<{ readonly field: string; readonly keyed: 'local' | 'federated' }>>>
 
 /** Whose rows a non-owner read keeps: the caller's participant id and installation, null for this one. */

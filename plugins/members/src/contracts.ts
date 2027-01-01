@@ -440,6 +440,40 @@ export const membersPassphrase = defineOperation({
   error: MembersFailure,
 })
 
+/** One account the installation owner lent to one person. */
+export const LentAccount = Schema.Struct({
+  participant: Schema.String,
+  account: Schema.String,
+  lentBy: Schema.String,
+  lentAt: Schema.Number,
+})
+export type LentAccount = typeof LentAccount.Type
+
+export const membersLend = defineOperation({
+  id: 'members.lend',
+  kind: 'mutation',
+  asksAs: 'lends accounts to a person',
+  exposure: ['default'],
+  description:
+    "Sets the AI accounts a friend's agents may run on: the list replaces what was lent before, and an empty list lends nothing. Nothing is lent until you pick. A subscription account stays the installation owner's whatever this list says; lend an API key (`notre accounts list --kind api`). Installation owner only. Runs only when the person asked.",
+  input: Schema.Struct({
+    participant: Schema.NonEmptyString.annotate({ description: 'The person, as `notre members list <org>` prints them.' }),
+    accounts: Schema.Array(Schema.NonEmptyString).annotate({ description: 'Account ids, as `notre accounts list` prints them; empty lends nothing.' }),
+  }),
+  output: Schema.Array(LentAccount),
+  error: MembersFailure,
+})
+
+export const membersLent = defineOperation({
+  id: 'members.lent',
+  kind: 'query',
+  exposure: ['default'],
+  description: 'The AI accounts lent to each person (or to one), and who lent them when. Installation owner only.',
+  input: Schema.Struct({ participant: Schema.optionalKey(Schema.NonEmptyString) }),
+  output: Schema.Array(LentAccount),
+  error: MembersFailure,
+})
+
 export const membersInvitations = defineOperation({
   id: 'members.invitations',
   kind: 'query',
@@ -931,6 +965,8 @@ export const operations = [
   membersJoinDecide,
   membersCode,
   membersPassphrase,
+  membersLend,
+  membersLent,
   membersMe,
   membersCandidates,
   orgsJoinPolicyGet,

@@ -5,6 +5,7 @@ import { contributeUi } from '@notrecode/runtime-contracts/ui'
 import { composerAudience, editAskBanner, headerAudience, membersSettingsSection, rowAudience } from './ui-metadata.ts'
 import { contribute } from '@notrecode/kernel/contribution'
 import { CallerGrant, CurrentInvocation, type Participant, Participants, withInvocation } from '@notrecode/kernel/invocation'
+import { accountsList, accountsSelect, NoAccountAvailable } from '@notrecode/ai-accounts/contracts'
 import { Kernel, KernelHandle, type KernelShape } from '@notrecode/kernel/kernel-service'
 import { repeatWhileCurrent } from '@notrecode/kernel/repeat-while-current'
 import { definePlugin } from '@notrecode/kernel/plugin'
@@ -31,6 +32,8 @@ import {
   membersJoinDecide,
   membersJoins,
   membersCode,
+  membersLend,
+  membersLent,
   membersPassphrase,
   type MemberJoin,
   membersCandidates,
@@ -1574,6 +1577,73 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
               return { invitation: invitation.id, ...decoded.value }
             }).pipe(Effect.withSpan('members passphrase', { attributes: { invitation: input.id } })),
         }),
+        contribute(membersLend).impl({
+          name: 'sqlite',
+          strength: 'default',
+          run: input =>
+            Effect.gen(function* () {
+              const who = yield* caller
+              yield* requireHuman({
+                participant: who.participant,
+                action: 'lend accounts',
+                hint: `Ask the installation owner to run \`notre members lend ${input.participant}\` themselves.`,
+              })
+              if (!installationOwners.has(who.subject.id))
+                return yield* failure('forbidden', `${who.subject.id} may not lend accounts`, 'Only the installation owner lends the accounts of this installation.')
+              yield* store.lend({ participant: input.participant, accounts: input.accounts, by: who.subject.id, at: yield* now })
+
+              return yield* store.lent({ participant: input.participant })
+            }).pipe(Effect.withSpan('members lend', { attributes: { accounts: input.accounts.length } })),
+        }),
+        contribute(membersLent).impl({
+          name: 'sqlite',
+          strength: 'default',
+          run: input =>
+            Effect.gen(function* () {
+              const who = yield* caller
+              if (!installationOwners.has(who.subject.id))
+                return yield* failure('forbidden', `${who.subject.id} may not read the lent accounts`, 'Ask the installation owner: `notre members lent`.')
+
+              return yield* store.lent(input.participant === undefined ? {} : { participant: input.participant })
+            }),
+        }),
+        // IF13: a friend's runs use only the accounts the installation owner lent to that friend, and nothing before the
+        // owner picks. Subscriptions stay refused by ai-accounts' own owner-subscription guard whatever was lent.
+        whenLoaded(
+          contribute(accountsSelect).around({
+            name: 'lent-accounts',
+            wrap: next => input =>
+              Effect.gen(function* () {
+                // Decided by the person the call acts for, not by how it arrived: a turn a friend started may run in this
+                // process with no session or grant left on it.
+                const person = Policy.subjectOf((yield* CurrentInvocation).participant)
+                if (person.kind !== 'human' || person.installation !== undefined || installationOwners.has(person.id)) return yield* next(input)
+                const held = (yield* access.current).memberships.filter(membership => membership.participant === person.id)
+                if (held.length === 0 || held.some(membership => membership.role !== 'friend')) return yield* next(input)
+                const lent = new Set((yield* store.lent({ participant: person.id })).map(row => row.account))
+                if (lent.size === 0)
+                  return yield* new NoAccountAvailable({
+                    kind: input.kind,
+                    skipped: [],
+                    hint: `Nothing is lent to ${person.id} yet: ask the installation owner to run \`notre members lend ${person.id} --accounts <account>\`.`,
+                  })
+                const all = yield* (yield* Kernel).invoke(accountsList, { kind: input.kind })
+                const others = all.map(view => view.account.id).filter(id => !lent.has(id))
+
+                return yield* next({ ...input, exclude: [...(input.exclude ?? []), ...others] })
+              }).pipe(
+                Effect.catchTag('MembersFailure', error =>
+                  Effect.fail(
+                    new NoAccountAvailable({
+                      kind: input.kind,
+                      skipped: [],
+                      hint: `The lent accounts could not be read (${error.message}); try again in a moment.`,
+                    }),
+                  ),
+                ),
+              ),
+          }),
+        ),
         contribute(membersJoinDecide).impl({
           name: 'sqlite',
           strength: 'default',

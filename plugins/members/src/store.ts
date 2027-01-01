@@ -104,7 +104,17 @@ const migrations: ReadonlyArray<Migration> = [
       ),
     ),
   },
+  {
+    // The accounts the installation owner lends to one person (IF13): a friend's runs use these and no other.
+    id: '010-members-lent-accounts',
+    run: Effect.flatMap(Effect.service(SqlClient.SqlClient), sql =>
+      sql`CREATE TABLE members_lent_accounts (participant TEXT NOT NULL, account TEXT NOT NULL, lent_by TEXT NOT NULL, lent_at INTEGER NOT NULL,
+          PRIMARY KEY (participant, account)) WITHOUT ROWID`.pipe(Effect.asVoid),
+    ),
+  },
 ]
+
+const LentRow = Schema.Struct({ participant: Schema.String, account: Schema.String, lent_by: Schema.String, lent_at: Schema.Number })
 
 const OrgRow = Schema.Struct({
   id: Schema.String,
@@ -653,6 +663,29 @@ export const makeStore = Effect.fn('store make')(function* (sql: SqlClient.SqlCl
       ),
     removeGrant: (options: { readonly thread: string; readonly participant: string }) =>
       run('remove the grant', sql`DELETE FROM members_grants WHERE thread = ${options.thread} AND participant = ${options.participant}`),
+    /** Replaces the accounts lent to one person; an empty list lends nothing. */
+    lend: (options: { readonly participant: string; readonly accounts: ReadonlyArray<string>; readonly by: string; readonly at: number }) =>
+      run(
+        'lend the accounts',
+        Effect.gen(function* () {
+          yield* sql`DELETE FROM members_lent_accounts WHERE participant = ${options.participant}`
+          for (const account of new Set(options.accounts))
+            yield* sql`INSERT INTO members_lent_accounts (participant, account, lent_by, lent_at)
+                VALUES (${options.participant}, ${account}, ${options.by}, ${options.at})`
+        }),
+      ),
+    /** The accounts lent, to one person or to everyone. */
+    lent: (options: { readonly participant?: string }) =>
+      run(
+        'read the lent accounts',
+        (options.participant === undefined
+          ? sql`SELECT participant, account, lent_by, lent_at FROM members_lent_accounts ORDER BY participant, account`
+          : sql`SELECT participant, account, lent_by, lent_at FROM members_lent_accounts WHERE participant = ${options.participant} ORDER BY account`
+        ).pipe(
+          Effect.flatMap(rowsOf(LentRow)),
+          Effect.map(rows => rows.map(row => ({ participant: row.participant, account: row.account, lentBy: row.lent_by, lentAt: row.lent_at }))),
+        ),
+      ),
   }
 })
 

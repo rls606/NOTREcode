@@ -9,6 +9,8 @@ import {
   membersJoinDecide,
   membersCode,
   membersPassphrase,
+  membersLend,
+  membersLent,
   membersJoins,
   membersList,
   membersMe,
@@ -281,6 +283,34 @@ export const exposures = exposeTools({
           '[[turned away {cancelled} browser(s) still waiting on the old one]]',
           { status: 'Shown once. Each browser that types it waits for you: `notre members joins`, then `notre members join-decide`.' },
         ],
+      },
+    },
+    {
+      _tag: 'Tool',
+      operation: membersLend.id,
+      cli: { positional: ['participant'], capabilities: [] },
+      render: {
+        _tag: 'Table',
+        columns: [
+          { label: 'person', value: '{participant}' },
+          { label: 'account', value: '{account}' },
+        ],
+        empty: 'nothing lent: their agents run on no account of yours',
+      },
+    },
+    {
+      _tag: 'Tool',
+      operation: membersLent.id,
+      cli: { capabilities: [] },
+      render: {
+        _tag: 'Table',
+        columns: [
+          { label: 'person', value: '{participant}' },
+          { label: 'account', value: '{account}' },
+          { label: 'lent by', value: '{lentBy}' },
+          { label: 'since', value: '{lentAt|time}' },
+        ],
+        empty: 'nothing lent: a friend\'s agents run on no account of yours\nnext: notre members lend <person> --accounts <account>',
       },
     },
     {

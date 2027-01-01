@@ -601,6 +601,21 @@
 
 Claude: the unmodified Claude Code runs its own loop, and we give it tools and instructions; its login never serves our own loop.
 
+### Lending an account to another person (read 2027-01-01, instance invites IF13)
+
+The installation owner lends picked accounts to a friend (`members.lend`). What each provider says about someone else's use, read on 2027-01-01:
+
+| Account                             | Verdict                                                                                                                                                                                              | Source                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Claude subscription (Pro, Max)      | no: "You may not share your Account login information, Anthropic API key, or Account credentials with anyone else or make your Account available to anyone else" (Consumer Terms, effective 2025-10-08) | https://www.anthropic.com/legal/consumer-terms      |
+| Anthropic API key (Commercial Terms) | yes through a program that keeps the key server-side: the customer may use the Services "to power products and services Customer makes available to its own customers and end users" and answers for their use (A.1, D.2, D.5, effective 2025-06-17) | https://www.anthropic.com/legal/commercial-terms    |
+| ChatGPT subscription                | no: "You may not share your account credentials or make your account available to anyone else" (Terms of Use, effective 2026-01-01)                                                                  | https://openai.com/policies/row-terms-of-use/      |
+| OpenAI API key (Services Agreement) | yes through a Customer Application that keeps the key server-side (2.2, 3.2); never share the credentials between users (3.1) or transfer a key (3.3(g)); effective 2026-01-01                       | https://openai.com/policies/services-agreement/    |
+| GitHub Copilot                      | unknown: the Copilot section points to other terms, not read                                                                                                                                         | https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features |
+| Every other provider                | unknown: not read                                                                                                                                                                                    | none                                               |
+
+So `members.lend` narrows a friend to API keys in practice: ai-accounts' owner-subscription guard keeps every subscription account the owner's whatever was lent, and the key itself never leaves the server (`secret:ALIAS`). The usual friend is the owner on another device (IF13); that case is the owner's own use, and the way to it is signing that device in as the owner, not lending. A provider whose row says unknown is not presented as allowed.
+
 ## Rejected
 
 1. A single global authority, mandatory central cluster or mandatory federation server.

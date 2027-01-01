@@ -268,6 +268,9 @@ const styles = {
     backgroundColor: 'bg',
     phone: { paddingBlock: 4, paddingInline: 2 },
   }),
+  // The join page holds one field: it sits in the middle of the screen, as a meeting or quiz join page does, not at the
+  // top of an empty one.
+  joinPage: css.class({ minHeight: '100dvh', justifyContent: 'center' }),
   title: css.class({ margin: 0, fontSize: 'lg', fontWeight: 'semibold' }),
   lead: css.class({ margin: 0, color: 'fg-muted', fontSize: 'sm' }),
   command: css.class({
@@ -608,10 +611,13 @@ export const LoginNoDeps = LoginDef.make({
     const asking = owner && model.pageThread !== ''
     return h.div
       .attr('id', 'login')
-      .class(`${phoneTargets} ${styles.page}`)
+      .class(`${phoneTargets} ${styles.page}${joining ? ` ${styles.joinPage}` : ''}`)
       .children(
         h.h1.class(styles.title).children(pageTitle({ joining, guest, asking })),
-        h.p.attr('id', 'login-host').class(styles.lead).children(globalThis.location.host),
+        h.p
+          .attr('id', 'login-host')
+          .class(styles.lead)
+          .children(joining ? `You are joining ${globalThis.location.host}` : globalThis.location.host),
         h.props.mode === 'expired' && h.p.class(styles.lead).children('This session ended. Sign in again.'),
         h.props.mode === 'exposure' && exposureHint(h),
         h.props.mode === 'plugin-off' && pluginOffHint(h, h.props.plugin ?? 'ui-host'),
@@ -720,13 +726,16 @@ export const LoginNoDeps = LoginDef.make({
               .attr('autocomplete', 'one-time-code')
               .attr('autocapitalize', 'off')
               .attr('maxlength', joining ? '200' : '400')
+              // The join page has nothing else to do: the caret waits in its field.
+              .attr('autofocus', joining ? '' : undefined)
               .class(styles.input)
               .value(model.code)
               .on('input', ({ value }) => LoginMessage.TypedCode({ value })),
           ),
         signingIn &&
           !waiting &&
-          Button(h, { props: { type: 'button' }, onPress: LoginMessage.Submitted() })
+          // Join stays quiet until something is typed; the owner's Sign in keeps its own rules.
+          Button(h, { props: { type: 'button', disabled: joining && model.code.trim() === '' }, onPress: LoginMessage.Submitted() })
             .attr('id', joining ? 'join-submit' : 'login-submit')
             .class(joining ? buttonClasses.primary : buttonClasses.secondary)
             .children(joining ? 'Join' : 'Sign in'),

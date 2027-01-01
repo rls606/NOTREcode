@@ -110,4 +110,18 @@ describe('the join page', () => {
       s.resolve(SubmitCode, LoginMessage.SignedIn())
     }),
   )
+
+  /** Council 2027-01-01: the page waits in its one field, says where it joins, and Join stays quiet until something is typed. */
+  it.effect('focuses its field, names the address it joins and keeps Join off until a code is typed', () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(LoginNoDeps, { mode: 'join' })
+      s.expect(byId('join-code')).toHaveAttribute('autofocus', '')
+      s.expect(byId('login-host')).toHaveText(/^You are joining /)
+      s.expect(byId('join-submit')).toBeDisabled()
+      s.type(byId('join-code'), '   ')
+      s.expect(byId('join-submit')).toBeDisabled()
+      s.type(byId('join-code'), 'k7m 2qx')
+      s.expect(byId('join-submit')).toBeDisabled(false)
+    }),
+  )
 })

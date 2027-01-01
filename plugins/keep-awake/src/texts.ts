@@ -3,7 +3,7 @@ import fr from '../texts/fr.json' with { type: 'json' }
 
 /**
  * The keep-awake plugin's words, one typed function per text (`plans/work/i18n.md`, slice T1): the Awake screen, the
- * inhibitor's failure and its fix. Models and logs read `en`; people read their language through the `texts` plugin.
+ * status-bar chip, the inhibitor's failure and its fix. Models and logs read `en`; people read their language through the `texts` plugin.
  */
 export const keepAwakeTexts = defineTexts('keep-awake', {
   heldBy: { en: '◐ held by {tool}', note: 'Awake screen header while the OS sleep inhibitor is held; tool is caffeinate, systemd-inhibit or powershell.' },
@@ -15,6 +15,11 @@ export const keepAwakeTexts = defineTexts('keep-awake', {
   pluginOff: '{tool} · the plugin is off',
   noInhibitorTool: 'no sleep inhibitor',
   since: 'since {age}',
+  chip: { en: 'Keeping awake · {count}', note: 'Status-bar chip while work holds the machine awake; count is the threads and other work holding it.' },
+  chipLabel: 'Keeping this machine awake: {count, plural, one {one piece of work is} other {# pieces of work are}} holding it. Open to see what.',
+  menuLabel: 'Keeping this machine awake',
+  sleepMac: 'Let this Mac sleep',
+  sleepMachine: 'Let this machine sleep',
   noInhibitor: { en: 'no sleep inhibitor for {platform}', note: 'platform is a Node platform name: darwin, linux, win32, freebsd…' },
   couldNotStart: 'the sleep inhibitor {command} could not start ({error})',
   hintCaffeinate: 'caffeinate ships with macOS; check `command -v caffeinate`. Meanwhile a long run may be cut short if the machine sleeps.',

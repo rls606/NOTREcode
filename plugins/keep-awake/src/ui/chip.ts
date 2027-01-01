@@ -5,6 +5,7 @@ import { css } from '@notrecode/design/css'
 import { RunState, runsList } from '@notrecode/runs/contracts'
 import { runShortId, runStateMarks } from '@notrecode/runs/run-states'
 import { TextKit } from '@notrecode/runtime-contracts/text'
+import { render } from '@notrecode/runtime-contracts/texts'
 import { IslandEvents, type IslandModule } from '@notrecode/web-plugin'
 import { KernelClient } from '@notrecode/web-plugin/client'
 import { classes, idText, truncate } from '@notrecode/web-plugin/design'
@@ -13,6 +14,8 @@ import { readThreadTitles, ThreadTitle, titleOfThread } from '@notrecode/web-plu
 import { Clock, Effect, Schema, Stream } from 'effect'
 import { type KeepAwakeHolder, KeepAwakeStatus, keepAwakeRelease, keepAwakeWatch } from '../contracts.ts'
 import { statusChip } from '@notrecode/web-plugin/status-chip'
+import { englishTexts, followTexts, ReaderTexts, readerOf } from '@notrecode/web-plugin/texts'
+import { keepAwakeTexts } from '../texts.ts'
 
 /**
  * The status-bar chip (`statusbar.items`): `Keeping awake · N` while work holds the OS sleep inhibitor, N the threads
@@ -24,7 +27,8 @@ import { statusChip } from '@notrecode/web-plugin/status-chip'
  * It never polls and never reads the status: the server pushes it on subscribing and on each hold that starts, ends or is
  * let go (`keepAwake.watch`), so a machine with nothing in flight costs no read. A holder naming a run the chip has not
  * seen joins the running runs (`runs.list`) for their threads; an open also reads the titles of the threads it draws
- * (`threads.get`, an optional peer, `@notrecode/web-plugin/thread-titles`). An Effect UI island
+ * (`threads.get`, an optional peer, `@notrecode/web-plugin/thread-titles`). Its words are in the reader's language and
+ * switch as soon as a `texts.*` setting changes (`@notrecode/web-plugin/texts`). An Effect UI island
  * (`apps/web/src/web/effect-ui/island.ts`) reading through the page's own connection.
  */
 
@@ -45,6 +49,8 @@ export const KeepAwakeChipMessage = UiSchema.TaggedEnum({
   Picked: { value: Schema.String },
   /** A release the server refused: the watch still says what holds the machine. */
   Unreleased: {},
+  /** The reader's language and its messages, at mount and after each change of a `texts.*` setting. */
+  Worded: { texts: ReaderTexts },
 })
 
 /** The work a holder belongs to holds a run: `runs.drive` names it as its subject. */
@@ -121,6 +127,8 @@ const KeepAwakeChipModel = Schema.Struct({
   /** When the last read answered: the ages are measured from it. */
   now: Schema.Int,
   open: Schema.Boolean,
+  /** The words the chip draws in: English until the `texts` plugin answers, and for good without it. */
+  texts: ReaderTexts,
 })
 type KeepAwakeChipModel = typeof KeepAwakeChipModel.Type
 
@@ -166,7 +174,7 @@ const KeepAwakeChipDef = Html.component({ name: 'KeepAwakeChip', model: KeepAwak
 
 export const KeepAwakeChipNoDeps = KeepAwakeChipDef.make({
   // Nothing to read at mount: the watch's first push is the status.
-  init: $ => $.set({ status: null, runs: [], titles: [], now: 0, open: false }),
+  init: $ => $.set({ status: null, runs: [], titles: [], now: 0, open: false, texts: englishTexts }),
   update: {
     Watched: ($, { status, now }) => {
       const watched = $.evolve({ status, now })
@@ -187,6 +195,7 @@ export const KeepAwakeChipNoDeps = KeepAwakeChipDef.make({
       return row === undefined ? closed : closed.emit(panelOf(row))
     },
     Unreleased: $ => $,
+    Worded: ($, { texts }) => $.evolve({ texts }),
   },
   subscriptions: () => [
     Subscription.make(
@@ -197,13 +206,15 @@ export const KeepAwakeChipNoDeps = KeepAwakeChipDef.make({
         Stream.catchCause(() => Stream.make(KeepAwakeChipMessage.Failed())),
       ),
     ),
+    Subscription.make('texts', followTexts(keepAwakeTexts).pipe(Stream.map(texts => KeepAwakeChipMessage.Worded({ texts })))),
   ],
   view: (h, model) => {
     const rows = rowsOf(model)
     // Idle: nothing is held, so the status bar carries no pill (and the menu, if open, goes with it).
     if (model.status === null || rows.length === 0) return h.span([])
     const count = rows.length
-    const sleep = model.status.inhibitor === 'caffeinate' ? 'Let this Mac sleep' : 'Let this machine sleep'
+    const reader = readerOf(keepAwakeTexts, model.texts)
+    const sleep = render(model.status.inhibitor === 'caffeinate' ? keepAwakeTexts.sleepMac() : keepAwakeTexts.sleepMachine(), reader)
     // The kit's Menu, the page's one menu contract (golden rule 15): arrows and Enter pick a row, a press outside or
     // Escape closes it, and the focus goes back to the chip.
     return h.div.class(styles.wrap).children(
@@ -233,17 +244,15 @@ export const KeepAwakeChipNoDeps = KeepAwakeChipDef.make({
               .attr('type', 'button')
               .attr('id', 'keep-awake-chip')
               .attr('data-keep-awake', 'chip')
-              .attr(
-                'aria-label',
-                `Keeping this machine awake: ${count === 1 ? 'one piece of work is' : `${count} pieces of work are`} holding it. Open to see what.`,
-              )
+              .attr('aria-label', render(keepAwakeTexts.chipLabel({ count }), reader))
+              .attr('lang', reader.lang)
               .class(statusChip.chip)
-              .children(`Keeping awake · ${count}`),
+              .children(render(keepAwakeTexts.chip({ count }), reader)),
             menu.positioner(h.div.class(headerChip.positioner)).children(
               menu
                 .popup(h.div.class(headerChip.popup))
                 .attr('data-keep-awake', 'popover')
-                .attr('aria-label', 'Keeping this machine awake')
+                .attr('aria-label', render(keepAwakeTexts.menuLabel(), reader))
                 .children(
                   ...rows.map(row => {
                     const mark = runStateMarks[row.state]

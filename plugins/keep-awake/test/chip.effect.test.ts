@@ -5,12 +5,14 @@ import { uiContributions } from '@notrecode/runtime-contracts/ui-contribution'
 import { contribute } from '@notrecode/kernel/contribution'
 import { makeKernel } from '@notrecode/kernel/kernel'
 import { definePlugin } from '@notrecode/kernel/plugin'
-import { Effect, Layer, Option } from 'effect'
+import { Effect, Layer, Option, Record } from 'effect'
 import { type KeepAwakeHolder, type KeepAwakeStatus } from '../src/contracts.ts'
 import { keepAwakePlugin, SleepInhibitor, type SleepInhibitorShape } from '../src/index.ts'
 import { JoinRuns, KeepAwakeChipMessage, KeepAwakeChipNoDeps, Release } from '../src/ui/chip.ts'
 import { Menu, MenuEvents } from '@effect/ui-kit'
 import { IslandEvents } from '@notrecode/web-plugin'
+import { englishTexts } from '@notrecode/web-plugin/texts'
+import fr from '../texts/fr.json' with { type: 'json' }
 
 /**
  * The keep-awake status chip (`statusbar.items`): "Keeping awake · N" while work holds the OS sleep inhibitor, N the
@@ -190,6 +192,24 @@ describe('the keep-awake status chip', () => {
     Effect.gen(function* () {
       const s = yield* opened({ inhibitor: 'systemd-inhibit', holders: [turn] })
       s.expect(releaseRow).toHaveText('Let this machine sleep')
+    }),
+  )
+
+  it.effect('reads in the person’s language and switches as soon as the texts setting changes', () =>
+    Effect.gen(function* () {
+      // What `texts.catalogue` answers for French: each key's message, as the `texts` plugin merged them.
+      const french = { lang: 'fr', entries: Record.map(fr, entry => entry.message) }
+      const s = yield* opened({ holders: [turn, fleet] })
+      s.subscription('texts', KeepAwakeChipMessage.Worded({ texts: french }))
+      s.expect(chip).toHaveText('Reste éveillée · 2')
+      s.expect(chip).toHaveAttribute('aria-label', 'Cette machine reste éveillée : 2 travaux la retiennent. Ouvrir pour voir lesquels.')
+      s.expect(chip).toHaveAttribute('lang', 'fr')
+      s.expect(releaseRow).toHaveText('Laisser ce Mac se mettre en veille')
+      s.expect(popover).toHaveAttribute('aria-label', 'Cette machine reste éveillée')
+      // Back to automatic on an English browser: the English in the code, no reload.
+      s.subscription('texts', KeepAwakeChipMessage.Worded({ texts: englishTexts }))
+      s.expect(chip).toHaveText('Keeping awake · 2')
+      s.expect(releaseRow).toHaveText('Let this Mac sleep')
     }),
   )
 

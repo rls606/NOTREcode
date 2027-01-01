@@ -10,6 +10,7 @@
     "./island-params": "./src/island-params.ts",
     "./url": "./src/params.ts",
     "./url-state": "./src/url-state.ts",
+    "./texts": "./src/texts.ts",
     "./address-changes": "./src/address-changes.ts",
     "./client": "./src/client.ts",
     "./web-client": "./src/web-client.ts",

@@ -35,6 +35,26 @@
     "message": "depuis {age}",
     "source": "9nue26"
   },
+  "keep-awake.chip": {
+    "message": "Reste éveillée · {count}",
+    "source": "1hwy8zl"
+  },
+  "keep-awake.chipLabel": {
+    "message": "Cette machine reste éveillée : {count, plural, one {un travail la retient} many {# travaux la retiennent} other {# travaux la retiennent}}. Ouvrir pour voir lesquels.",
+    "source": "oet15n"
+  },
+  "keep-awake.menuLabel": {
+    "message": "Cette machine reste éveillée",
+    "source": "4z8tiu"
+  },
+  "keep-awake.sleepMac": {
+    "message": "Laisser ce Mac se mettre en veille",
+    "source": "9aud6a"
+  },
+  "keep-awake.sleepMachine": {
+    "message": "Laisser cette machine se mettre en veille",
+    "source": "1giqnmc"
+  },
   "keep-awake.noInhibitor": {
     "message": "aucun outil anti-veille pour {platform}",
     "source": "1efvm85"

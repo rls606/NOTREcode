@@ -1,6 +1,6 @@
 import { contributeEach } from '@notrecode/kernel/contribution'
 import { Effect, Schema } from 'effect'
-import { type TextLayer, type TextsDefinition, textsDefinition } from './texts.ts'
+import { type TextLayer, type TextsCarrier, textsDefinition } from './texts.ts'
 
 /** One translated message in a plugin's `texts/<lang>.json`: the message, and the hash of the English it was made from. */
 const TextsEntry = Schema.Union([Schema.String, Schema.Struct({ message: Schema.String, source: Schema.optionalKey(Schema.String) })])
@@ -23,7 +23,7 @@ export const textsDefinitionsId = 'texts.definitions'
  */
 export const contributeTexts = (input: {
   /** What `defineTexts` returned. */
-  readonly texts: { readonly [textsDefinition]: TextsDefinition }
+  readonly texts: TextsCarrier
   readonly layers?: ReadonlyArray<TextLayer>
 }) => {
   const definition = input.texts[textsDefinition]

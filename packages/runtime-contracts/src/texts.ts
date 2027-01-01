@@ -137,9 +137,12 @@ export interface TextsDefinition {
 
 export const textsDefinition: unique symbol = Symbol.for('notrecode/texts.definition')
 
-export type Texts<D extends Readonly<Record<string, TextDeclaration>>> = { readonly [K in keyof D]: TextCall<English<D[K]>> } & {
+/** Anything that carries a plugin's declared texts: what `defineTexts` returns, as a screen or a contribution names it. */
+export interface TextsCarrier {
   readonly [textsDefinition]: TextsDefinition
 }
+
+export type Texts<D extends Readonly<Record<string, TextDeclaration>>> = { readonly [K in keyof D]: TextCall<English<D[K]>> } & TextsCarrier
 
 /** The English of a `Text`, tags dropped, dates in UTC: what a log, a stack or a model reads. */
 const english = (message: string, params: Readonly<Record<string, TextValue>>): string =>
@@ -293,10 +296,7 @@ export const TextErrorFields = {
 }
 
 /** The error props for a text and its hint: `{ text, hintText, message, hint }`. */
-export const errorTexts = (
-  text: Text,
-  hintText?: Text,
-): { readonly text: Text; readonly hintText?: Text; readonly message: string; readonly hint: string } =>
+export const errorTexts = (text: Text, hintText?: Text): { readonly text: Text; readonly hintText?: Text; readonly message: string; readonly hint: string } =>
   hintText === undefined ? { text, message: text.en, hint: '' } : { text, hintText, message: text.en, hint: hintText.en }
 
 export type { Part } from './texts-message.ts'

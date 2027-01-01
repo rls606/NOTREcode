@@ -17,6 +17,8 @@ import { frameMatching } from './screen-frames.ts'
 
 /** The thread screen and the plugin that holds the machine awake. */
 const builtins = await loadedBuiltins([...threadScreenBuiltins, 'keep-awake'])
+/** The same, with the texts built-in that answers the screen's catalogue. */
+const withTexts = await loadedBuiltins([...threadScreenBuiltins, 'keep-awake', 'texts'])
 
 /**
  * Thread and run ids are minted per run, so the snapshots fold them; a folded id keeps its width, since the row's own
@@ -98,6 +100,43 @@ describe('the awake screen', () => {
         yield* Fiber.join(tui)
       }),
     // Boots a runtime with SQLite and the keep-awake built-in and runs the TUI's real loop: about 2 s here, more when loaded.
+    30_000,
+  )
+
+  live(
+    'reads in the installation’s language: the texts built-in’s French catalogue words the rows',
+    () =>
+      Effect.gen(function* () {
+        const home = yield* scratchHome({ plugins: { builtin: { inbox: { enabled: false }, texts: { config: { language: 'fr' } } } } })
+        const connection = yield* bootedConnection({
+          home,
+          project: null,
+          capabilities: ['models', 'agent-loop'],
+          onlyBuiltins: withTexts,
+        })
+        yield* Effect.addFinalizer(() => connection.close)
+
+        const term = yield* makeTestTerminal({ columns: 80, rows: 24 })
+        const frames = yield* makeFrames
+        const tui = yield* runTui({ connection, color: '256', onFrame: frames.onFrame }).pipe(
+          Effect.provideService(Terminal.Terminal, term.terminal),
+          Effect.forkScoped,
+        )
+        yield* frameMatching(frames, seen => settled(seen) && seen.model.selected === null, 'the ready runtime')
+
+        yield* term.type('/awake')
+        yield* frameMatching(frames, seen => seen.text.includes('/awake') && seen.model.focus === 'composer', 'the slash row')
+        yield* term.press('return')
+        const opened = yield* frameMatching(frames, seen => inScreen(seen, 'awake', 1), 'the awake screen')
+        const idle = Schema.decodeUnknownSync(Status)(yield* connection.invokeEncoded('keepAwake.status', {}))
+        assert.include(said(opened), 'rien ne garde cette machine éveillée', 'the header reads the French catalogue')
+        assert.notInclude(said(opened), 'nothing holds this machine awake', 'no English left in the header')
+        assert.include(said(opened), idle.inhibitor, 'the inhibitor keeps its own name')
+
+        yield* term.press('escape', 'ctrl+q')
+        yield* Fiber.join(tui)
+      }),
+    // Boots a runtime with SQLite, keep-awake and texts and runs the TUI's real loop, like the idle test above.
     30_000,
   )
 

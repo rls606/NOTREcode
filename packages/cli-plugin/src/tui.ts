@@ -1,4 +1,5 @@
 import type { OperationDef, StreamKind, UnaryKind } from '@notrecode/kernel/operation'
+import type { Reader, TextsCarrier } from '@notrecode/runtime-contracts/texts'
 import type { TuiFeatureKind } from '@notrecode/runtime-contracts/tui-feature'
 import { Context, Effect, Option, Record, Result, Schema, type Stream } from 'effect'
 import type * as Terminal from 'effect/Terminal'
@@ -53,6 +54,11 @@ interface ScreenFilter {
 export interface ScreenRowsContext {
   /** Epoch milliseconds at which the answer arrived. */
   readonly now: number
+  /**
+   * Who reads the rows: their language and the screen's catalogue in it, when the screen declares `texts` and the texts
+   * plugin answered. Absent, a row shows each text's English (`Text.en`).
+   */
+  readonly reader?: Reader | undefined
 }
 
 /** One row of a screen: what it shows, the section Tab moves through, and the output its actions read. */
@@ -149,6 +155,11 @@ export interface ScreenSpec {
    * the moment the answer arrived, so a row that ages a stamp reads the shell's clock instead of its own.
    */
   readonly rows: (output: Schema.Json, also?: Schema.Json, context?: ScreenRowsContext) => ReadonlyArray<ScreenRow>
+  /**
+   * The texts the rows show (`defineTexts`): the shell fetches their catalogue in the reader's language
+   * (`texts.catalogue`) and hands the rows a `reader`. Without it, or without the texts plugin, the rows read English.
+   */
+  readonly texts?: TextsCarrier | undefined
   readonly actions: ReadonlyArray<ScreenAction>
   /** The thread a row names, which Enter opens; `null` on a row that names none, such as a roster row. */
   readonly open?: ((row: ScreenRow) => string | null) | undefined

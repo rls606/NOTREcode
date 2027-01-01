@@ -38,6 +38,12 @@ interface FindState {
 
 export type SteerMode = 'next-step' | 'now'
 
+/** One plugin's texts in one language, as `texts.catalogue` answers them: what a screen renders its rows with. */
+export interface ScreenCatalogue {
+  readonly lang: string
+  readonly entries: Readonly<Record<string, string>>
+}
+
 /** A cell on the frame's grid (0-based), the unit of a mouse drag selection. */
 interface Cell {
   readonly x: number
@@ -499,6 +505,8 @@ export type Msg =
       readonly at: number
       readonly output: Schema.Json
       readonly extra?: Schema.Json | undefined
+      /** The screen's texts in the reader's language as the server merged them; absent for English or when none answered. */
+      readonly catalogue?: ScreenCatalogue | undefined
     }
   | { readonly _tag: 'ScreenFailed'; readonly id: string; readonly message: string; readonly query?: string | undefined }
   | {
@@ -619,6 +627,8 @@ export type Command =
        * read, so the answer carries the query back: one for a query the line no longer holds is stale and never drawn.
        */
       readonly query: string
+      /** The plugin whose texts the screen renders: the read also fetches that plugin's catalogue in the reader's language. */
+      readonly texts?: string | undefined
     }
   | {
       readonly _tag: 'ScreenAction'

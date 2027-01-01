@@ -9,6 +9,7 @@ import { type FieldSpec, fieldsOf } from '@notrecode/runtime-contracts/schema-fi
 import type { Message, Thread, ThreadsEvent } from '@notrecode/threads/contracts'
 import { ThreadTitles } from '@notrecode/threads/contracts'
 import { ThreadFeed, type ThreadFeedState } from '@notrecode/runtime-contracts/thread-feed'
+import { makeCatalogue, type Reader, textsDefinition } from '@notrecode/runtime-contracts/texts'
 import { Match, type Schema } from 'effect'
 import type { InputEvent, KeyPress } from '../input/keys.ts'
 import { ApprovalAnswers } from './approval-answers.ts'
@@ -396,7 +397,18 @@ const queryOf = (model: Model): string => (model.overlay._tag === 'Screen' ? mod
 const filteredRows = (spec: ScreenSpec, overlay: Extract<Overlay, { _tag: 'Screen' }>, msg: Extract<Msg, { _tag: 'ScreenLoaded' }>) => {
   const { filter } = spec
   if (filter !== undefined && overlay.query.text.trim() !== '' && msg.extra !== undefined) return filter.rows(msg.extra)
-  return spec.rows(msg.output, msg.extra, { now: msg.at })
+  return spec.rows(msg.output, msg.extra, { now: msg.at, reader: screenReader(spec, msg) })
+}
+
+/**
+ * The reader a screen's rows render for: the server's catalogue over the screen's own declared texts. A text whose English
+ * differs from the one the server translated (another version) keeps its English.
+ */
+const screenReader = (spec: ScreenSpec, msg: Extract<Msg, { _tag: 'ScreenLoaded' }>): Reader | undefined => {
+  const { catalogue } = msg
+  if (spec.texts === undefined || catalogue === undefined) return undefined
+  const layer = { name: 'server', lang: catalogue.lang, entries: catalogue.entries }
+  return { lang: catalogue.lang, catalogue: makeCatalogue([spec.texts[textsDefinition]], [layer]) }
 }
 
 /**
@@ -406,7 +418,14 @@ const filteredRows = (spec: ScreenSpec, overlay: Extract<Overlay, { _tag: 'Scree
 const screenLoad = (spec: ScreenSpec, model: Model): Command => {
   const query = queryOf(model)
   const context = { thread: model.selected, query }
-  const load: Command = { _tag: 'LoadScreen', id: spec.id, operation: spec.load.operation, input: spec.load.input(context), query }
+  const load: Command = {
+    _tag: 'LoadScreen',
+    id: spec.id,
+    operation: spec.load.operation,
+    input: spec.load.input(context),
+    query,
+    ...(spec.texts === undefined ? {} : { texts: spec.texts[textsDefinition].plugin }),
+  }
   if (spec.filter !== undefined && query !== '') return { ...load, also: { operation: spec.filter.operation, input: spec.filter.input(query, context) } }
   return spec.also === undefined
     ? load

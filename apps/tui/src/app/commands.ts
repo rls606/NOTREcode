@@ -7,13 +7,14 @@ import { ApprovalAnswers } from './approval-answers.ts'
 import { StatusItemText } from '@notrecode/runtime-contracts/status-items'
 import { toolsList } from '@notrecode/runtime-contracts/exposure'
 import { renderedFromFormatter, renderOutput } from '@notrecode/runtime-contracts/render'
+import { readerLanguage } from '@notrecode/runtime-contracts/texts-language'
 import { RenderFormatterOutput } from '@notrecode/runtime-contracts/render-formatter-output'
 import { runsApprove, runsGet, runsList, runsReject, runsWatch } from '@notrecode/runs/contracts'
 import { type Connection, errorHint, OperationDenied, ResolutionError } from '@notrecode/sdk/client'
 import { messagesList, messagesSend, messagesWatch, type Thread, threadsCreate, threadsList, threadsSearch, threadsWatch } from '@notrecode/threads/contracts'
-import { Cause, Clock, Effect, Match, Option, Result, Schema, Stream } from 'effect'
+import { Cause, Clock, Config, Effect, Match, Option, Result, Schema, Stream } from 'effect'
 import { FeatureRegistry } from './features/index.ts'
-import { type Command, type Feature, type Msg, type Subscription, TuiModel } from './model.ts'
+import { type Command, type Feature, type Msg, type ScreenCatalogue, type Subscription, TuiModel } from './model.ts'
 import { ScreenRegistry } from './screens/index.ts'
 
 /**
@@ -126,6 +127,30 @@ const newestRead = (connection: Connection, emit: Emit): Emit => {
       return emit(message)
     })
 }
+
+const LanguageSetting = Schema.Struct({ value: Schema.String })
+const CatalogueAnswer = Schema.Struct({ lang: Schema.String, entries: Schema.Record(Schema.String, Schema.String) })
+const localeVariables = ['LC_ALL', 'LC_MESSAGES', 'LANG'] as const
+
+/**
+ * `plugin`'s texts in the reader's language: the installation's `texts.language`, else the terminal's locale. English,
+ * a server with no texts plugin, or any failed read gives `undefined`, and the screen renders the English in its code.
+ */
+const screenCatalogue = Effect.fn('texts catalogue fetch')(function* (connection: Connection, plugin: string): Effect.fn.Return<ScreenCatalogue | undefined> {
+  const setting = yield* connection
+    .invokeEncoded('config.resolve', { key: 'texts.language' })
+    .pipe(Effect.flatMap(Schema.decodeUnknownEffect(LanguageSetting)), Effect.option)
+  const environment = yield* Effect.forEach(localeVariables, name => Effect.map(Config.option(Config.String(name)), Option.getOrUndefined)).pipe(
+    Effect.orElseSucceed(() => []),
+  )
+  const lang = readerLanguage({ installation: Option.getOrUndefined(setting)?.value, environment })
+  if (lang === 'en') return undefined
+  const answer = yield* connection
+    .invokeEncoded('texts.catalogue', { plugin, lang })
+    .pipe(Effect.flatMap(Schema.decodeUnknownEffect(CatalogueAnswer)), Effect.option)
+
+  return Option.getOrUndefined(answer)
+})
 
 /** A missing plugin (not loaded locally, not exposed remotely) hides the feature; anything else is a banner with the hint. */
 const isMissing = (error: unknown) => error instanceof ResolutionError || (error instanceof OperationDenied && error.by === 'transport')
@@ -493,7 +518,9 @@ const body = (connection: Connection, command: Command, emit: Emit, settings: Co
       }),
     LoadScreen: (command): Effect.Effect<void, unknown> =>
       Effect.gen(function* () {
-        const answer = newestRead(connection, emit)
+        const newest = newestRead(connection, emit)
+        const catalogue = command.texts === undefined ? undefined : yield* screenCatalogue(connection, command.texts)
+        const answer = (message: Msg) => newest(message._tag === 'ScreenLoaded' && catalogue !== undefined ? { ...message, catalogue } : message)
         const result = yield* connection.invokeEncoded(command.operation, command.input).pipe(Effect.result)
         if (result._tag === 'Failure') return yield* answer({ _tag: 'ScreenFailed', id: command.id, query: command.query, message: describe(result.failure) })
         const at = yield* Clock.currentTimeMillis

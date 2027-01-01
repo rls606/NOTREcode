@@ -6,7 +6,7 @@ import { Effect, Fiber, Layer, Stream } from 'effect'
 import { audienceLabel } from '../src/audience.ts'
 import type { ThreadAccess } from '../src/contracts.ts'
 import { AudienceBadgeMessage, HeaderAudienceNoDeps, LoadBadge, RowAudienceNoDeps } from '../src/ui/audience-badge.ts'
-import { audienceChanged, ownThreadChanges } from '../src/ui/audience-signal.ts'
+import { audienceChanged, ownThreadChanges } from '@notrecode/web-plugin/audience-signal'
 import { ComposerAudienceMessage, ComposerAudienceNoDeps, KeepPrivate, LoadAudience, shownOf } from '../src/ui/composer-audience.ts'
 import { composerAudience, headerAudience, rowAudience } from '../src/ui-metadata.ts'
 

@@ -9,7 +9,7 @@ import { describeError } from '@notrecode/web-plugin/errors'
 import { Effect, Schema } from 'effect'
 import { audienceLabel } from '../audience.ts'
 import { type ThreadAccess, threadsAccess, threadsKeepPrivate } from '../contracts.ts'
-import { accessShared, audienceChanged } from './audience-signal.ts'
+import { accessShared, audienceChanged } from '@notrecode/web-plugin/audience-signal'
 
 /**
  * Who a new thread reaches, above the composer before its first message (multiplayer D71, D74): "Shared with Backend ·

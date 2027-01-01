@@ -1,10 +1,14 @@
-import { IslandParams } from '@notrecode/web-plugin'
+import { IslandParams } from './island.ts'
 import { Effect, Option, Queue, Stream } from 'effect'
 
 /**
  * The page's own word that who a thread reaches changed here (Keep private), so its header and row chips read it again
  * at once. In-page only: nothing runs until a chip is drawn, and a chip stops listening when it goes. Another person's
  * page learns it on its next read.
+ *
+ * It lives in the page kit, not in members: members' chips write and read it and invites' Share sheet reads it, and one
+ * listener set per page needs one module instance, which a plugin's own module would not give a plugin turned off or
+ * moved out of the repository.
  */
 
 /**

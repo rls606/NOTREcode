@@ -15,7 +15,6 @@
     "./ui/members": "./src/ui/members.ts",
     "./web-client/persisted-pages": "./src/web-client/persisted-pages.ts",
     "./audience": "./src/audience.ts",
-    "./audience-signal": "./src/ui/audience-signal.ts",
     "./ui/composer-audience": "./src/ui/composer-audience.ts",
     "./ui/edit-ask-banner": "./src/ui/edit-ask-banner.ts",
     "./ui/header-audience": "./src/ui/header-audience.ts",
@@ -39,9 +38,6 @@
   },
   "notrecode": {
     "id": "members",
-    "extends": [
-      "./audience-signal"
-    ],
     "tui": [
       {
         "screen": "members",

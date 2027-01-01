@@ -124,6 +124,7 @@ const notComponents = new Map<string, string>(
     '@notrecode/web-plugin/compact-age': 'age wording',
     '@notrecode/web-plugin/visibility': 'whether the page is shown',
     '@notrecode/web-plugin/panel-drawn': 'whether a panel is on screen',
+    '@notrecode/web-plugin/audience-signal': "when a thread's audience changed on this page",
     '@notrecode/web-plugin/change-signals': 'when a view reads again',
     '@notrecode/web-plugin/page-signal-timing': 'when a view hears a change, as the page hands it over',
     '@notrecode/web-plugin/signal-timing': 'when a view hears a change',

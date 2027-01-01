@@ -138,6 +138,7 @@
     "./query-answers": "./src/query-answers.ts",
     "./visibility": "./src/visibility.ts",
     "./panel-drawn": "./src/panel-drawn.ts",
+    "./audience-signal": "./src/audience-signal.ts",
     "./change-signals": "./src/change-signals.ts",
     "./live-read": "./src/live-read.ts",
     "./page-signal-timing": "./src/page-signal-timing.ts",

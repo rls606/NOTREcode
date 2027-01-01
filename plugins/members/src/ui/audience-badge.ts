@@ -8,7 +8,7 @@ import { iconMasks } from '@notrecode/web-plugin/icons'
 import { Effect, Schema, Stream } from 'effect'
 import { type Audience, audienceLabel, RuleShare } from '../audience.ts'
 import { threadsAccess, threadsRuleShared } from '../contracts.ts'
-import { accessShared, ownThreadChanges } from './audience-signal.ts'
+import { accessShared, ownThreadChanges } from '@notrecode/web-plugin/audience-signal'
 
 /**
  * A thread's audience as a small chip (multiplayer D74): "Backend · via project rule" in its header, only "via project

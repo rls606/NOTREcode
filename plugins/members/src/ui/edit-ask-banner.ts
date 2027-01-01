@@ -10,7 +10,7 @@ import { iconMasks } from '@notrecode/web-plugin/icons'
 import { AskToEdit } from '@notrecode/web-plugin/shared-panel'
 import { Effect, Schema } from 'effect'
 import { threadsAccess, threadsRequest } from '../contracts.ts'
-import { accessShared } from './audience-signal.ts'
+import { accessShared } from '@notrecode/web-plugin/audience-signal'
 
 /**
  * The thread's one "View only" line, with its one Ask to edit (owner, 30 Dec: "we shouldnt have that 10 times on the

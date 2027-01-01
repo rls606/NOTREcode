@@ -716,6 +716,8 @@ export const webMemberDecide = defineOperation({
 export const webMemberCode = defineOperation({
   id: 'web.memberCode',
   kind: 'mutation',
+  // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
+  confidential: true,
   description:
     "Mint a six-character one-time code for one members invitation's live link: typed at <origin>/join it joins the typist at once as a new person:<id> (the installation owner handing it over is the approval). Single use, fifteen minutes, stored only as a hash, replacing any earlier code. Installation owner only; members.code calls it. Runs only when the person asked.",
   input: Schema.Struct({ invitation: MemberInvitation }),
@@ -731,6 +733,8 @@ export const webMemberCode = defineOperation({
 export const webMemberPassphrase = defineOperation({
   id: 'web.memberPassphrase',
   kind: 'mutation',
+  // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
+  confidential: true,
   description:
     "Make a new passphrase (six words) for one members invitation: typed at <origin>/join it asks to join, and the installation owner still approves each browser. Shown once, stored only as a slow hash; making another replaces it and turns away the browsers still waiting on that invitation, never the people who joined. Installation owner only; members.passphrase calls it. Runs only when the person asked.",
   input: Schema.Struct({

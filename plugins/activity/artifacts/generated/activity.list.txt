@@ -2,7 +2,7 @@
 
 $ notre activity --help
 DESCRIPTION
-  One timeline of what happened recently: runs, guard decisions, traces, background failures, trigger fires, plugin generations and server sessions, newest first, with the kinds that could not be read or that you may not read.
+  One timeline of what happened recently: runs, guard decisions, traces, background failures, trigger runs, plugin generations and server sessions, newest first, with the kinds that could not be read or that you may not read.
 
 --json: {entries: ActivityEntry[], kinds: KindReport[]}
 
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre plugins create --help
 DESCRIPTION
-  Scaffold a new plugin (manifest, contract, implementation, plugin, a test through a real kernel, README) into the project plugin directory, run its tests, and with `activate: true` install and load it live once they pass (isolated with the permissions its manifest declares; `grant: ["trusted"]` runs it in-process). The way an agent extends notrecode: create, edit the files, `plugins.update`. Runs only when the user asked.
+  Scaffold a new plugin (manifest, contract, implementation, plugin, a test through a real kernel, README) into the project plugin folder, run its tests, and with `activate: true` install and load it live once they pass (isolated with the permissions its manifest declares; `grant: ["trusted"]` runs it in-process). The way an agent extends notrecode: create, edit the files, `plugins.update`. Runs only when a person asked.
 
 Calls plugins.create (changes state).
 
@@ -35,5 +35,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

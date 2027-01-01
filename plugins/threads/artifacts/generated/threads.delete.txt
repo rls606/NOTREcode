@@ -2,7 +2,7 @@
 
 $ notre threads delete --help
 DESCRIPTION
-  Deletes archived threads for good, with their messages, search entries and lineage links. Without `confirm: true` it deletes nothing and previews what would go and which forks came from each thread. A fork keeps every message it shows; the forks named in `forks` are deleted too, archived or not, except one with unfinished work. A thread unarchived since the preview is skipped. Runs, workspaces, artifacts and memory notes that name it stay. Cannot be undone: runs only when the user asked.
+  Deletes archived threads for good, with their messages, search entries and lineage links. Without `confirm: true` it deletes nothing and previews what would go and which forks came from each thread. A fork keeps every message it shows; the forks named in `forks` are deleted too, archived or not, except one with unfinished work. A thread unarchived since the preview is skipped. Runs, workspaces, artifacts and memory notes that name it stay. Cannot be undone: runs only when the person asked.
 
 Calls threads.delete (destructive: asks first, or pass --yes).
 
@@ -30,5 +30,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

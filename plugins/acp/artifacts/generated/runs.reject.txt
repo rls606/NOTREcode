@@ -2,7 +2,7 @@
 
 $ notre runs reject --help
 DESCRIPTION
-  Rejects the approval a run waits for. A body that asked to handle rejections gets `{ _tag: "Rejected", by, reason? }` and continues; otherwise the run fails with the reason and runs.retry asks again. Idempotent. Runs only when the user asked.
+  Rejects the approval a run waits for. A body that asked to handle rejections gets `{ _tag: "Rejected", by, reason? }` and continues; otherwise the run fails with the reason and runs.retry asks again. `request` binds it to the call with that digest: another one is refused with ApprovalChanged, nothing recorded. Idempotent. Runs only when a person asked.
 
 Calls runs.reject (changes state).
 
@@ -21,6 +21,7 @@ FLAGS
   --server string             Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --run-id string             (required)
   --approval string           The pending approval key from runs.get; defaults to the one pending now.
+  --request string            The digest of the call the person read (`pendingApproval.request.digest` from runs.get): the rejection binds to it.
   --reason string             
   --idempotency-key string    One id per confirmed intent, kept across retries: a repeat returns the first result.
 
@@ -31,5 +32,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

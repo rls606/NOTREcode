@@ -2,7 +2,7 @@
 
 $ notre threads side open --help
 DESCRIPTION
-  Open the side chat about a thread: a child conversation that reads that thread’s transcript as context and never posts into it. A parent keeps one side chat, so opening again reuses it. Runs only when the user asked.
+  Open the latest side chat about a thread, or make one: a fork of the thread at its last completed step, with its model, effort and mode, that never posts into it. `new` always makes one. A side chat has none of its own. Runs only when the person asked.
 
 Calls threads.side.open (changes state).
 
@@ -20,6 +20,7 @@ FLAGS
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --thread string        (required) The thread the side chat is about, as `notre threads list` prints it.
+  --new                  Make a new side chat from the thread as it is now, also when it has one. Default false.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -28,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

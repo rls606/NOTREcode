@@ -2,7 +2,7 @@
 
 $ notre plans reject --help
 DESCRIPTION
-  Rejects the person a plan step waits for, with the reason the approver gives. The step parks (`ApprovalMode` return): the plan records what was rejected and waits, instead of failing and losing the work; a later `plans.extend` runs a repair round and asks again. Same approvers as `plans.approve`. Runs only when the user asked.
+  Rejects the person a plan step waits for, with the reason the approver gives. The step parks (`ApprovalMode` return): the plan records what was rejected and waits, instead of failing and losing the work; a later `plans.extend` runs a repair round and asks again. Same approvers as `plans.approve`. Runs only when a person asked.
 
 Calls plans.reject (changes state).
 
@@ -21,7 +21,7 @@ FLAGS
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --id string            The full id, or any unique prefix of at least 8 characters that `notre plans list` prints.
   --thread-id string     Defaults to the calling thread.
-  --key string           The step whose gate to answer; defaults to the step waiting now.
+  --key string           The step whose plan approval to answer; defaults to the step waiting now.
   --reason string        Why the approval was rejected.
 
 GLOBAL FLAGS
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

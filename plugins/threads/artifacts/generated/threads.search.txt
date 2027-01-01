@@ -2,7 +2,7 @@
 
 $ notre threads search --help
 DESCRIPTION
-  Full-text search over thread titles and message text, best match first; a query that is a thread id, its unique prefix or a link carrying `thread=<id>` lists that thread first, archived or not. Each hit carries a snippet, the number of matched entries and the thread. Archived threads are left out unless `includeArchived` is true.
+  Full-text search over thread titles and message text, best match first; a thread id, its unique prefix or a link with `thread=<id>` lists that thread first, archived or not. Each hit carries the thread, a snippet, the id of its `message` and the number of matches. Archived threads need `includeArchived`. With `thread`, the hit lists the matching messages of that thread, also those a summary replaced: use a few distinctive words, then open one with `messages.list` { thread, around: <id>, limit: 4, view: "text" }. When no message holds every word, its tool calls and their output are searched too, newest first (`outputs`; { thread, around: <id>, limit: 1 } opens one whole). `notSearched` names what was left out: nothing found is not proof it never happened.
 
 Calls threads.search (read-only).
 
@@ -23,6 +23,10 @@ FLAGS
   --project string       
   --all                  
   --limit integer        (1–100)
+  --started-by string    Only the threads one of these participants started (`createdBy`): each an id and its installation, `null` or absent for this one, or `"@me"` for the caller. `[]` keeps none; omit for every creator. JSON value, or `@me` alone.
+  --thread string        Search this one thread, archived or not, without the thread filters. `limit` then counts messages (default 12).
+  --tool-output          With `thread`: search its tool calls and output even when a message holds every word. Up to two seconds in a very long thread.
+  --as-redacted          Search the words a reader who may not approve tool calls sees.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -31,5 +35,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

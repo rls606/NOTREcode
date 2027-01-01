@@ -24,11 +24,11 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre plugins isolation
 Network sandbox: available
-/usr/bin/sandbox-exec -p (version 1)(allow default)(deny network*)
+/usr/bin/unshare --user --map-root-user --net
 Plugins not granted net run without the network.
 [exit 0]

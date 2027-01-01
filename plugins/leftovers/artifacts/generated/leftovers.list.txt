@@ -2,7 +2,7 @@
 
 $ notre leftovers --help
 DESCRIPTION
-  What the installation no longer needs and can remove: orphaned processes, thread workspaces whose thread is archived or gone, parked runs, expired artifacts, and anything a starter recorded as owned whose owner is gone (a server, a daemon, a background job, a scratch home), with the kinds that could not be read. The preview `leftovers.remove` takes ids from: it re-scans, so an id that disappeared is refused. Read-only.
+  What the installation no longer needs and can remove: leftover processes, thread workspaces whose thread is archived or gone, parked runs, expired artifacts and the unpinned ones of a thread archived past the grace period, and anything a starter recorded as owned whose owner is gone (a server, a server process, a background command, a scratch home), with the kinds that could not be read. The preview `leftovers.remove` takes ids from: it re-scans, so an id that disappeared is refused. Read-only.
 
 Calls leftovers.list (read-only).
 
@@ -19,7 +19,9 @@ FLAGS
   --kinds string               Only these kinds. Default: the configured ones. Repeat the flag for each value.
   --older-than-days integer    Grace period: younger leftovers are left alone. Default: the configured threshold (7 days). (≥ 0)
   --project string             Only this project’s leftovers (its absolute path).
+  --thread string              Only what this thread owns, at any age: the preview of its clean-up, each row with a `plan` (run, disable, stop, delete, or keep and why). Rows of a thread that is still open are listed blocked; another thread’s rows are never listed.
   --refresh                    Scan now instead of answering the last scan while it is fresh (`leftovers.autoScan`). The panel’s Rescan sends it.
+  --automatic                  Only what the automatic clean-up (`leftovers.autoReap`) would remove if it ran now, read by its own rules, also while it is off. Every other filter is ignored. The clean-up checks each one again before it deletes it, so it may keep more.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -28,15 +30,19 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 
 SUBCOMMANDS
-  abandon, a    Abandon the work a leftover holds
-  inspect, i    What a leftover holds
-  land, l       Land the work a leftover holds
-  preview, p    Preview a leftover decision
-  remove        Remove leftovers
-  rescue        Save the ignored files a leftover holds
+  abandon, a       Abandon the work a leftover holds
+  declare, d       Declare a leftover
+  inspect, i       What a leftover holds
+  keep-copy, k     Save the ignored files a leftover holds
+  land             Land the work a leftover holds
+  last-cleanup     Last automatic clean-up
+  open-saved, o    Open saved files
+  preview, p       Preview a leftover decision
+  remove, r        Remove leftovers
+  undeclare, u     Withdraw a declared leftover
 [exit 0]
 
 $ notre leftovers

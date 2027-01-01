@@ -2,7 +2,7 @@
 
 $ notre operations configure --help
 DESCRIPTION
-  Configures how operations compose, as data: enable or disable a contribution, move it (band, before, after), change an implementation’s strength, overrides or scope, or set an operation’s options. Every change is validated against the live registry, saved as a new composition version and applied as one make-before-break generation (a rejected one keeps the previous composition and fails with why). Returns each touched operation’s plan before and after. `dryRun: true` only previews. An agent’s call asks a person first; to suggest a change for later review use compositions.propose. Runs only when the user asked.
+  Configures how operations compose, as data: enable or disable a contribution, move it (band, before, after), change an implementation’s strength, overrides or scope, or set an operation’s options. Every change is validated against the live registry, saved as a new composition version and applied as one make-before-break generation (a rejected one keeps the previous composition and fails with why). Returns each touched operation’s plan before and after. `dryRun: true` only previews. An agent’s call asks a person first; to suggest a change for later review use compositions.propose. Runs only when the person asked.
 
 Calls operations.configure (changes state).
 
@@ -27,5 +27,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

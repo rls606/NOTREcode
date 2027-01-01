@@ -2,7 +2,7 @@
 
 $ notre profiles create --help
 DESCRIPTION
-  Create a user profile in the project (`.notrecode/profiles/<name>.json`, the shared base committed for every collaborator; accounts stay in a same-named home profile) or the home: empty, from the current installation and project settings (`fromCurrent`), from another profile (`extends`), or composed from several (`use`: `"full"`, `"web"`, or `"strict[plugins]"` for parts of one), with built-ins to enable or disable and packs whose plugins it turns on. `imports` embeds a profile of another installation by value — `"<origin>=<share>"`, the share `profiles.export` prints with `resolved` — and a `use` entry `"<origin>/<name>"` composes that pinned snapshot, so the boot needs no peer and no network. Refuses an existing name unless `overwrite`. Runs only when the user asked.
+  Create a profile in the project (`.notrecode/profiles/<name>.json`, the shared base committed for every collaborator; accounts stay in a same-named home profile) or the home: empty, from the current installation and project settings (`fromCurrent`), from another profile (`extends`), or composed from several (`use`: `"full"`, `"web"`, or `"strict[plugins]"` for parts of one), with built-ins to enable or disable and packs whose plugins it turns on. `imports` embeds a profile of another installation by value — `"<origin>=<share>"`, the share `profiles.export` prints with `resolved` — and a `use` entry `"<origin>/<name>"` composes that pinned snapshot, so the boot needs no other installation and no network. Refuses an existing name unless `overwrite`. Runs only when the person asked.
 
 Calls profiles.create (changes state).
 
@@ -42,5 +42,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

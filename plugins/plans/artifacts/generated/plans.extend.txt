@@ -2,7 +2,7 @@
 
 $ notre plans extend --help
 DESCRIPTION
-  Continues the step a plan is parked on (`runs.signal` `plan.extend`): 1–32 rounds, never past 256. A step parks at its round cap, on a stall (rounds that produced nothing new), on a condition it cannot run (no declared checks, no judge model) and after a person rejected its gate, which the next round asks again. A person may extend any parked step; an agent only one it stalled or ran out of rounds on, with a justification. Runs only when the user asked or the plan’s last round calls for it.
+  Continues the step a plan is parked on (`runs.signal` `plan.extend`): 1–32 rounds, never past 256. A step parks at its round cap, on a stall (rounds that produced nothing new), on a condition it cannot run (no declared checks, no judge model), after a person said no to its plan, which the next round asks again, when a crash hid whether one of its actions happened, which the next round runs again, and on an action it was refused, which a person does themselves: continuing counts it as done and goes on after it, and only a person may. Otherwise a person may extend any parked step; an agent only one it stalled or ran out of rounds on, with a justification. Runs only when a person asked or the plan’s last round calls for it.
 
 Calls plans.extend (changes state).
 
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

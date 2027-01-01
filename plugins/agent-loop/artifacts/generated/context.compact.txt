@@ -2,7 +2,7 @@
 
 $ notre context compact --help
 DESCRIPTION
-  Shrinks a thread's agent prompt: prunes large old tool results first, then summarizes older turns through a model call, keeping recent turns verbatim. Adds a marker message; stored messages never change. Without `force` it does nothing below the threshold. Spends model tokens: runs only when the user asked or a turn needs it.
+  Shrinks a thread's agent prompt: prunes large old tool results, then summarizes older turns; recent turns and stored messages stay as they are. Below the threshold it needs `force`. Spends model tokens: runs only when the person asked or a turn needs it.
 
 Calls context.compact (changes state).
 
@@ -15,15 +15,16 @@ ARGUMENTS
   thread-id string    Same as --thread-id. (optional)
 
 FLAGS
-  --input string              The whole input as one JSON object, or - for stdin; flags set on top of it win.
-  --remote                    Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
-  --remote-url string         Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
-  --server string             Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --thread-id string          (required)
-  --agent string              
-  --model string              
-  --force                     
-  --idempotency-key string    
+  --input string               The whole input as one JSON object, or - for stdin; flags set on top of it win.
+  --remote                     Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
+  --remote-url string          Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
+  --server string              Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
+  --thread-id string           (required)
+  --agent string               
+  --model string               
+  --force                      
+  --idempotency-key string     
+  --measured-tokens integer    The prompt's token count as the caller measured it (the provider's reported input tokens plus the new tail), used over the character estimate.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -32,5 +33,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

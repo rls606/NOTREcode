@@ -2,7 +2,7 @@
 
 $ notre threads fork --help
 DESCRIPTION
-  Fork a thread: a new thread holding the messages up to `atSeq` (all of them when omitted), recording `forkedFrom { threadId, seq }`. `requestId` names the request, so a retry of the same cut is answered with the child it already made. Runs only when the user asked.
+  Fork a thread: a new thread with the messages up to `atSeq` (default all). A retry with the same `requestId` answers the fork already made. `linkKind` also records it under this thread with that kind of link. An agent forks its own thread or one below it. Runs only when the person asked.
 
 Calls threads.fork (changes state).
 
@@ -22,7 +22,9 @@ FLAGS
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --thread string        (required)
   --at-seq integer       (≥ 0)
-  --request-id string    Identifies one fork request; the same value is answered with the same child. Omitted, one is generated.
+  --request-id string    Identifies one fork request; the same value is answered with the same fork. Omitted, one is generated.
+  --title string         The new thread’s title; omitted, it is named after the thread it forks.
+  --link-kind string     Also record the new thread under the one it forks, with this kind of link (`side-chat`); omitted, it is an ordinary fork.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -31,5 +33,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

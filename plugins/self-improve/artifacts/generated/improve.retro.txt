@@ -2,7 +2,7 @@
 
 $ notre improve retro --help
 DESCRIPTION
-  The one way the loop runs unattended: a trigger fires it. It runs `improve.review` only when `retro.enabled` is set, at most once per `retro.cooldownMinutes`, only after `review.minEvents` new friction events, and never while the budget `retro.budgetId` names has nothing left; a skip is recorded with its reason (`improve.retros`) and spends nothing. `improve.apply` still needs a person. Runs only when the user asked or a trigger they enabled fired.
+  The one way the loop runs unattended: a trigger runs it. It runs `improve.review` only when `retro.enabled` is set, at most once per `retro.cooldownMinutes`, only after `review.minEvents` new friction events, and never while the budget `retro.budgetId` names has nothing left; a skip is recorded with its reason (`improve.retros`) and spends nothing. `improve.apply` still needs a person. Runs only when a person asked or a trigger they enabled ran.
 
 Calls improve.retro (changes state).
 
@@ -24,5 +24,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

@@ -24,7 +24,7 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre watchtower sources
@@ -43,6 +43,7 @@ symphony            Symphony            Orchestrators            never      none
 multica             Multica             Orchestrators            never      none
 vibe-kanban         Vibe Kanban         Orchestrators            never      none
 temporal-agent-kit  Temporal Agent Kit  Orchestrators            never      none
+diri                Diri                Workbenches              never      none
 paseo               Paseo               Workbenches              never      none
 cmux                cmux                Workbenches              never      none
 emdash              Emdash              Workbenches              never      none
@@ -65,5 +66,8 @@ joelclaw            joelclaw            Agent systems (Joel Ho…  never      no
 herdr               herdr               Workbenches              never      none
 clove               Clove               Workbenches              never      none
 kody                Kody                Workbenches              never      none
+tern                Tern                Workbenches              never      none
 musubi              jj-musubi           VCS tooling              never      none
+fabric              Fabric              App platforms            never      none
+pi-roam             Pi Roam             Workbenches              never      none
 [exit 0]

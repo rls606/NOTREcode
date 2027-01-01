@@ -2,7 +2,7 @@
 
 $ notre inbox list --help
 DESCRIPTION
-  The calling participant’s inbox, "needs you" items first (approvals, failures, mentions) then newest: unread rows by default, or every row with `status: "all"`. `view` picks one list instead: a tab (`for-you`: mentions and notices, `needs-action`: approvals you may decide, `agents`: finished and failed runs), `needs-you`, `unread`, `snoozed` or `archived`. Narrow to one thread with `thread`.
+  Your inbox, needs-you first (permission requests, questions and decisions awaiting you), then newest. Unread unless status="all". Instead choose a tab: for-you (mentions, replies in your discussions, direct mail), needs-action (permission requests, questions and decisions awaiting you), agents (finished/failed runs, agent/system notifications), needs-you, unread, snoozed, archived or answered (requests with who answered). Filter by thread.
 
 Calls inbox.list (read-only).
 
@@ -20,7 +20,7 @@ FLAGS
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --status choice         (choices: unread, all)
-  --view choice           (choices: needs-you, all, unread, snoozed, archived, for-you, needs-action, agents)
+  --view choice           (choices: needs-you, all, unread, snoozed, archived, answered, for-you, needs-action, agents)
   --thread string        
   --kind string          
   --severity choice       (choices: blocking, failed, ready, info)
@@ -36,9 +36,11 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre inbox list
-nothing unread; `notre inbox --status all` shows the items already read.
+ID                                    KIND    TITLE
+<id>  failed  Low disk space: 14.0 GB free
+1 item(s) · `notre inbox read <id>` marks it read, `notre inbox read-all` all
 [exit 0]

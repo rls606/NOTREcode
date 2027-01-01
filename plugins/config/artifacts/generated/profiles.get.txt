@@ -2,7 +2,7 @@
 
 $ notre profiles show --help
 DESCRIPTION
-  One user profile: its document, where it is stored, what it is composed from (`extends`/`use`), what each composed document contributed, its effective settings and every setting it changes against the defaults.
+  One profile: its document, where it is stored, what it is composed from (`extends`/`use`), what each composed document contributed, its effective settings and every setting it changes against the defaults.
 
 Calls profiles.get (read-only).
 
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

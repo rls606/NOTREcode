@@ -2,7 +2,7 @@
 
 $ notre accounts add --help
 DESCRIPTION
-  Adds an AI account. Subscription kinds get an isolated CLI profile directory (mode 0700), or adopt an existing one (`profileDir`); API keys store only a secret:ALIAS reference. Turns the agent-runtimes plugin on when the account's agent is not loaded (`runtimesEnabled`). Does not sign in: `next` names accounts.signIn while the profile is signed out. Runs only when the user asked.
+  Adds an AI account. Subscription kinds get an isolated CLI profile folder (mode 0700), or adopt an existing one (`profileDir`); API keys store only a secret:ALIAS reference. Turns the agent-runtimes plugin on when the account's agent is not loaded (`runtimesEnabled`). Does not sign in: `next` names accounts.signIn while the profile is signed out. Runs only when the person asked.
 
 Calls accounts.add (changes state).
 
@@ -12,22 +12,23 @@ USAGE
   notre accounts add [flags]
 
 FLAGS
-  --input string              The whole input as one JSON object, or - for stdin; flags set on top of it win.
-  --remote                    Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
-  --remote-url string         Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
-  --server string             Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --id string                 The account id to create: lower-case letters, digits, "-" and "_", as `notre accounts list` prints existing ones; omitted, it is `<kind>-<n>`.
-  --kind choice               (required) (choices: claude, codex, opencode, copilot, vibe, api)
-  --display-name string       
-  --host string               
-  --profile-dir string        An existing CLI profile to adopt, as an absolute path left as is (e.g. <home>/.claude); omitted makes a private 0700 directory under the profiles root.
-  --secret string             
-  --provider string           
-  --priority integer          
-  --labels string             Repeat the flag for each value.
-  --allow-extra-usage         
-  --enabled                   
-  --idempotency-key string    One id per confirmed intent, kept across retries: a repeat returns the first result.
+  --input string                The whole input as one JSON object, or - for stdin; flags set on top of it win.
+  --remote                      Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
+  --remote-url string           Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
+  --server string               Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
+  --id string                   The account id to create: lower-case letters, digits, "-" and "_", as `notre accounts list` prints existing ones; omitted, it is `<kind>-<n>`.
+  --kind choice                 (required) (choices: claude, codex, opencode, copilot, vibe, antigravity, api)
+  --display-name string         
+  --host string                 
+  --profile-dir string          An existing CLI profile to adopt, as an absolute path left as is (e.g. <home>/.claude); omitted makes a private 0700 folder under the profiles root.
+  --secret string               
+  --provider string             
+  --priority integer            
+  --labels string               Repeat the flag for each value.
+  --allow-extra-usage           
+  --expected-identity string    The identity the account must be signed in as: an email, an organization or a provider sign-in. A sign-in reporting another identity fails with IdentityMismatch.
+  --enabled                     
+  --idempotency-key string      One id per confirmed intent, kept across retries: a repeat returns the first result.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -36,5 +37,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

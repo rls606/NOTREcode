@@ -2,7 +2,7 @@
 
 $ notre participants set --help
 DESCRIPTION
-  Edit the caller’s own profile: display name, color and avatar. The participant is the authenticated caller, never a field; `null` clears a field back to its default. A peer edits its profile at its home installation instead. Runs only when the user asked.
+  Edit the caller’s own profile: display name, color and avatar. The participant is the authenticated caller, never a field; `null` clears a field back to its default. A peer edits its profile at its home installation instead. Runs only when a person asked.
 
 Calls participants.set (changes state).
 
@@ -28,5 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

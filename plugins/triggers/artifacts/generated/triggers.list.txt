@@ -2,7 +2,7 @@
 
 $ notre triggers list --help
 DESCRIPTION
-  Triggers, newest first: every one that is on, repeats or was turned off by archiving its thread, and the newest other one-shots that are off (100 unless `spentLimit` says otherwise). Filter by enabled state or by the thread a wake action targets.
+  Triggers, newest first: every one that is on, repeats or was disabled by archiving its thread, and the newest other one-shots that are off (100 unless `spentLimit` says otherwise). Filter by enabled state or by the thread a wake action targets.
 
 Calls triggers.list (read-only).
 
@@ -12,12 +12,13 @@ USAGE
   notre triggers list [flags]
 
 FLAGS
-  --input string         The whole input as one JSON object, or - for stdin; flags set on top of it win.
-  --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
-  --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
-  --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --enabled              
-  --thread string        
+  --input string           The whole input as one JSON object, or - for stdin; flags set on top of it win.
+  --remote                 Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
+  --remote-url string      Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
+  --server string          Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
+  --enabled                
+  --thread string          
+  --spent-limit integer    How many one-shot triggers that are off (they ran, or were stopped) to return, newest first; default 100. (0–1000)
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -26,7 +27,7 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre triggers list

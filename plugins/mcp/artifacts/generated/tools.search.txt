@@ -2,7 +2,7 @@
 
 $ notre tools search --help
 DESCRIPTION
-  Finds tools by what they do: words (ranked over tool ids and descriptions), `/regex/`, or `select:id,id`. Returns ids and short descriptions, best first; an agent that searches gets the full schemas of the matches on its next step and can call them. Use it before saying a capability is missing.
+  Find tools by words in ids/descriptions, /regex/ or select:id,id. Returns ids and summaries ranked best first. Agents get full schemas next step and can call matches. Use it before saying a capability is missing.
 
 Calls tools.search (read-only).
 
@@ -19,12 +19,14 @@ FLAGS
   --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --operations string    Only these operation ids (repeatable). Repeat the flag for each value.
-  --scope choice         `exposed` (default): what plugins marked plus `include`; `all`: every unary operation in the registry. (choices: exposed, all)
-  --include string       Extra operation ids or `prefix.*` patterns to expose on top of the marked ones (repeatable). Repeat the flag for each value.
-  --exclude string       Ids or `prefix.*` patterns to leave out (repeatable). Repeat the flag for each value.
-  --query string         (required)
+  --operations string    Operation ids to list (repeatable). Repeat the flag for each value.
+  --scope choice         exposed (default) or all unary operations. (choices: exposed, all)
+  --include string       Extra ids or `prefix.*` patterns (repeatable). Repeat the flag for each value.
+  --exclude string       Ids or `prefix.*` patterns to omit (repeatable). Repeat the flag for each value.
   --limit integer        (1–50)
+  --cursor string        The `nextCursor` of the previous page.
+  --channel choice       Only tools this channel reaches (`cli`, `mcp`, `palette`, `tools`). (choices: cli, mcp, palette, tools)
+  --query string         (required)
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -33,5 +35,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

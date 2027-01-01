@@ -2,30 +2,24 @@
 
 $ notre questions ask --help
 DESCRIPTION
-  Ask the user a question and wait for the answer: brief and self-contained, with `options` to pick from (put a recommended one first and say so), `multiSelect` for several, and `allowCustom` (default true) for a typed answer. `preview` is optional self-contained HTML (a mockup, a chart, a table) shown in a sandboxed frame with no network; an option can carry its own `preview` the same way, shown under its choice. Use it only for information or a decision inspection cannot settle; keep working on what the answer does not block. An empty answer means the user skipped it: continue without it and do not ask again. Runs only when the work needs the user’s decision.
+  Ask the person one or several questions in one form. Unless you pass `timeoutSeconds`, visual reviews and `wait: false` questions have no deadline and waiting calls use the configured timeout (30 minutes by default). Each question is brief and self-contained, with `options` to pick from (`recommended: true` marks the one you recommend: the form shows it, and it is applied as the answer when the question times out), `multiSelect` for several, and `allowCustom` (default true) for a typed answer; `header` is an optional short label (e.g. `Database`). The question text and each option `description` are Markdown; a ```html preview fence in them, like `preview`, is self-contained HTML (a mockup, a chart, a table) shown in a sandboxed frame with no network, and an option can carry its own `preview` shown under its choice. Ask several in one call when they belong together: they render as one form the person submits once, and the call returns every answer; questions still waiting in the same thread join that form in the order they were asked. Asked from a subagent thread, the question goes to the agent that delegated it first, which answers from its own context or passes it one level up; only the top agent passes it to the person, in the top thread’s form. With `review` (`changes`, each with a `title`, an `after` picture and a `before` one unless the change is new, all stored with artifacts.put; asked on its own) it is a visual review: one page shows each change before and after, and the person answers Good, Change this or Later, no timeout answers it, and nothing deletes its files while it is open; the call returns at once, with the size of each picture in `pictures`. A picture is never drawn larger than it is, so store a picture at its full size. The person can also refuse the whole visual review with their words. With `mockup` (asked on its own, never timed out, returns at once) it is a mockup set: use it when a design has one or more decisions to compare on a drawn page. Each of its `decisions` has 2 to 6 `options` and may have a `recommended` one with its reason; one shared `page` draws every decision and follows the picks. The person chooses or asks for a change per decision, comments on spots of the page, and sends everything together; load the `mockup` skill before the first one. Use it only for information or a decision inspection cannot settle; keep working on what the answer does not block. An empty answer means the person skipped that question: continue without it and do not ask it again. Runs only when the work needs the person’s decision.
 
 Calls questions.ask (changes state).
 
 --json: the operation's encoded output (`notre ops describe questions.ask` has its schema)
 
 USAGE
-  notre questions ask [flags] [<question>]
-
-ARGUMENTS
-  question string    Same as --question. (optional)
+  notre questions ask [flags]
 
 FLAGS
   --input string               The whole input as one JSON object, or - for stdin; flags set on top of it win.
   --remote                     Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string          Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string              Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --question string            (required)
-  --options string             JSON value.
-  --multi-select               
-  --allow-custom               
-  --preview string             
+  --questions string           (required) JSON value.
   --thread string              
-  --timeout-seconds integer    How long to wait; default from config (30 minutes). An unanswered question expires. (1–604800)
+  --timeout-seconds integer    Seconds until the recommended option applies or, without one, the question expires unanswered. (1–604800)
+  --wait                       false: store the questions for the person and return at once with status `open`; the answer is posted to this thread as a message later and wakes its agent, as is the recommended option applied on timeout. Default true.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -34,5 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

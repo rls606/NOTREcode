@@ -26,7 +26,7 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre models list
@@ -35,8 +35,8 @@ no account	openrouter/anthropic/claude-sonnet-4.5	openrouter	$3.00/M in · $15.0
 no account	openrouter/qwen/qwen3-coder	openrouter	$0.30/M in · $1.00/M out · cached $0.10
 no account	openrouter/z-ai/glm-4.6	openrouter	$0.50/M in · $2.00/M out · cached $0.10
 no account	opencode-go/deepseek-v4.1-flash	opencode-go	$0.15/M in · $0.60/M out · cached $0.00
-no account	openai/gpt-5	openai	$1.25/M in · $10.00/M out · cached $0.13
-no account	openai/gpt-5-mini	openai	$0.25/M in · $2.00/M out · cached $0.03
+no account	openai/gpt-5.1	openai	$1.25/M in · $10.00/M out · cached $0.13
+no account	openai/gpt-5.4-mini	openai	$0.75/M in · $4.50/M out · cached $0.07
 no account	openai/gpt-5-codex	openai	$1.25/M in · $10.00/M out · cached $0.13
 no account	mistral/mistral-large-latest	mistral	$0.70/M in · $2.10/M out · cached $0.07
 no account	mistral/mistral-small-latest	mistral	$0.15/M in · $0.60/M out · cached $0.01
@@ -44,45 +44,53 @@ no account	mistral/ministral-14b-latest	mistral	$0.20/M in · $0.20/M out · cac
 no account	mistral/ministral-8b-latest	mistral	$0.15/M in · $0.15/M out · cached $0.01
 no account	mistral/ministral-3b-latest	mistral	$0.10/M in · $0.10/M out · cached $0.01
 no account	mistral/codestral-latest	mistral	$0.30/M in · $0.90/M out · cached $0.03
+no account	mistral/deepseek-v4-1-flash-1017	mistral	$0.30/M in · $1.20/M out · cached $0.01
 no account	deepseek/deepseek-flash	deepseek	$0.30/M in · $1.20/M out · cached $0.01
 no account	deepseek/deepseek-v4-pro	deepseek	$1.32/M in · $3.96/M out · cached $0.04
 no account	deepseek/deepseek-chat	deepseek	$0.28/M in · $0.42/M out · cached $0.03
 no account	deepseek/deepseek-reasoner	deepseek	$0.28/M in · $0.42/M out · cached $0.03
 no account	anthropic/claude-opus-4-5	anthropic	$5.00/M in · $25.00/M out · cached $0.50
 no account	anthropic/claude-opus-4-1	anthropic	$15.00/M in · $75.00/M out · cached $1.50
-no account	anthropic/claude-sonnet-4-5	anthropic	$3.00/M in · $15.00/M out · cached $0.30
+no account	anthropic/claude-sonnet-5-6	anthropic	$2.00/M in · $10.00/M out · cached $0.10
 no account	anthropic/claude-haiku-4-5	anthropic	$1.00/M in · $5.00/M out · cached $0.10
-no account	opencode-go/mimo-v2.5-pro	opencode-go	$0.43/M in · $0.87/M out · cached $0.00
-no account	opencode-go/hy4-preview	opencode-go	$0.83/M in · $2.50/M out · cached $0.04
-no account	opencode-go/glm-5.3-flash	opencode-go	$0.15/M in · $0.50/M out · cached $0.03
-no account	opencode-go/qwen4-max	opencode-go	$1.50/M in · $4.50/M out · cached $0.07
-no account	opencode-go/kimi-k3	opencode-go	$3.00/M in · $15.00/M out · cached $0.30
-no account	opencode-go/gpt-5.6-luna	opencode-go	$0.20/M in · $1.20/M out · cached $0.02
-no account	opencode-go/grok-4.7	opencode-go	$2.00/M in · $6.00/M out · cached $0.50
-no account	opencode-go/muse-spark-1.3-contributor	opencode-go	$0.10/M in · $0.20/M out · cached $0.00
-no account	opencode-go/gpt-6-luna	opencode-go	$0.10/M in · $0.50/M out · cached $0.01
-no account	opencode-go/mimo-v2.6-flash	opencode-go	$0.14/M in · $0.28/M out · cached $0.00
-no account	opencode-go/minimax-m3.1-flash	opencode-go	$0.15/M in · $0.60/M out · cached $0.01
-no account	opencode-go/mimo-v2.6-pro	opencode-go	$0.43/M in · $0.87/M out · cached $0.00
-no account	opencode-go/qwen3.8-max	opencode-go	$2.00/M in · $6.00/M out · cached $0.25
-no account	opencode-go/kimi-k2.7-code	opencode-go	$0.95/M in · $4.00/M out · cached $0.19
-no account	opencode-go/step-5-preview	opencode-go	$1.00/M in · $2.70/M out · cached $0.10
-no account	opencode-go/space-bunny	opencode-go	$0.15/M in · $0.60/M out · cached $0.03
-no account	opencode-go/minimax-m2.7	opencode-go	$0.30/M in · $1.20/M out · cached $0.06
-no account	opencode-go/hy4	opencode-go	$0.83/M in · $2.50/M out · cached $0.04
-no account	opencode-go/deepseek-v4-pro	opencode-go	$0.66/M in · $1.98/M out · cached $0.02
-no account	opencode-go/longcat-2.5	opencode-go	$0.30/M in · $1.20/M out · cached $0.01
-no account	opencode-go/claude-haiku-5-5	opencode-go	$0.10/M in · $0.50/M out · cached $0.01
-no account	opencode-go/gemini-4-argon	opencode-go	$2.00/M in · $10.00/M out · cached $0.10
-no account	opencode-go/qwen3.7-plus	opencode-go	$0.40/M in · $1.60/M out · cached $0.04
-no account	opencode-go/qwen3.8-flash	opencode-go	$0.15/M in · $0.47/M out · cached $0.02
-no account	opencode-go/muse-spark-1.2-contributor	opencode-go	$0.10/M in · $0.20/M out · cached $0.00
-no account	opencode-go/mimo-v2.5	opencode-go	$0.14/M in · $0.28/M out · cached $0.00
-no account	opencode-go/kimi-k3.1-pro	opencode-go	$2.00/M in · $10.00/M out · cached $0.20
 no account	opencode-go/longcat-2.0	opencode-go	$0.30/M in · $1.20/M out · cached $0.01
-no account	opencode-go/gemini-4-argon-contributor	opencode-go	$4.00/M in · $20.00/M out · cached $0.20
-no account	opencode-go/glm-5.3	opencode-go	$1.40/M in · $4.40/M out · cached $0.26
-no account	opencode-go/minimax-m3	opencode-go	$0.30/M in · $1.20/M out · cached $0.06
+no account	opencode-go/mimo-v2.5-pro	opencode-go	$0.43/M in · $0.87/M out · cached $0.00
+no account	opencode-go/minimax-m4	opencode-go	$0.80/M in · $3.10/M out · cached $0.05
+no account	opencode-go/gemini-4-argon	opencode-go	$4.00/M in · $20.00/M out · cached $0.20
+no account	opencode-go/mimo-v2.5	opencode-go	$0.14/M in · $0.28/M out · cached $0.00
+no account	opencode-go/claude-haiku-5-5	opencode-go	$0.10/M in · $0.50/M out · cached $0.01
+no account	opencode-go/step-5-preview	opencode-go	$1.00/M in · $2.70/M out · cached $0.10
+no account	opencode-go/qwen3.8-flash	opencode-go	$0.15/M in · $0.47/M out · cached $0.02
+no account	opencode-go/hy4-preview	opencode-go	$0.83/M in · $2.50/M out · cached $0.04
+no account	opencode-go/muse-ember-1.1	opencode-go	$0.07/M in · $0.35/M out · cached $0.00
+no account	opencode-go/hy4-flash	opencode-go	$0.07/M in · $0.28/M out · cached $0.00
+no account	opencode-go/hy4	opencode-go	$0.83/M in · $2.50/M out · cached $0.04
+no account	opencode-go/longcat-2.5	opencode-go	$0.30/M in · $1.20/M out · cached $0.01
+no account	opencode-go/glm-5.4	opencode-go	$1.40/M in · $4.40/M out · cached $0.26
+no account	opencode-go/grok-4.7	opencode-go	$2.00/M in · $6.00/M out · cached $0.50
+no account	opencode-go/gpt-6-luna	opencode-go	$0.10/M in · $0.50/M out · cached $0.01
+no account	opencode-go/qwen3.7-plus	opencode-go	$0.40/M in · $1.60/M out · cached $0.04
+no account	opencode-go/minimax-m2.7	opencode-go	$0.30/M in · $1.20/M out · cached $0.06
+no account	opencode-go/muse-spark-1.3-contributor	opencode-go	$0.10/M in · $0.20/M out · cached $0.00
+no account	opencode-go/qwen3.8-max	opencode-go	$2.00/M in · $6.00/M out · cached $0.25
 no account	opencode-go/glm-5.2	opencode-go	$1.40/M in · $4.40/M out · cached $0.26
+no account	opencode-go/glm-5.3	opencode-go	$1.40/M in · $4.40/M out · cached $0.26
+no account	opencode-go/glm-5.3-flash	opencode-go	$0.15/M in · $0.50/M out · cached $0.03
+no account	opencode-go/kimi-k3.1-pro-fast	opencode-go	$4.00/M in · $20.00/M out · cached $0.40
+no account	opencode-go/minimax-m3.1-flash	opencode-go	$0.15/M in · $0.60/M out · cached $0.01
+no account	opencode-go/muse-spark-1.2-contributor	opencode-go	$0.10/M in · $0.20/M out · cached $0.00
+no account	opencode-go/deepseek-v4.1-flash-fast	opencode-go	$0.30/M in · $1.20/M out · cached $0.01
+no account	opencode-go/gemini-4-argon-contributor	opencode-go	$4.00/M in · $20.00/M out · cached $0.20
 no account	opencode-go/hy3	opencode-go	$0.14/M in · $0.58/M out · cached $0.04
+no account	opencode-go/kimi-k3.1-pro	opencode-go	$2.00/M in · $10.00/M out · cached $0.20
+no account	opencode-go/step-5	opencode-go	$1.00/M in · $2.70/M out · cached $0.10
+no account	opencode-go/minimax-m3	opencode-go	$0.30/M in · $1.20/M out · cached $0.06
+no account	opencode-go/kimi-k3	opencode-go	$3.00/M in · $15.00/M out · cached $0.30
+no account	opencode-go/qwen4-max	opencode-go	$1.50/M in · $4.50/M out · cached $0.07
+no account	opencode-go/mimo-v2.6-flash	opencode-go	$0.14/M in · $0.28/M out · cached $0.00
+no account	opencode-go/deepseek-v4-pro	opencode-go	$0.66/M in · $1.98/M out · cached $0.02
+no account	opencode-go/space-bunny	opencode-go	$0.15/M in · $0.60/M out · cached $0.03
+no account	opencode-go/gpt-5.6-luna	opencode-go	$0.20/M in · $1.20/M out · cached $0.02
+no account	opencode-go/glm-5.3-fast	opencode-go	$2.80/M in · $8.80/M out · cached $0.52
+no account	opencode-go/mimo-v2.6-pro	opencode-go	$0.43/M in · $0.87/M out · cached $0.00
 [exit 0]

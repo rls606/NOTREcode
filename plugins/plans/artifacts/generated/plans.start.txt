@@ -2,7 +2,7 @@
 
 $ notre plans start --help
 DESCRIPTION
-  Starts a plan: an ordered list of steps, each an instruction (`do`) or declarative work (`run`) plus the condition that makes it done. It runs as a durable `plan.run`, so it survives a restart, waits for a person or an event without a process, and journals every round. `stepsFrom: "todos"` promotes the thread’s todo list instead of passing `plan`, one step per item. A human gate is rare by design: an `Approval` condition MUST carry `reason` from destructive, production, money, secrets, permissions or requested-by-user — ask a person for those, or when the user asked to review, and decide everything else yourself; a plan whose Approval step names no reason is refused. Runs only when the user asked.
+  Starts a plan: an ordered list of steps, each an instruction (`do`) or declarative work (`run`) plus the condition that makes it done. It runs as a durable `plan.run`, so it survives a restart, waits for a person or an event without a process, and journals every round. `stepsFrom: "todos"` promotes the thread’s todo list instead of passing `plan`, one step per item. A plan approval is rare by design: an `Approval` condition MUST carry `reason` from destructive, production, money, secrets, permissions or requested-by-user — ask a person for those, or when a person asked to review, and decide everything else yourself; a plan whose Approval step names no reason is refused. Runs only when a person asked.
 
 Calls plans.start (changes state).
 
@@ -35,5 +35,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

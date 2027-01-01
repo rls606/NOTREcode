@@ -28,15 +28,15 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 
 SUBCOMMANDS
   list    The same page `notre tools` prints: the word people type for it answers the same bytes.
 
 GENERATED (exposed operations):
-  call, c        Runs one exposed tool by id with its input: the way to reach a tool this chan…
-  describe, d    The full description and input JSON Schema of exposed tools by id (found with…
+  call, c        Run an exposed tool, even if unlisted, by id and input (tools.search finds id…
+  describe, d    Full descriptions and input JSON Schemas by exposed id for tools.call
   ids, i         The operation ids tools.list would list for the same input, without building…
-  search         Finds tools by what they do: words (ranked over tool ids and descriptions), `…
+  search         Find tools by words in ids/descriptions, /regex/ or select:id,id
   surface        What one channel (`mcp`, `webmcp`) lists as tools now: the flat exposed list,…
 [exit 0]

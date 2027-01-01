@@ -2,7 +2,7 @@
 
 $ notre compositions propose --help
 DESCRIPTION
-  Proposes a composition change for a person to review: `changes` (as operations.configure takes them) or a whole `document`, with the `reason`. It is validated against the live registry and stored as pending with each touched operation’s plan before and after (operations.explain); nothing applies until a person runs compositions.approve. Agents use this instead of operations.configure. Runs only when the user asked.
+  Proposes a composition change for a person to review: `changes` (as operations.configure takes them) or a whole `document`, with the `reason`. It is validated against the live registry and stored as pending with each touched operation’s plan before and after (operations.explain); nothing applies until a person runs compositions.approve. Agents use this instead of operations.configure. Runs only when the person asked.
 
 Calls compositions.propose (changes state).
 
@@ -32,5 +32,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

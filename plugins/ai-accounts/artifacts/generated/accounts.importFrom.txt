@@ -2,7 +2,7 @@
 
 $ notre accounts import-from --help
 DESCRIPTION
-  Imports the AI accounts another harness already signed in, with no second sign-in: `source: dsh` reads DSH's account metadata (<DSH_HOME>/plugins/ai-accounts/accounts.json, bounded; keys, tokens and file contents are never read or shown) and previews, or with `apply` creates, one account per row through accounts.add, keeping the DSH id and pointing at the official CLI home DSH already uses (adopted, never owned or copied). Codex maps to its effective home (the shared one, a private shadow, or a DSH-managed one), Claude to its CLAUDE_CONFIG_DIR, Vibe to its VIBE_HOME; a keyed OpenCode Go, Mistral or Command Code row becomes an API-key account on `secret:<the variable DSH names>` when notrecode's secrets or the keys DSH saved hold that name (the key is resolved server-side at call time, never read here or copied); an OpenCode or Copilot CLI home only when `homes` names one. A person at this installation runs it: agents and remote callers are refused. Runs only when the user asked.
+  Imports the AI accounts DSH already signed in, with no second sign-in: `source: dsh` reads DSH's account metadata (<DSH_HOME>/plugins/ai-accounts/accounts.json, bounded; keys, tokens and file contents are never read or shown) and previews, or with `apply` creates, one account per row through accounts.add, keeping the DSH id and pointing at the official CLI home DSH already uses (adopted, never owned or copied). Codex maps to its effective home (the shared one, a private shadow, or a DSH-managed one), Claude to its CLAUDE_CONFIG_DIR, Vibe to its VIBE_HOME; a keyed OpenCode Go, Mistral or Command Code row becomes an API-key account on `secret:<the variable DSH names>` when notrecode's secrets or the keys DSH saved hold that name (the key is resolved server-side at call time, never read here or copied); an OpenCode or Copilot CLI home only when `homes` names one. A person at this installation runs it: agents and remote callers are refused. Runs only when the person asked.
 
 Calls accounts.importFrom (changes state).
 
@@ -12,14 +12,14 @@ USAGE
   notre accounts import-from [flags] [<source>]
 
 ARGUMENTS
-  source string    The harness to import from: `dsh`. Same as --source. (optional)
+  source string    The source to import from: `dsh`. Same as --source. (optional)
 
 FLAGS
   --input string         The whole input as one JSON object, or - for stdin; flags set on top of it win.
   --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --source choice        (required) The harness to import from: `dsh`. (choices: dsh)
+  --source choice        (required) The source to import from: `dsh`. (choices: dsh)
   --from string          The source's home (DSH: `$DSH_HOME`, else DSH's own default home); only its account metadata file is read.
   --apply                Create the accounts through accounts.add; without it this is a preview that writes nothing.
   --only string          The source row ids `apply` creates (the rows a person ticked); omitted, every importable row is created. Repeat the flag for each value.
@@ -33,5 +33,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

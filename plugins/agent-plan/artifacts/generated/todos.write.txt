@@ -2,7 +2,7 @@
 
 $ notre todos write --help
 DESCRIPTION
-  Record the thread's plan: the whole list of steps each time, with exactly one in_progress while working (at most 50 steps). People see it as "Step 2 of 5" with how long each step took. It changes nothing but this plan. Runs only when the user asked for the work or the agent is tracking a multi-step task it was given.
+  Record the thread's plan: the whole list of steps each time, with exactly one in_progress while working (at most 50 steps). People see it as "Step 2 of 5" with how long each step took. It changes nothing but this plan. Runs only when the person asked for the work or the agent is tracking a multi-step task it was given.
 
 Calls todos.write (changes state).
 
@@ -26,5 +26,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

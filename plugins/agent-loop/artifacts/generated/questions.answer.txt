@@ -2,7 +2,7 @@
 
 $ notre questions answer --help
 DESCRIPTION
-  Answer an open question: `selected` option labels and/or a `custom` text; neither skips it. The waiting agent continues with the answer. An expired question can still be answered: the asking thread gets the answer as a message and its agent is woken. Only a person answers. `fromMessageId` confirms the person’s own chat reply the agent proposed for this question, instead of the choices. Runs only when the user answers.
+  Answer an open question: `selected` option labels, `custom` text or uploaded `attachments`. An empty answer skips it. The waiting agent continues with the answer. An expired question can still be answered: the asking thread gets the answer as a message and its agent is woken. Only a person answers. `fromMessageId` confirms the person’s own chat reply the agent proposed for this question, instead of the choices. Runs only when the person answers.
 
 Calls questions.answer (changes state).
 
@@ -19,6 +19,7 @@ FLAGS
   --remote                    Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string         Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string             Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
+  --attachments string        JSON value.
   --id string                 (required) The full question id, or any unique prefix of at least 8 characters that `notre questions list` prints.
   --selected string           Repeat the flag for each value.
   --custom string             
@@ -31,5 +32,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

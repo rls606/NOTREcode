@@ -2,7 +2,7 @@
 
 $ notre agents read --help
 DESCRIPTION
-  Messages agents sent: `in` (default) what was sent to the caller (its agent id, its thread, or to a person their own), `out` what the caller sent, `all` both (a person sees every message). Newest first, with each delivery state. Read-only.
+  Messages agents sent: `in` (default) what was sent to the caller (its agent id, its thread, or to a person their own), `out` what the caller sent, `all` both (a person sees every message). Newest first, with each delivery state. `ids` reads those messages instead, as agents.mail reads one. Read-only.
 
 Calls agents.read (read-only).
 
@@ -20,6 +20,7 @@ FLAGS
   --thread string        Only messages posted to or sent from this thread.
   --state choice          (choices: queued, delivered, read, answered, refused, failed)
   --limit integer        (1–500)
+  --ids string           Exactly these messages, up to 100, in this order; the other fields are ignored. An id may be shortened. One that names no message, or several, is left out. Repeat the flag for each value.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -28,7 +29,7 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre agents read

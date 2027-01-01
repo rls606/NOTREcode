@@ -2,25 +2,25 @@
 
 $ notre review accept --help
 DESCRIPTION
-  Accepts the reviewed work: the held run completes. With `integrate: true` (or the plugin's `integrateOnAccept`) the thread workspace is integrated onto its base (workspaces.integrate). Runs only when the user asked; agents and automations are refused.
+  Accepts the reviewed work: each held run completes. Takes one or several review ids and answers one outcome per id in the same order (`Accepted` with the review, or `Refused` with why it was not accepted). With `integrate: true` (or the plugin's `integrateOnAccept`) each thread workspace is queued for landing (landing.enqueue). Runs only when a person asked; agents and triggers are refused.
 
 Calls reviews.accept (changes state).
 
 --json: the operation's encoded output (`notre ops describe reviews.accept` has its schema)
 
 USAGE
-  notre review accept [flags] [<review-id>]
+  notre review accept [flags] [<review-ids...>]
 
 ARGUMENTS
-  review-id string    A review id from reviews.list. Same as --review-id. (optional)
+  review-ids... string    The reviews to accept, as reviews.list prints their ids. Repeat the flag for each value. Same as --review-ids. (optional)
 
 FLAGS
   --input string         The whole input as one JSON object, or - for stdin; flags set on top of it win.
   --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --review-id string     (required) A review id from reviews.list.
-  --integrate            Also run workspaces.integrate for the thread. Default: the plugin setting.
+  --review-ids string    (required) The reviews to accept, as reviews.list prints their ids. Repeat the flag for each value.
+  --integrate            Also enqueue a landing for the thread (landing.enqueue). Default: the plugin setting.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

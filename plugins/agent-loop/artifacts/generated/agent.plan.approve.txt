@@ -2,7 +2,7 @@
 
 $ notre plan approve --help
 DESCRIPTION
-  Approves the agent's latest plan on a thread: switches the thread back to `build` mode, posts the plan as the user's instruction and (unless `run: false`) starts a turn that implements it. Runs only when the user asked.
+  Approves the agent's latest plan on a thread: switches the thread back to `build`, posts the plan as the person's instruction and (unless `run: false`) starts a turn that implements it. Runs only when the person asked.
 
 Calls agent.plan.approve (changes state).
 
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre improve review --help
 DESCRIPTION
-  Turn recurring friction signals into reviewable proposals (an AGENTS.md rule, a skill update, a config change, a test, a plugin fix). Deterministic rules always run; the configured review model refines them only when `review.enabled` is set, which spends money. Writes proposals only, never files: `improve.apply` does that. A dismissed key is proposed again only after new evidence. Runs only when the user asked.
+  Turn recurring friction signals into reviewable proposals (an AGENTS.md rule, a skill update, a config change, a test, a plugin fix). Deterministic rules always run; the configured review model refines them only when `review.enabled` is set, which spends money. Writes proposals only, never files: `improve.apply` does that. A dismissed key is proposed again only after new evidence. Runs only when a person asked.
 
 Calls improve.review (changes state).
 
@@ -26,5 +26,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

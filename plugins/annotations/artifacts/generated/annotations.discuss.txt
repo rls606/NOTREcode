@@ -2,7 +2,7 @@
 
 $ notre annotations discuss --help
 DESCRIPTION
-  Send the caller’s draft annotations of a thread to the people sharing it, never to the agent: each draft becomes a discussion of the comments plugin, on its file line (`path:line`, its first line) or on the message its passage was selected in. A draft that cannot be anchored (a removed line, a passage outside a message, a file the caller cannot read) stays a draft. Runs only when the user asked. Returns how many went out and the drafts left.
+  Send the caller’s draft annotations of a thread to the people sharing it, never to the agent: each draft becomes a discussion of the comments plugin, on its file line (`path:line`, its first line) or on the message its passage was selected in. A draft that cannot be anchored (a removed line, a passage outside a message, a file the caller cannot read) stays a draft. Runs only when the person asked. Returns how many went out and the drafts left.
 
 Calls annotations.discuss (changes state).
 
@@ -28,5 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre questions withdraw --help
 DESCRIPTION
-  Withdraw your own open question when its answer is no longer needed (the turn was cancelled, the answer was found elsewhere): the record keeps the question and its status becomes `withdrawn`, and the waiting call returns without an answer. Refused once the question is answered, skipped or expired. Runs only when you cancel a question you asked.
+  Withdraw your own open question when its answer is no longer needed (the turn was stopped, the answer was found elsewhere): the record keeps the question and its status becomes `withdrawn`, and the waiting call returns without an answer. Only this question goes: the others of its form stay open and can still be answered, and a call that waits returns once none is open. Refused once the question is answered, skipped or expired. Runs only when you withdraw a question you asked.
 
 Calls questions.withdraw (changes state).
 
@@ -20,7 +20,7 @@ FLAGS
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --id string            (required) The full question id, or any unique prefix of at least 8 characters that `notre questions list` prints.
-  --skipped              The person skipped it (Skip on the run card or in the inbox): the older identical asks in its thread are withdrawn too, as an answer withdraws them.
+  --skipped              The person skipped it (Skip on the run card or in the inbox): the older identical questions in its thread are withdrawn too, as an answer withdraws them.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

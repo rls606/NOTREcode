@@ -24,7 +24,7 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 
 SUBCOMMANDS
   headroom, h    Disk headroom
@@ -35,7 +35,7 @@ SUBCOMMANDS
 [exit 0]
 
 $ notre disk
-volume   51.8 GiB free of 460.4 GiB · warn below 23.0 GiB
+volume   14.0 GiB free of 15.6 GiB · warn below 15.0 GiB
 no thread workspace is recorded here
 next: notre disk preview --id <thread>
 [exit 0]

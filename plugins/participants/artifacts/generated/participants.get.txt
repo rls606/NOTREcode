@@ -12,14 +12,14 @@ USAGE
   notre participants get [flags] [<participant>]
 
 ARGUMENTS
-  participant string    The participant id; omit for the caller. Same as --participant. (optional)
+  participant string    The participant id (an agent also by its identity, `agent:<handle>@<installation did>`); omit for the caller. Same as --participant. (optional)
 
 FLAGS
   --input string          The whole input as one JSON object, or - for stdin; flags set on top of it win.
   --remote                Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string     Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string         Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --participant string    The participant id; omit for the caller.
+  --participant string    The participant id (an agent also by its identity, `agent:<handle>@<installation did>`); omit for the caller.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -28,7 +28,7 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre participants get

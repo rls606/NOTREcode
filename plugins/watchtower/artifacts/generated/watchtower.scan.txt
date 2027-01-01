@@ -2,7 +2,7 @@
 
 $ notre watchtower scan --help
 DESCRIPTION
-  Scan the watched projects: fetch each git source into the watchtower cache (read-only; local checkouts are read as they are, except reference copies marked refreshLocal, which move to their remote tip first), run the deterministic extractors (doc headings, CLI --help, packages, changelog, config schemas), record a snapshot and return what changed since the previous scan. Runs only when the user asked or the weekly run fires. `sources` limits it to some ids; `offline: true` skips git fetches and URL reads. Spends tokens only when the model summary is enabled in configuration.
+  Scan the watched projects: fetch each git source into the watchtower cache (read-only; local checkouts are read as they are, except reference copies marked refreshLocal, which move to their remote tip first), run the deterministic extractors (doc headings, CLI --help, packages, changelog, config schemas), record a snapshot and return what changed since the previous scan. Runs only when the person asked or the weekly schedule runs it. `sources` limits it to some ids; `offline: true` skips git fetches and URL reads. Spends tokens only when the model summary is enabled in settings.
 
 Calls watchtower.scan (changes state).
 
@@ -26,5 +26,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
 [exit 0]

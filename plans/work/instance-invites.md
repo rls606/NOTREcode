@@ -22,7 +22,11 @@ Settings › Members screens, Share's This thread / Whole installation and New l
 (line ^vf3stk8p): the changed unit files, the typecheck of the affected packages, `lint:changed`, `lint:boundaries`,
 `regen --check`, `features:check`, and the three system files run one at a time. Pictures at 1280 and 390 px, light and
 dark, are in `.tmp/instance-invites/2027-01-01/pictures`; logs are in the same dated folder. `test:remote` was not run:
-no fleet worker here. Next: the visual council and the owner's review, then the open lines below (^rc7dtm2k,
+no fleet worker here. The visual council (Members invite section, join page, printed card, next to Mattermost, Zoom,
+Kahoot and qifi.org) scored medians 7, 7.5, 6 (median 7) in round 1 and 7, 6.5, 7 (median 7) in round 2 after its
+fixes; rounds in `.tmp/instance-invites/2027-01-01/council-r1` and `council-r2`. What round 2 still names: one result
+block for a made invitation with its three ways to share, the installation's name on the join page, a lighter disabled
+Join, a format hint, a larger QR code on the card. Next: the owner's review, then the open lines below (^rc7dtm2k,
 ^wn4sbx9h, ^tr6cdk7y), and Q3's looser wall if the owner wants it (question 82e28774).
 
 ## How access is given today
@@ -99,7 +103,7 @@ budgets already scope to a participant (`plugins/budgets/README.md:3`).
 - [x] Security review 784afe7c, fixed in this stack, each test run alone; proofs and red-first runs are in the body. ^rv7fx2qs
   (1) grants never lift the friend wall, `friend-wall.test.ts` 10/10, 4 red on the old policy (ulllmzyu); (2) the lent allow-list on every account path and `models.payers`, `lent-accounts.test.ts` 5/5, 2 red before (nvytnnpq); (3) a removed person's scope is `gone`, lent rows and grants dropped, 6/6, red before (qsonuwxw); (4) friend agents stay refused with `friendAgents` on, 9/9, 1 red before (rlnupmmp).
   (5) waiting browsers counted under one permit, `member-guess-burst.test.ts` 5/5, "expected 7 to equal 5" before (tmovtxnu); (6) limits per IPv6 /64, CIDR `trustedProxies`, a normalised hop, a decoy hash, 36/36 across three files, no red-first run (tnqmsurp); (7) `confidential` on the code and passphrase operations keeps them out of trigger events, pin tests 2/2 (pzqppuwz).
-- [ ] The stack's verification (asked in 62cd47bb, after the owner's earlier "dont run verifications for now"): local checks, the two system tests alone, pictures; left: `node --run test:remote` (no fleet worker here), the visual council and the owner's review. ^vf3stk8p
+- [ ] The stack's verification (asked in 62cd47bb, after the owner's earlier "dont run verifications for now"): local checks, the two system tests alone, pictures; the visual council, two rounds, median 7 both times (what it still names is under "Resume here"); left: `node --run test:remote` (no fleet worker here) and the owner's review. ^vf3stk8p
   Results and the picture folder are under "Resume here".
 - [ ] A removed person's triggers and queue entries are refused when they run, not disabled at removal: disable them in `members.remove` so the owner sees them stop. Starts with the next members change. From review 784afe7c item 3. ^rc7dtm2k
 - [ ] The owner's own agents have the same sandbox weakness as friends': `tools.sandbox` binds `/` read-only, so an agent reads the home and its keys, and `env -u NOTRE_AGENT_ID notre …` runs the CLI as the owner. Needs a sandbox that hides the home and a CLI that refuses an agent shell. From review 784afe7c item 4. ^wn4sbx9h

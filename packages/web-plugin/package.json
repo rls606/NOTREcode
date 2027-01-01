@@ -31,6 +31,7 @@
     "./header-chip": "./src/header-chip.ts",
     "./safe-triangle": "./src/safe-triangle.ts",
     "./share-intent": "./src/share-intent.ts",
+    "./prefill-link": "./src/prefill-link.ts",
     "./profile-pictures": "./src/profile-pictures.ts",
     "./status-chip": "./src/status-chip.ts",
     "./hover-card": "./src/hover-card.ts",

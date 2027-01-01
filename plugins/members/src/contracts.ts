@@ -424,6 +424,15 @@ export const membersCode = defineOperation({
   error: MembersFailure,
 })
 
+/** How a passphrase is made: list words (the default) or digits like a PIN. */
+export const PassphraseFormat = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('words'), length: Schema.Int.check(Schema.isBetween({ minimum: 4, maximum: 10 })) }),
+  Schema.Struct({ kind: Schema.Literal('digits'), length: Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 16 })) }),
+]).annotate({
+  description:
+    "How the passphrase is made: `words` (4 to 10 words of a public list, 6 by default) or `digits` like a PIN (10 to 16). Digits need at least 10: a wrong one is slowed only by the installation-wide limit of 30 tries a minute, so over a link's 30 days fewer digits could be guessed.",
+})
+
 export const membersPassphrase = defineOperation({
   id: 'members.passphrase',
   kind: 'mutation',
@@ -432,8 +441,11 @@ export const membersPassphrase = defineOperation({
   asksAs: 'makes a passphrase that asks to join',
   exposure: ['default'],
   description:
-    'Makes a new six-word passphrase for an open invitation, to print on a card or say aloud: typed at <origin>/join it asks to join, and you still approve each browser by its match words (`notre members joins`). Shown once. Making another replaces it and turns away the browsers still waiting on that invitation; people who already joined stay. Installation owner only; needs the web sign-in plugin. Runs only when the person asked.',
-  input: Schema.Struct({ id: Schema.NonEmptyString.annotate({ description: 'The invitation id (`notre members invitations <org>`).' }) }),
+    'Makes a new passphrase for an open invitation (six words, or the `format` you pick: 4 to 10 words, or 10 to 16 digits like a PIN), to print on a card or say aloud: typed at <origin>/join it asks to join, and you still approve each browser by its match words (`notre members joins`). Shown once. Making another replaces it and turns away the browsers still waiting on that invitation; people who already joined stay. Installation owner only; needs the web sign-in plugin. Runs only when the person asked.',
+  input: Schema.Struct({
+    id: Schema.NonEmptyString.annotate({ description: 'The invitation id (`notre members invitations <org>`).' }),
+    format: Schema.optionalKey(PassphraseFormat),
+  }),
   output: Schema.Struct({
     invitation: Schema.String,
     passphrase: Schema.String,

@@ -37,6 +37,7 @@ import {
   membersLend,
   membersLent,
   membersPassphrase,
+  type PassphraseFormat,
   type MemberJoin,
   membersCandidates,
   membersInvitations,
@@ -693,7 +694,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
         })
 
       /** Calls the web sign-in plugin's half; off or refusing, the person reads why and what to do. */
-      const webHalf = (kernel: KernelShape, operation: string, input: { readonly invitation: string; readonly ttlSeconds?: number }) =>
+      const webHalf = (kernel: KernelShape, operation: string, input: { readonly invitation: string; readonly ttlSeconds?: number; readonly format?: typeof PassphraseFormat.Type }) =>
         Effect.gen(function* () {
           if (Option.isNone(yield* Effect.option(kernel.operation(operation))))
             return yield* failure('invalid', 'the web sign-in plugin is off', 'Turn it on with `notre plugins enable web-auth`, then try again.')
@@ -1609,6 +1610,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
                   invitation: invitation.id,
                   // It lives as long as the invitation, within the web plugin's one hour to thirty days.
                   ttlSeconds: Math.max(3600, Math.min(2_592_000, Math.floor((invitation.expiresAt - at) / 1000))),
+                  ...(input.format === undefined ? {} : { format: input.format }),
                 }),
               )
               if (Option.isNone(decoded)) return yield* failure('storage', 'the web sign-in plugin answered something else', 'Try again in a moment.')

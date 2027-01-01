@@ -194,33 +194,69 @@ export const wordCodeOf = (bytes: Uint8Array): string => {
 const byPrefix = new Map(matchWords.map(word => [word.slice(0, 4), word]))
 const known = new Set(matchWords)
 
+/** How a passphrase is made: list words, or digits like a PIN (plans/work/instance-invites.md IF10). */
+export interface PassphraseFormat {
+  readonly kind: 'words' | 'digits'
+  readonly length: number
+}
+
 /**
- * An installation invitation's passphrase (plans/work/instance-invites.md IF10): six words of this list. A secret, unlike
- * the match code: it is shown once, hashed slowly, and only ever asks to join.
+ * An installation invitation's passphrase (plans/work/instance-invites.md IF10): words of this list or a run of digits.
+ * A secret, unlike the match code: it is shown once, hashed slowly, and only ever asks to join.
  */
 export class Passphrase {
-  /** How many words a passphrase has: 6 × 11 bits = 66 bits, above the ~64 of IF10's five Diceware words. */
-  static readonly length = 6
+  /** Six words × 11 bits = 66 bits, above the ~64 of IF10's five Diceware words. */
+  static readonly defaultFormat: PassphraseFormat = { kind: 'words', length: 6 }
+  /** Four words (44 bits) at least; ten at most, past which nobody types it. */
+  static readonly words = { minimum: 4, maximum: 10 }
+  /**
+   * Ten digits at least: a wrong digit passphrase finds no row, so only the installation-wide limit of 30 tries a minute
+   * slows a guesser, and over a link's longest life of 30 days that is about 1.3 million tries, below 1 in 7,000 of 10^10.
+   */
+  static readonly digits = { minimum: 10, maximum: 16 }
 
-  /** Two random bytes per word, the low 11 bits picking it (2^16 is a multiple of 2^11, so no modulo bias). */
-  static readonly of = (bytes: Uint8Array): string =>
-    Array.from({ length: Passphrase.length }, (_unused, index) => {
-      const bits = (((bytes[index * 2] ?? 0) << 8) | (bytes[index * 2 + 1] ?? 0)) & 0x7ff
-      return matchWords[bits]
-    }).join(' ')
+  /** The random bytes one call of `of` needs: two per word, two per digit (one byte in 40 is thrown away). */
+  static readonly bytesFor = (format: PassphraseFormat): number => format.length * 2
 
   /**
-   * A typed passphrase, normalised to its six words joined by single spaces, or null when the text is not one: case,
-   * dashes, commas and extra spaces do not count, and a word's first four letters are enough (the list is built so they
-   * name one word). Anything else (a link, a six-character code) is left for the other readers.
+   * A passphrase of this format from random bytes, or null when too many bytes were thrown away to finish it (digits
+   * only; the caller draws again). Words take two bytes each, the low 11 bits picking one (2^16 is a multiple of 2^11, so
+   * no modulo bias); digits take one byte below 250 each, modulo 10.
    */
-  static readonly wordsOf = (typed: string): string | null => {
+  static readonly of = (bytes: Uint8Array, format: PassphraseFormat = Passphrase.defaultFormat): string | null => {
+    if (format.kind === 'words')
+      return Array.from({ length: format.length }, (_unused, index) => {
+        const bits = (((bytes[index * 2] ?? 0) << 8) | (bytes[index * 2 + 1] ?? 0)) & 0x7ff
+        return matchWords[bits]
+      }).join(' ')
+    const digits = Array.from(bytes)
+      .filter(byte => byte < 250)
+      .map(byte => String(byte % 10))
+      .slice(0, format.length)
+    return digits.length === format.length ? digits.join('') : null
+  }
+
+  /** How a passphrase is shown and printed: words as they are, digits in groups of four so they read aloud. */
+  static readonly shown = (passphrase: string): string => (/^\d+$/u.test(passphrase) ? (passphrase.match(/\d{1,4}/gu) ?? []).join(' ') : passphrase)
+
+  /**
+   * A typed passphrase, normalised (words joined by single spaces, digits run together), or null when the text is not
+   * one: case, dashes, dots, commas and extra spaces do not count, and a word's first four letters are enough (the list is
+   * built so they name one word). Anything else (a link, a six-character code) is left for the other readers.
+   */
+  static readonly read = (typed: string): string | null => {
+    const digits = typed.replace(/[\s,.-]+/gu, '')
+    if (/^\d+$/u.test(digits)) return digits.length >= Passphrase.digits.minimum && digits.length <= Passphrase.digits.maximum ? digits : null
     const words = typed
       .toLowerCase()
       .split(/[\s,.-]+/u)
       .filter(word => word !== '')
-    if (words.length !== Passphrase.length) return null
+    if (words.length < Passphrase.words.minimum || words.length > Passphrase.words.maximum) return null
     const full = words.map(word => (known.has(word) ? word : word.length >= 4 ? byPrefix.get(word.slice(0, 4)) : undefined))
     return full.every(word => word !== undefined) ? full.join(' ') : null
   }
+
+  /** The part of a normalised passphrase its lookup tag hashes: two words, or four digits. */
+  static readonly tagPart = (passphrase: string): string =>
+    /^\d+$/u.test(passphrase) ? passphrase.slice(0, 4) : passphrase.split(' ').slice(0, 2).join(' ')
 }

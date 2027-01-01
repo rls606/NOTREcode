@@ -100,19 +100,31 @@ const usesOf = (kernel: KernelShape) =>
   Effect.map(kernel.invoke(membersInvitations, { org: 'acme' }).pipe(withInvocation(root)), ([invitation]) => invitation?.uses)
 
 describe('the words of a passphrase', () => {
-  it('are six list words with 66 bits, and read back however they are typed', () => {
-    const passphrase = Passphrase.of(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]))
+  it('are six list words with 66 bits by default, and read back however they are typed', () => {
+    const passphrase = Passphrase.of(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])) ?? ''
     const words = passphrase.split(' ')
     assert.lengthOf(words, 6)
-    assert.strictEqual(Passphrase.wordsOf(passphrase.toUpperCase().replaceAll(' ', ' - ')), passphrase)
-    assert.strictEqual(Passphrase.wordsOf(words.map(word => word.slice(0, 4)).join(' ')), passphrase, 'four letters name one word')
+    assert.strictEqual(Passphrase.read(passphrase.toUpperCase().replaceAll(' ', ' - ')), passphrase)
+    assert.strictEqual(Passphrase.read(words.map(word => word.slice(0, 4)).join(' ')), passphrase, 'four letters name one word')
   })
 
-  it('leave links, six-character codes and near words to the other readers', () => {
-    assert.isNull(Passphrase.wordsOf('7K3M9Q'))
-    assert.isNull(Passphrase.wordsOf('http://localhost:3000/#join=abc'))
-    assert.isNull(Passphrase.wordsOf('zoo zoo zoo zoo zoo'), 'five words')
-    assert.isNull(Passphrase.wordsOf('zoo zoo zoo zoo zoo qqqq'), 'a word not on the list')
+  it('come as four to ten words, or ten to sixteen digits shown in groups of four', () => {
+    assert.lengthOf((Passphrase.of(new Uint8Array(8), { kind: 'words', length: 4 }) ?? '').split(' '), 4)
+    const digits = Passphrase.of(new Uint8Array([0, 1, 2, 250, 3, 4, 5, 6, 7, 8, 19, 255, 100]), { kind: 'digits', length: 10 })
+    assert.strictEqual(digits, '0123456789', 'a byte of 250 or more is thrown away, so every digit is equally likely')
+    assert.isNull(Passphrase.of(new Uint8Array([1, 2, 255]), { kind: 'digits', length: 10 }), 'too few bytes: the caller draws again')
+    assert.strictEqual(Passphrase.shown('0123456789'), '0123 4567 89')
+    assert.strictEqual(Passphrase.read('0123 4567-89'), '0123456789')
+    assert.strictEqual(Passphrase.tagPart('0123456789'), '0123')
+  })
+
+  it('leave links, six-character codes, short digit runs and near words to the other readers', () => {
+    assert.isNull(Passphrase.read('7K3M9Q'))
+    assert.isNull(Passphrase.read('482913'), 'a six-digit code is a one-time code')
+    assert.isNull(Passphrase.read('123456789'), 'nine digits are too few to be a passphrase')
+    assert.isNull(Passphrase.read('http://localhost:3000/#join=abc'))
+    assert.isNull(Passphrase.read('zoo zoo zoo'), 'three words')
+    assert.isNull(Passphrase.read('zoo zoo zoo zoo zoo qqqq'), 'a word not on the list')
   })
 })
 
@@ -330,6 +342,19 @@ describe("members.code and members.passphrase, every channel's way in", () => {
       const shown = yield* kernel.invoke(membersCode, { id: invited.invitation.id }).pipe(withInvocation(root))
       const signedIn = yield* type(kernel, shown.code, '198.51.100.5')
       assert.match(signedIn.participant.id, /^person:/)
+    }),
+  )
+
+  scenario('a passphrase of ten digits, like a PIN, asks to join as the words do', kernel =>
+    Effect.gen(function* () {
+      const invited = yield* invite(kernel)
+      const made = yield* kernel
+        .invoke(membersPassphrase, { id: invited.invitation.id, format: { kind: 'digits', length: 10 } })
+        .pipe(withInvocation(root))
+      assert.match(made.passphrase, /^\d{4} \d{4} \d{2}$/, 'shown in groups of four')
+      const waiting = yield* waitingOf(kernel, made.passphrase.replaceAll(' ', ''))
+      assert.strictEqual((yield* kernel.invoke(webRequestStatus, { requestId: waiting.requestId }))._tag, 'Pending', 'digits never sign in alone either')
+      assert.strictEqual(yield* refusalOf(kernel, made.passphrase.slice(0, 11) + (made.passphrase.endsWith('0') ? '1' : '0'), '198.51.100.7'), 'WebFailure')
     }),
   )
 

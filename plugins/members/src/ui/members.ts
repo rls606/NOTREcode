@@ -137,6 +137,7 @@ export const MembersMessage = UiSchema.TaggedEnum({
   Invited: { invitation: Schema.String, code: Schema.String, link: Schema.optionalKey(Schema.String) },
   /** How the friend gets in (IF8): the installation owner approves each browser, or hands over a one-time code. */
   ClickedPassphrase: {},
+  PickedPassphraseFormat: { value: Schema.String },
   PassphraseMade: { passphrase: Schema.String, joinUrl: Schema.String, expiresAt: Schema.Number, cancelled: Schema.Int },
   ClickedPrintCard: {},
   CardPrinted: { printed: Schema.Boolean },
@@ -405,20 +406,31 @@ export class MakeInviteQr extends Command.Service<MakeInviteQr>()('members-islan
   )
 }
 
+/** The passphrase formats the Members view offers: list words, or digits like a PIN (at least ten, see `PassphraseFormat`). */
+const passphraseFormats = [
+  { value: 'words-6', label: '6 words', format: { kind: 'words', length: 6 } },
+  { value: 'words-4', label: '4 words', format: { kind: 'words', length: 4 } },
+  { value: 'words-8', label: '8 words', format: { kind: 'words', length: 8 } },
+  { value: 'digits-10', label: '10 digits', format: { kind: 'digits', length: 10 } },
+  { value: 'digits-12', label: '12 digits', format: { kind: 'digits', length: 12 } },
+] as const
+const defaultPassphraseFormat = 'words-6'
+const passphraseFormatOf = (value: string) => passphraseFormats.find(option => option.value === value)?.format
+
 /**
- * `members.passphrase`: six words for the invitation just made, shown once. Typed at `/join` they only ask to join, and
- * a new one replaces the old and turns away the browsers still waiting on it, which the notice then counts.
+ * `members.passphrase`: words or digits for the invitation just made, shown once. Typed at `/join` they only ask to join,
+ * and a new one replaces the old and turns away the browsers still waiting on it, which the notice then counts.
  */
 export class MakePassphrase extends Command.Service<MakePassphrase>()('members-island/MakePassphrase', {
-  args: { invitation: Schema.String },
+  args: { invitation: Schema.String, format: Schema.String },
   success: MembersMessage,
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* KernelClient
 
-      return ({ invitation }: { readonly invitation: string }) =>
-        client.invoke(membersPassphrase, { id: invitation }).pipe(
+      return ({ invitation, format }: { readonly invitation: string; readonly format: string }) =>
+        client.invoke(membersPassphrase, { id: invitation, format: passphraseFormatOf(format) ?? passphraseFormats[0].format }).pipe(
           Effect.match({
             onSuccess: made =>
               MembersMessage.PassphraseMade({ passphrase: made.passphrase, joinUrl: made.joinUrl, expiresAt: made.expiresAt, cancelled: made.cancelled }),
@@ -850,6 +862,8 @@ const styles = {
   wayName: css.class({ gridArea: 'name', fontSize: 'sm', fontWeight: 'medium', color: 'fg' }),
   wayValue: css.class({ gridArea: 'value', minWidth: 0, margin: 0 }),
   wayActions: css.class({ gridArea: 'actions', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1 }),
+  /** The passphrase format picker: as wide as its longest choice, not the whole row. */
+  formatPick: css.class({ display: 'flex', alignItems: 'center', gap: 1 }),
   /** The way in that skips approval, set apart from the three that keep it. */
   apart: css.class({
     display: 'flex',
@@ -1008,6 +1022,8 @@ const MembersModel = Schema.Struct({
   passphrase: Schema.String,
   joinUrl: Schema.String,
   passphraseUntil: Schema.Number,
+  /** How the next passphrase is made, as a `passphraseFormats` value: six words unless the person picks another. */
+  passphraseFormat: Schema.String,
   /** The one-time code just made, and when it stops working. */
   oneTimeCode: Schema.String,
   oneTimeCodeUntil: Schema.Number,
@@ -1710,9 +1726,21 @@ const joinPageOf = (model: MembersModel): string => {
   return URL.canParse(model.link) ? `${new URL(model.link).origin}/join` : '/join'
 }
 
+/** What the picked format means for the person typing it and for a guesser, in one line. */
+const passphraseNote = (model: MembersModel): string => {
+  const format = passphraseFormatOf(model.passphraseFormat) ?? passphraseFormats[0].format
+  const at = joinPageOf(model)
+  if (format.kind === 'digits')
+    return `${format.length} digits your friend types at ${at}, like a PIN: quick on a phone, and never fewer than ten because digits are easier to guess than words.`
+  return format.length < 6
+    ? `${format.length} words your friend types at ${at}: quicker to type, easier to guess.`
+    : `${format.length} words your friend types at ${at}: easy to say aloud, hard to guess.`
+}
+
 /**
- * The third way (IF9): six words made on request, typed at `/join` or printed on a card like the Wi-Fi card of a guest
- * room; they only ask to join, so you still approve the two words their page shows.
+ * The third way (IF9): words or digits made on request, typed at `/join` or printed on a card like the Wi-Fi card of a
+ * guest room; they only ask to join, so you still approve the two words their page shows. Before one is made, the
+ * person picks its format, and the note says what that format means.
  */
 const passphraseWay = MembersDef.fragment((h, model: MembersModel) =>
   h.div
@@ -1722,7 +1750,16 @@ const passphraseWay = MembersDef.fragment((h, model: MembersModel) =>
     .children(
       h.span.class(styles.wayName).children('Passphrase'),
       model.passphrase === ''
-        ? h.p.class(classes(settingsNote, styles.wayValue)).children(`Six words your friend types at ${joinPageOf(model)}.`)
+        ? h.div.class(classes(styles.result, styles.wayValue)).children(
+            h.div.class(styles.formatPick).children(
+              SelectField(h, {
+                key: 'passphrase-format',
+                props: { id: 'members-passphrase-format', label: 'Passphrase format', value: model.passphraseFormat, options: passphraseFormats.map(({ value, label }) => ({ value, label })) },
+                onEmit: ({ value }) => MembersMessage.PickedPassphraseFormat({ value }),
+              }),
+            ),
+            h.p.attr('data-members-passphrase-note', model.passphraseFormat).class(settingsNote).children(passphraseNote(model)),
+          )
         : h.div.class(classes(styles.result, styles.wayValue)).children(
             h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
             h.p
@@ -1937,6 +1974,7 @@ export const MembersNoDeps = MembersDef.make({
       passphrase: '',
       joinUrl: '',
       passphraseUntil: 0,
+      passphraseFormat: defaultPassphraseFormat,
       oneTimeCode: '',
       oneTimeCodeUntil: 0,
     }).run(LoadMembers.make({ org: '' }), LoadLending.make()),
@@ -2107,7 +2145,9 @@ export const MembersNoDeps = MembersDef.make({
         error: '',
         ...($.model.roleName.trim() === name ? { roleName: '', roleOperations: '' } : {}),
       }).run(LoadMembers.make({ org: $.model.org })),
-    ClickedPassphrase: $ => $.evolve({ busy: true, notice: '', error: '' }).run(MakePassphrase.make({ invitation: $.model.invitation })),
+    ClickedPassphrase: $ =>
+      $.evolve({ busy: true, notice: '', error: '' }).run(MakePassphrase.make({ invitation: $.model.invitation, format: $.model.passphraseFormat })),
+    PickedPassphraseFormat: ($, { value }) => $.evolve({ passphraseFormat: passphraseFormatOf(value) === undefined ? defaultPassphraseFormat : value }),
     // The card carries the link's QR code too, so it is made with the passphrase if nobody opened it yet.
     PassphraseMade: ($, { passphrase, joinUrl, expiresAt, cancelled }) =>
       $.evolve({

@@ -348,7 +348,6 @@ const phraseFailuresPerInvitation = 10
 const phraseFailuresPerMinute = 30
 /** At most this many browsers wait on one invitation at once; the owner decides them or they expire in ten minutes. */
 const phraseWaitingPerInvitation = 5
-const passphraseBytes = 12
 
 /** A typed in-person code, normalised: case and separators do not count, and the ambiguous O, I and L read as 0 and 1. */
 const shortCodeOf = (typed: string): string | null => {
@@ -370,7 +369,7 @@ const tooManyPassphrases = (scope: string) =>
   })
 
 const wrongPassphrase = () =>
-  failure('this passphrase is not valid', 'Check the six words with the person who invited you; a passphrase stops working when they make a new one.')
+  failure('this passphrase is not valid', 'Check the passphrase with the person who invited you; a passphrase stops working when they make a new one.')
 
 const alreadyUsed = (sharer: string | null) =>
   failure(
@@ -700,8 +699,8 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
        * hash against it, so the answer takes as long as a wrong passphrase of a real invitation and timing tells nothing.
        */
       const decoyHash = yield* Effect.cached(passwords.hash('web-member-passphrase decoy, never a passphrase'))
-      /** The lookup key of a passphrase: its first two words, so a typed one finds its row without a slow hash per row. */
-      const passphraseTagOf = (words: string) => hash(`web-member-passphrase:${words.split(' ').slice(0, 2).join(' ')}`)
+      /** The lookup key of a passphrase: its first two words or four digits, so a typed one finds its row without a slow hash per row. */
+      const passphraseTagOf = (passphrase: string) => hash(`web-member-passphrase:${Passphrase.tagPart(passphrase)}`)
 
       /** These warnings name what a minting session will lack: an owner session already has `@ui` through its credential. */
       const exposureWarnings = (participant: Participant): Effect.Effect<ReadonlyArray<string>> =>
@@ -879,7 +878,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
               `Wait a minute and retry: one address gets ${String(failedRedeemsPerMinute)} failed redeems a minute (HTTP 429), and a fresh link comes from \`notre web sign-in\`.`,
             )
           const host = input.host?.toLowerCase()
-          const words = Passphrase.wordsOf(input.code)
+          const words = Passphrase.read(input.code)
           // A passphrase and a short code keep their own, tighter windows.
           if (words !== null || shortCodeOf(input.code) !== null) giveBackAttempt(misses, limitKey(address), at)
           if (words !== null) return yield* redeemPassphrase({ ...input, words, address, at, host })
@@ -1515,7 +1514,10 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           const at = yield* now
           const resolved = yield* originOf(input)
           const prefix = memberPrefixOf(input.invitation)
-          const passphrase = Passphrase.of(yield* random.randomBytes(passphraseBytes))
+          const format = input.format ?? Passphrase.defaultFormat
+          let passphrase: string | null = null
+          // Digits throw away one byte in forty; drawing again is rarer than one call in a thousand.
+          while (passphrase === null) passphrase = Passphrase.of(yield* random.randomBytes(Passphrase.bytesFor(format)), format)
           const passphraseHash = yield* passwords
             .hash(passphrase)
             .pipe(Effect.mapError(cause => failure(`the passphrase could not be hashed: ${cause.message}`, 'Try making the passphrase again.')))
@@ -1545,8 +1547,8 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             )
             .pipe(Effect.catchTag('SqlError', cause => Effect.fail(failure(cause.message, 'Try making the passphrase again.'))))
 
-          return { passphrase, joinUrl: `${resolved.origin}/join`, expiresAt, cancelled }
-        }).pipe(Effect.withSpan('web member passphrase'))
+          return { passphrase: Passphrase.shown(passphrase), joinUrl: `${resolved.origin}/join`, expiresAt, cancelled }
+        }).pipe(Effect.withSpan('web member passphrase', { attributes: { kind: input.format?.kind ?? 'words' } }))
 
       /**
        * An approved member join: the person is admitted first, as the installation owner (`members.admit` is idempotent

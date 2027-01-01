@@ -76,9 +76,11 @@ timer, Signed-in browsers and Phone lock, Pair a phone and Access requests.
   minted the link; the page reads and drops both fragments the same way and `/web/login` redeems both. A join always
   waits for the installation owner's approval (`members.joinDecide`).
 - `web.memberPassphrase` and `web.memberCode` are the same plumbing (IF8–IF10), Internal, installation owner only.
-  A passphrase is six words of the BIP-39 list (66 bits), typed at `<origin>/join` like a Wi-Fi password. It only asks to
-  join: the browser waits with two match words for the owner. It is stored as a tag (hash of its first two words, to find
-  the row) and a PBKDF2 hash; typing it never spends the invitation (`members.admit` does, at approval). Wrong tries are
+  A passphrase is six words of the BIP-39 list (66 bits) unless the caller picks another `format`: 4 to 10 words, or 10
+  to 16 digits like a PIN, shown in groups of four. Digits start at ten because a wrong one finds no row, so only the
+  limit of 30 tries a minute from everywhere slows a guesser: about 1.3 million tries over a link's 30 days, below 1 in
+  7,000 of 10^10. It is typed at `<origin>/join` like a Wi-Fi password and only asks to join: the browser waits with two
+  match words for the owner. It is stored as a tag (hash of its first two words or four digits, to find the row) and a PBKDF2 hash; typing it never spends the invitation (`members.admit` does, at approval). Wrong tries are
   refused after 5 per address per 15 minutes, 10 per invitation per 15 minutes, or 30 a minute from everywhere, and at
   most 5 browsers wait on one invitation. Making a new passphrase replaces the old one and turns away every browser still
   waiting on that invitation. A one-time code (six characters, fifteen minutes, one use) is the owner's approval: it

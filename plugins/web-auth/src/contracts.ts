@@ -750,6 +750,15 @@ export const webMemberCode = defineOperation({
   error: WebFailure,
 })
 
+/** How a passphrase is made: list words (the default) or digits like a PIN. */
+export const MemberPassphraseFormat = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('words'), length: Schema.Int.check(Schema.isBetween({ minimum: 4, maximum: 10 })) }),
+  Schema.Struct({ kind: Schema.Literal('digits'), length: Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 16 })) }),
+]).annotate({
+  description:
+    "How the passphrase is made: `words` (4 to 10 words of a public list, 6 by default) or `digits` like a PIN (10 to 16). Digits need at least 10: a wrong one is slowed only by the installation-wide limit of 30 tries a minute, so over a link's 30 days fewer digits could be guessed.",
+})
+
 /**
  * IF9–IF10: the passphrase of one members invitation, typed at `<origin>/join` like a Wi-Fi password. Typing it only asks
  * to join: the browser waits with two match words until the installation owner approves. Each call makes a new one and
@@ -761,11 +770,12 @@ export const webMemberPassphrase = defineOperation({
   // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
   confidential: true,
   description:
-    'Make a new passphrase (six words) for one members invitation: typed at <origin>/join it asks to join, and the installation owner still approves each browser. Shown once, stored only as a slow hash; making another replaces it and turns away the browsers still waiting on that invitation, never the people who joined. Installation owner only; members.passphrase calls it. Runs only when the person asked.',
+    'Make a new passphrase (six words unless `format` says otherwise) for one members invitation: typed at <origin>/join it asks to join, and the installation owner still approves each browser. Shown once, stored only as a slow hash; making another replaces it and turns away the browsers still waiting on that invitation, never the people who joined. Installation owner only; members.passphrase calls it. Runs only when the person asked.',
   input: Schema.Struct({
     invitation: MemberInvitation,
     /** How long the passphrase works (1 hour to 30 days), like the invitation. */
     ttlSeconds: Schema.Int.check(Schema.isBetween({ minimum: 3600, maximum: 2_592_000 })),
+    format: Schema.optionalKey(MemberPassphraseFormat),
     origin: Schema.optionalKey(WebUrl),
     sharer: Schema.optionalKey(Bounded(100)),
   }),

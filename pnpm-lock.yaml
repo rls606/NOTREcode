@@ -7843,6 +7843,9 @@ importers:
       '@notrecode/storage':
         specifier: workspace:*
         version: link:../../../packages/storage
+      '@notrecode/texts':
+        specifier: workspace:*
+        version: link:../../texts
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -11960,6 +11963,36 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.2
+
+  plugins/texts:
+    dependencies:
+      '@notrecode/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@notrecode/runtime-contracts':
+        specifier: workspace:*
+        version: link:../../packages/runtime-contracts
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/texts/test:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      '@notrecode/kernel':
+        specifier: workspace:*
+        version: link:../../../packages/kernel
+      '@notrecode/runtime-contracts':
+        specifier: workspace:*
+        version: link:../../../packages/runtime-contracts
+      '@notrecode/texts':
+        specifier: workspace:*
+        version: link:..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
 
   plugins/themes:
     dependencies:

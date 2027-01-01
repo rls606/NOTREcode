@@ -2,6 +2,7 @@ import { contribute, contributeEach, type EachContribution } from '@notrecode/ke
 import { definePlugin } from '@notrecode/kernel/plugin'
 import { whenLoaded } from '@notrecode/kernel/when-loaded'
 import { exposeTools } from '@notrecode/runtime-contracts/exposure'
+import { contributeTexts } from '@notrecode/runtime-contracts/texts-contribution'
 import { contributeUi } from '@notrecode/runtime-contracts/ui'
 import { Clock, Context, Effect, Layer, Option, Ref, Schema } from 'effect'
 import { keepAwakeRelease, keepAwakeStatus, keepAwakeWatch } from './contracts.ts'
@@ -10,6 +11,7 @@ import { keepAwakeExposureEntries } from './exposures.ts'
 import { type InhibitorCommands, SleepInhibitor, systemInhibitorLayer } from './inhibitor.ts'
 import { defaultWatched, type KeepAwakeWatch, type SleepWatchSettings } from './settings.ts'
 import { type HostResumption, type InjectedEntry, SleepResume, type SleepSample } from './sleep-resume.ts'
+import { keepAwakeCatalogues, keepAwakeTexts } from './texts.ts'
 import { keepAwakeChip, keepAwakeStatusItem } from './ui-metadata.ts'
 
 /**
@@ -130,6 +132,8 @@ export const keepAwakePlugin = (options: KeepAwakeOptions = {}) =>
         // The status-bar chip (`statusbar.items`): a kernel without the layout plugin skips the declaration and still loads.
         contributeUi({ plugin: 'keep-awake', entries: [keepAwakeChip, keepAwakeStatusItem] }),
         whenLoaded(exposeTools({ name: 'keep-awake', entries: keepAwakeExposureEntries })),
+        // Its words and its French, for the `texts` plugin: a kernel without it shows the English in the code.
+        contributeTexts({ texts: keepAwakeTexts, layers: keepAwakeCatalogues }),
         ...(options.watched ?? defaultWatched).map(watch => observe({ watch, keepAwake })),
         // The agent loop is another plugin: `contributeEach` selects its operation by id, so keep-awake loads without
         // it. Only the newest resumption inside its notice window is offered, and the loop posts what changed once.

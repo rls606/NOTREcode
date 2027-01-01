@@ -2,6 +2,8 @@ import { Host } from '@notrecode/host'
 import { Context, Effect, Exit, Layer, Option, Ref, Scope } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 import type { InhibitorKind } from './contracts.ts'
+import type { Text } from '@notrecode/runtime-contracts/texts'
+import { keepAwakeTexts } from './texts.ts'
 
 /** What one hold asks the OS: why the machine must stay awake, and which kinds of sleep to prevent. */
 export interface InhibitorRequest {
@@ -32,6 +34,10 @@ export interface InhibitorUnavailable {
   readonly summary: string
   /** What to change so a long run is not cut short by sleep. */
   readonly hint: string
+  /** `summary` as a text, for a reader in another language. */
+  readonly text: Text
+  /** `hint` as a text. */
+  readonly hintText: Text
 }
 
 /**
@@ -66,15 +72,17 @@ export interface InhibitorInvocation {
 }
 
 const hints = {
-  caffeinate: 'caffeinate ships with macOS; check `command -v caffeinate`. Meanwhile a long run may be cut short if the machine sleeps.',
-  'systemd-inhibit': 'systemd-inhibit ships with systemd; check `command -v systemd-inhibit`. Meanwhile a long run may be cut short if the machine sleeps.',
-  powershell:
-    'Windows keeps the machine awake through PowerShell calling SetThreadExecutionState; check that `powershell` is on PATH. Meanwhile a long run may be cut short if the machine sleeps.',
-  none: 'No sleep inhibitor is known for this platform, so a long run may be cut short if the machine sleeps.',
+  caffeinate: keepAwakeTexts.hintCaffeinate,
+  'systemd-inhibit': keepAwakeTexts.hintSystemd,
+  powershell: keepAwakeTexts.hintPowershell,
+  none: keepAwakeTexts.hintNone,
 }
 
-/** The fix a person applies when the tool this platform would hold cannot start. */
-const hintOf = (kind: InhibitorKind): string => hints[kind]
+/** Why a hold could not start and the fix a person applies, as texts; `summary` and `hint` are their English. */
+const unavailableOf = (kind: InhibitorKind, text: Text): InhibitorUnavailable => {
+  const hintText = hints[kind]()
+  return { summary: text.en, hint: hintText.en, text, hintText }
+}
 
 /** `--why` and the other one-line reason arguments: one line, bounded, with no control characters. */
 const whyText = (reason: string): string => {
@@ -172,7 +180,7 @@ const heldChild = Effect.fn('held child')(function* (options: {
   readonly spawner: ChildProcessSpawner.ChildProcessSpawner['Service']
   readonly invocation: InhibitorInvocation
   readonly lifetime: Scope.Scope
-  readonly onUnavailable: (message: string) => Effect.Effect<void>
+  readonly onUnavailable: (text: Text) => Effect.Effect<void>
 }): Effect.fn.Return<InhibitorHandle> {
   const childScope = yield* Scope.make()
   // The generation's scope owns the child too, so an unload kills it even if a release never ran.
@@ -184,7 +192,7 @@ const heldChild = Effect.fn('held child')(function* (options: {
     Scope.provide(childScope),
     Effect.map(Option.some),
     Effect.catchTag('PlatformError', error =>
-      Effect.as(options.onUnavailable(`the sleep inhibitor ${options.invocation.command} could not start (${error.message})`), Option.none()),
+      Effect.as(options.onUnavailable(keepAwakeTexts.couldNotStart({ command: options.invocation.command, error: error.message })), Option.none()),
     ),
   )
   if (Option.isNone(spawned)) {
@@ -209,25 +217,25 @@ export const systemInhibitorLayer = (options: { readonly commands?: InhibitorCom
       const kind = kindOf(host.platform)
       // A platform with no tool cannot hold anything, and that is knowable before work starts: say so up front.
       const unavailable = yield* Ref.make<Option.Option<InhibitorUnavailable>>(
-        kind === 'none' ? Option.some({ summary: `no sleep inhibitor for ${host.platform}`, hint: hintOf(kind) }) : Option.none(),
+        kind === 'none' ? Option.some(unavailableOf(kind, keepAwakeTexts.noInhibitor({ platform: host.platform }))) : Option.none(),
       )
 
       /**
        * Keeps the reason in the status, and logs it below the default level: a command that answered its turn must not
        * print a warning about an optional tool. `notre doctor` and `keepAwake.status` report it with the fix.
        */
-      const onUnavailable = (summary: string) =>
+      const onUnavailable = (text: Text) =>
         Effect.gen(function* () {
-          const failure: InhibitorUnavailable = { summary, hint: hintOf(kind) }
+          const failure = unavailableOf(kind, text)
           yield* Ref.set(unavailable, Option.some(failure))
-          yield* Effect.logDebug(summary, { hint: failure.hint })
+          yield* Effect.logDebug(failure.summary, { hint: failure.hint })
         })
 
       const hold = (request: InhibitorRequest): Effect.Effect<InhibitorHandle> =>
         Effect.gen(function* () {
           const invocation = invocationOf({ platform: host.platform, pid: host.pid, request, commands: options.commands })
           if (invocation === null) {
-            yield* onUnavailable(`no sleep inhibitor for ${host.platform}`)
+            yield* onUnavailable(keepAwakeTexts.noInhibitor({ platform: host.platform }))
             return { release: Effect.void }
           }
           return yield* heldChild({ spawner, invocation, lifetime, onUnavailable })

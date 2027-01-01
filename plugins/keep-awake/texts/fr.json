@@ -1,0 +1,62 @@
+{
+  "keep-awake.heldBy": {
+    "message": "◐ retenue par {tool}",
+    "source": "ld0mcv"
+  },
+  "keep-awake.holding": {
+    "message": "{count, plural, one {un travail la retient} many {# travaux la retiennent} other {# travaux la retiennent}} · jusqu’à sa fin",
+    "source": "1p2h74i"
+  },
+  "keep-awake.runningUnheld": {
+    "message": "! du travail tourne, rien ne la retient",
+    "source": "1e96hbm"
+  },
+  "keep-awake.notHeld": {
+    "message": "{tool} ne l’a pas retenue",
+    "source": "g2iup"
+  },
+  "keep-awake.idle": {
+    "message": "○ rien ne garde cette machine éveillée",
+    "source": "1acrwc5"
+  },
+  "keep-awake.idleDetail": {
+    "message": "{tool} n’est pas retenu",
+    "source": "j4lv2r"
+  },
+  "keep-awake.pluginOff": {
+    "message": "{tool} · le plugin est désactivé",
+    "source": "1mmpm0p"
+  },
+  "keep-awake.noInhibitorTool": {
+    "message": "aucun outil anti-veille",
+    "source": "c5lav7"
+  },
+  "keep-awake.since": {
+    "message": "depuis {age}",
+    "source": "9nue26"
+  },
+  "keep-awake.noInhibitor": {
+    "message": "aucun outil anti-veille pour {platform}",
+    "source": "1efvm85"
+  },
+  "keep-awake.couldNotStart": {
+    "message": "l’outil anti-veille {command} n’a pas pu démarrer ({error})",
+    "source": "1ymapcb"
+  },
+  "keep-awake.hintCaffeinate": {
+    "message": "caffeinate est fourni avec macOS ; vérifiez `command -v caffeinate`. En attendant, une longue exécution peut être coupée si la machine se met en veille.",
+    "source": "1bozayp"
+  },
+  "keep-awake.hintSystemd": {
+    "message": "systemd-inhibit est fourni avec systemd ; vérifiez `command -v systemd-inhibit`. En attendant, une longue exécution peut être coupée si la machine se met en veille.",
+    "source": "1nd7hch"
+  },
+  "keep-awake.hintPowershell": {
+    "message": "Windows garde la machine éveillée via PowerShell et SetThreadExecutionState ; vérifiez que `powershell` est dans le PATH. En attendant, une longue exécution peut être coupée si la machine se met en veille.",
+    "source": "1nhmajo"
+  },
+  "keep-awake.hintNone": {
+    "message": "Aucun outil anti-veille n’est connu pour cette plateforme : une longue exécution peut être coupée si la machine se met en veille.",
+    "source": "v121p9"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@notrecode/texts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./catalogue": "./src/catalogue.ts",
+    "./contracts": "./src/contracts.ts",
+    "./language": "./src/language.ts",
+    "./plugin": "./src/plugin.ts"
+  },
+  "dependencies": {
+    "@notrecode/kernel": "workspace:*",
+    "@notrecode/runtime-contracts": "workspace:*",
+    "effect": "catalog:"
+  },
+  "notrecode": {
+    "id": "texts",
+    "name": "Texts",
+    "description": "The words notrecode shows, in every language: each plugin's translations, your rewordings, and a check of what is missing or stale."
+  }
+}

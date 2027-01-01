@@ -866,6 +866,19 @@ const styles = {
   wayActions: css.class({ gridArea: 'actions', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1 }),
   /** The passphrase format picker: as wide as its longest choice, not the whole row. */
   formatPick: css.class({ display: 'flex', alignItems: 'center', gap: 1 }),
+  /** A one-time code said aloud: large, spaced, as wide as itself, with where it is typed beside it. */
+  codeRow: css.class({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1 }),
+  bigCode: css.class({
+    margin: 0,
+    fontFamily: 'mono',
+    fontSize: 'xl',
+    fontWeight: 'semibold',
+    letterSpacing: 'open',
+    paddingInline: 2,
+    paddingBlock: 1,
+    backgroundColor: 'bg-muted',
+    borderRadius: 'sm',
+  }),
   /** The way in that skips approval, set apart from the three that keep it. */
   apart: css.class({
     display: 'flex',
@@ -1553,8 +1566,8 @@ const inviteForm = MembersDef.fragment((h, model: MembersModel) => {
   const createRow = h.div.class(styles.form).children(
     Button(h, { props: { type: 'button', disabled: model.busy || needsProject }, onPress: MembersMessage.ClickedInvite() })
       .attr('data-members-action', 'invite')
-      .class(model.link === '' ? buttonClasses.primarySm : buttonClasses.secondarySm)
-      .children(model.link === '' ? 'Create invitation' : 'Create another'),
+      .class(buttonClasses.primarySm)
+      .children('Create invitation'),
     needsProject ? h.span.class(settingsNote).children('Pick at least one project for a friend.') : [],
   )
   return h.div
@@ -1600,10 +1613,9 @@ const inviteForm = MembersDef.fragment((h, model: MembersModel) => {
         ),
       ),
       projectPicks(h, model),
-      // Before a link exists its button ends the form; once made, the link comes first and Create another follows it.
+      // Before a link exists its button ends the form; once made, Create another sits in the share block's head.
       model.link === '' ? createRow : [],
       inviteResult(h, model),
-      model.link === '' ? [] : createRow,
       joinsView(h, model),
     )
 })
@@ -1678,7 +1690,13 @@ const inviteResult = MembersDef.fragment((h, model: MembersModel) => {
     .class(styles.share)
     .children(
       h.div.class(styles.result).children(
-        h.h4.class(styles.heading).children('Share the invitation'),
+        h.div.class(styles.headRow).children(
+          h.h4.class(styles.heading).children('Share the invitation'),
+          Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedInvite() })
+            .attr('data-members-action', 'invite')
+            .class(buttonClasses.secondarySm)
+            .children('Create another'),
+        ),
         h.p
           .class(styles.meta)
           .children(
@@ -1810,8 +1828,10 @@ const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
       model.oneTimeCode === ''
         ? []
         : [
-            h.p.class(classes(styles.code, styles.secret)).children(model.oneTimeCode),
-            h.p.class(styles.meta).children(h.span.children(`Typed at ${joinPageOf(model)}`)),
+            h.div.class(styles.codeRow).children(
+              h.p.class(styles.bigCode).children(model.oneTimeCode),
+              h.p.class(styles.meta).children(h.span.children(`Typed at ${joinPageOf(model)}`)),
+            ),
           ],
     ),
 )

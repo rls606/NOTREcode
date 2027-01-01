@@ -117,7 +117,7 @@ const membersAt = (viewport: Viewport) =>
     yield* Effect.promise(() => page.locator('[data-members-action="add"]').click())
     yield* seeDrawn(page, '[data-member="bea"]')
     const added = yield* Effect.promise(() => page.locator('[data-member="bea"]').innerText())
-    assert.include(added, 'member', 'the added participant carries the role the form named')
+    assert.include(added, 'Member', 'the added participant carries the role the form named, as its label')
     assert.include(added, 'token', 'the roster names where the member came from')
     yield* shoot('02-roster')
 
@@ -142,13 +142,18 @@ const membersAt = (viewport: Viewport) =>
     yield* Effect.promise(() => page.locator('[data-select-option="member-role-bea"][data-value="viewer"]').click())
     yield* Effect.promise(() => page.locator('#member-role-bea', { hasText: 'viewer' }).waitFor({ state: 'visible', timeout: 30_000 }))
 
-    // Invite: a code, shown once, for the role the invitation names.
+    // Invite: a `#join=` link, shown once, for the role the invitation names.
     yield* pickOption(page, 'members-invite-role', 'viewer')
     if (viewport.touch === true) yield* seeTouchTarget(page, '[data-members-action="invite"]')
     yield* Effect.promise(() => page.locator('[data-members-action="invite"]').click())
     yield* seeDrawn(page, '[data-members-code]')
-    const code = yield* membersCode(page)
-    assert.match(code, /^Shown once: \S+$/u, `the invitation code is drawn once: ${code}`)
+    const link = yield* membersCode(page)
+    assert.isTrue(/\/#join=[A-Za-z0-9_-]{43}$/u.test(link), 'the invitation is drawn as a #join= link')
+    assert.strictEqual(
+      yield* Effect.promise(() => page.locator('[data-members-once]').innerText()),
+      'Shown once: copy it now.',
+      'the link says it is shown once',
+    )
     yield* shoot('03-invited')
 
     // Remove: the row is gone from the roster the island reloads.

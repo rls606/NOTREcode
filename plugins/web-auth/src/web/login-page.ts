@@ -271,6 +271,10 @@ const styles = {
   // The join page holds one field: it sits in the middle of the screen, as a meeting or quiz join page does, not at the
   // top of an empty one.
   joinPage: css.class({ minHeight: '100dvh', justifyContent: 'center' }),
+  /** The join page's one field: a size up, so a code or passphrase copied by hand reads back as typed. */
+  joinInput: css.class({ height: 'tap', fontSize: 'lg' }),
+  /** Join before anything is typed: quieter than a live button, so it does not read as the next step. */
+  joinSubmit: css.class({ _disabled: { opacity: 0.4, cursor: 'default' } }),
   title: css.class({ margin: 0, fontSize: 'lg', fontWeight: 'semibold' }),
   lead: css.class({ margin: 0, color: 'fg-muted', fontSize: 'sm' }),
   command: css.class({
@@ -728,7 +732,9 @@ export const LoginNoDeps = LoginDef.make({
               .attr('maxlength', joining ? '200' : '400')
               // The join page has nothing else to do: the caret waits in its field.
               .attr('autofocus', joining ? '' : undefined)
-              .class(styles.input)
+              // The three shapes it takes: a six-character code, words, or digits like a PIN.
+              .attr('placeholder', joining ? '6-character code, words or digits' : undefined)
+              .class(joining ? `${styles.input} ${styles.joinInput}` : styles.input)
               .value(model.code)
               .on('input', ({ value }) => LoginMessage.TypedCode({ value })),
           ),
@@ -737,7 +743,7 @@ export const LoginNoDeps = LoginDef.make({
           // Join stays quiet until something is typed; the owner's Sign in keeps its own rules.
           Button(h, { props: { type: 'button', disabled: joining && model.code.trim() === '' }, onPress: LoginMessage.Submitted() })
             .attr('id', joining ? 'join-submit' : 'login-submit')
-            .class(joining ? buttonClasses.primary : buttonClasses.secondary)
+            .class(joining ? `${buttonClasses.primary} ${styles.joinSubmit}` : buttonClasses.secondary)
             .children(joining ? 'Join' : 'Sign in'),
         error === '' ? h.p.attr('id', 'login-error') : h.p.attrs({ id: 'login-error', role: 'alert' }).class(inlineError).children(`${error} — ${hint}`),
       )

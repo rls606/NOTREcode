@@ -494,7 +494,7 @@ export class PrintInviteCard extends Command.Service<PrintInviteCard>()('members
             const code = page.createElement('img')
             code.src = image
             code.alt = 'QR code of the invitation link'
-            Object.assign(code.style, { width: '56mm', height: '56mm', margin: '6mm auto', display: 'block' })
+            Object.assign(code.style, { width: '72mm', height: '72mm', margin: '2mm auto 4mm', display: 'block' })
             Object.assign(page.body.style, { fontFamily: 'system-ui, sans-serif', textAlign: 'center', color: '#000', padding: '10mm' })
             page.body.append(
               line('h1', input.title, { fontSize: '22pt', margin: '0 0 4mm' }),
@@ -502,8 +502,10 @@ export class PrintInviteCard extends Command.Service<PrintInviteCard>()('members
               line('p', input.address, { fontSize: '14pt', fontFamily: 'ui-monospace, monospace', margin: '1mm 0 5mm', overflowWrap: 'anywhere' }),
               line('p', 'and type the passphrase', { fontSize: '11pt', margin: '0' }),
               line('p', input.passphrase, { fontSize: '18pt', fontWeight: '600', margin: '1mm 0 0', lineHeight: '1.4' }),
+              // The second way in reads before its code, as on a Wi-Fi card, so the code is not taken for a logo.
+              line('p', 'or scan this code with a phone camera', { fontSize: '11pt', margin: '5mm 0 0' }),
               code,
-              line('p', 'or scan the code with a phone camera. The person who invited you still approves you.', { fontSize: '11pt', margin: '0' }),
+              line('p', 'The person who invited you still approves you.', { fontSize: '11pt', margin: '0' }),
               line('p', `The passphrase works until ${input.until}.`, { fontSize: '11pt', margin: '3mm 0 0' }),
             )
             card.addEventListener('afterprint', () => card.close())
@@ -1069,6 +1071,8 @@ const operationsLabel = (operations: ReadonlyArray<string>): string => {
 const isOpen = (now: number) => (invitation: Invitation) => invitation.uses < invitation.maxUses && invitation.revokedAt === null && invitation.expiresAt > now
 
 const day = (at: number) => new Date(at).toISOString().slice(0, 10)
+/** A day as a printed card says it, with its month spelled out (1 January 1970), so nobody reads 03-04 the wrong way. */
+const dayInWords = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** The organization's projects: threads with one of these `project`s follow its members and roles. */
 const projectsView = MembersDef.fragment((h, model: MembersModel) =>
@@ -2167,7 +2171,7 @@ export const MembersNoDeps = MembersDef.make({
           title: `Join ${orgName($.model, $.model.org)}`,
           address: $.model.joinUrl,
           passphrase: $.model.passphrase,
-          until: day($.model.passphraseUntil),
+          until: dayInWords($.model.passphraseUntil),
           link: $.model.link,
         }),
       ),

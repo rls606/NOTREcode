@@ -624,7 +624,7 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
           title: 'Join Acme',
           address: 'https://box.example/join',
           passphrase: 'amber fox lamp river stone tulip',
-          until: '1970-01-01',
+          until: '1 January 1970',
           link,
         }),
       )

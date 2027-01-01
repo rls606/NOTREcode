@@ -116,6 +116,7 @@ describe('the join page', () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(LoginNoDeps, { mode: 'join' })
       s.expect(byId('join-code')).toHaveAttribute('autofocus', '')
+      s.expect(byId('join-code')).toHaveAttribute('placeholder', '6-character code, words or digits')
       s.expect(byId('login-host')).toHaveText(/^You are joining /)
       s.expect(byId('join-submit')).toBeDisabled()
       s.type(byId('join-code'), '   ')

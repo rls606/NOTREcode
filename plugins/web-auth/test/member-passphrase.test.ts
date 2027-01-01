@@ -5,7 +5,7 @@ import { withInvocation } from '@notrecode/kernel/invocation'
 import { type KernelShape } from '@notrecode/kernel/kernel-service'
 import { agent, human } from '@notrecode/kernel-test/invocation'
 import { SqlitePlatform } from '@notrecode/storage/platform-sqlite'
-import { Effect, FileSystem, Option, Path } from 'effect'
+import { Effect, FileSystem, Option, Path, Tracer } from 'effect'
 import { TestClock } from 'effect/testing'
 import { makeMembersPlugin } from '@notrecode/members'
 import {
@@ -93,7 +93,7 @@ const nearMiss = (passphrase: string): string => {
   return [...words.slice(0, -1), last].join(' ')
 }
 
-/** Six real words that are not the passphrase: refused at the tag, before any slow hash. */
+/** Six real words that are not the passphrase: their tag finds no row, so only the decoy hash runs. */
 const stranger = 'zoo zoo zoo zoo zoo zoo'
 
 const usesOf = (kernel: KernelShape) =>
@@ -146,6 +146,32 @@ describe('joining the installation with a passphrase', () => {
         assert.strictEqual(yield* refusalOf(kernel, stranger), 'WebFailure')
         yield* waitingOf(kernel, made.passphrase)
         assert.strictEqual(yield* usesOf(kernel), 0)
+      }),
+    slowHashTimeout,
+  )
+
+  scenario(
+    'a passphrase whose tag finds no row still runs one slow hash, against the decoy, so timing does not tell it apart',
+    kernel =>
+      Effect.gen(function* () {
+        const invited = yield* invite(kernel)
+        const made = yield* passphraseFor(kernel, invited.invitation.id)
+        const checks: Array<unknown> = []
+        const recording = Tracer.make({
+          span: options => {
+            const span = new Tracer.NativeSpan(options)
+            if (options.name === 'web passphrase check') checks.push(span)
+            return span
+          },
+        })
+        const decoysOf = (words: string) =>
+          Effect.gen(function* () {
+            checks.length = 0
+            yield* refusalOf(kernel, words).pipe(Effect.provideService(Tracer.Tracer, recording))
+            return checks.map(span => (span as Tracer.NativeSpan).attributes.get('decoy'))
+          })
+        assert.deepStrictEqual(yield* decoysOf(stranger), [true], 'no row: one check, against the decoy')
+        assert.deepStrictEqual(yield* decoysOf(nearMiss(made.passphrase)), [false], 'a row: one check, against its hash')
       }),
     slowHashTimeout,
   )

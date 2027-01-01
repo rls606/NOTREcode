@@ -1003,6 +1003,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             yield* decoyHash.pipe(
               Effect.flatMap(decoy => passwords.verify(input.words, decoy)),
               Effect.catch(() => Effect.succeed(false)),
+              Effect.withSpan('web passphrase check', { attributes: { decoy: true } }),
             )
             return yield* wrongPassphrase()
           }
@@ -1010,7 +1011,9 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             const prefix = row.consumed.prefix ?? ''
             if (!takeAttempt(phraseMissesOfInvitation, prefix, at, codeWindowMillis, phraseFailuresPerInvitation))
               return yield* tooManyPassphrases('for this invitation')
-            const right = yield* passwords.verify(input.words, row.passphraseHash).pipe(Effect.catch(() => Effect.succeed(false)))
+            const right = yield* passwords
+              .verify(input.words, row.passphraseHash)
+              .pipe(Effect.catch(() => Effect.succeed(false)), Effect.withSpan('web passphrase check', { attributes: { decoy: false } }))
             if (!right) continue
             giveBackAttempt(phraseMissesOfInvitation, prefix, at)
             giveBackAttempt(phraseMisses, limitKey(address), at)

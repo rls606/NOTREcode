@@ -6,7 +6,7 @@ import { migrate } from '@notrecode/storage'
 import { SqlitePlatform } from '@notrecode/storage/platform-sqlite'
 import { threadsPlugin } from '@notrecode/threads'
 import * as NodeCrypto from '@effect/platform-node/NodeCrypto'
-import { Context, Effect, type FileSystem, Layer, type Path, PubSub, type Scope } from 'effect'
+import { Context, Effect, type FileSystem, Layer, Option, type Path, PubSub, type Scope } from 'effect'
 import type { SecureRandom } from 'effect/crypto'
 import { HttpClient } from 'effect/http'
 import type { ChildProcessSpawner } from 'effect/process'
@@ -14,9 +14,10 @@ import { FetchHttpClient } from 'effect/http'
 import { SqlClient } from 'effect/sql'
 import { identitiesEnsure, type SignedHostRecord } from './contracts.ts'
 import { KeyIdentities, type KeyIdentity } from '@notrecode/runtime-contracts/key-identity'
+import { RelayPeerApp } from '@notrecode/runtime-contracts/relay-portals'
 import { nodeFederationLayer } from './platform.ts'
 import { type FederationOptions, makeFederationPlugin } from './plugin.ts'
-import { bindFederationServer } from './server.ts'
+import { bindFederationServer, makeFederationApp } from './server.ts'
 import { FederationEvents, LocalInstallation, layerFederationEvents } from './services.ts'
 import { installationIdentity, makeFederationStore, migrations } from './store.ts'
 
@@ -84,6 +85,11 @@ export const startInstallation = Effect.fn('federation installation')(function* 
       Effect.provideService(LocalInstallation, { identity: installation, url }),
       Effect.provideService(FederationEvents, events),
       Effect.provideService(HttpClient.HttpClient, peerClient),
+      // A relay plugin in this kernel serves paired installations the same peer app, without importing federation's code.
+      Effect.provideService(RelayPeerApp, {
+        app: kernel =>
+          Effect.succeed(Option.some(makeFederationApp({ kernel, identities, installation, events, requestWindowMs: options.requestWindowMs }))),
+      }),
       // One bus per installation, as a runtime profile provides it: every plugin of this kernel shares its feeds.
       Effect.provideServiceEffect(EventBus, EventBuses.inProcess()),
     )

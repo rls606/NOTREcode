@@ -55,7 +55,6 @@
     "plugins/processes/src/processes.ts → @notrecode/inbox/osc",
     "plugins/processes/src/processes.ts → @notrecode/leftovers",
     "plugins/processes/src/supervisor-plugin.ts → @notrecode/leftovers",
-    "plugins/relay/src/plugin.ts → @notrecode/federation",
     "plugins/reviews/src/ui/review.ts → @notrecode/annotations/anchor",
     "plugins/reviews/src/ui/review.ts → @notrecode/workspace/vcs-source-contracts",
     "plugins/secret-vaults/src/vault-backend.ts → @notrecode/secret-stores",

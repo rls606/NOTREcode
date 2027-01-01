@@ -7,9 +7,9 @@ import type { CarrierClosed, CarrierMalformed, CarrierPath, CarrierWriteFailed }
 export type PeerApp = Effect.Effect<HttpServerResponse.HttpServerResponse, unknown, HttpServerRequest.HttpServerRequest | Scope.Scope>
 
 /**
- * Where a composition root that hosts federation itself (the runtime) hands its peer app to the relay. Read when the
- * relay connection starts; `None` refuses peer channels with a hint. Kernels whose plugins get federation's services
- * directly (`startInstallation`) need no such service: the relay builds the app from them.
+ * Where a composition root that hosts federation (the runtime, federation's `startInstallation`) hands its peer app to
+ * the relay, so the relay never imports federation's code. Read when the relay connection starts; `None` refuses peer
+ * channels with a hint.
  */
 export class RelayPeerApp extends Context.Service<RelayPeerApp, { readonly app: (kernel: KernelShape) => Effect.Effect<Option.Option<PeerApp>> }>()(
   'notrecode/relay/RelayPeerApp',

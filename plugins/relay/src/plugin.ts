@@ -1,7 +1,4 @@
-import { makeFederationApp } from '@notrecode/federation'
-import { KeyIdentities } from '@notrecode/runtime-contracts/key-identity'
 import { loadInstallationIdentity } from '@notrecode/federation/installation-identity'
-import { FederationEvents, LocalInstallation } from '@notrecode/federation/services'
 import { contribute, contributeEach, Verdict } from '@notrecode/kernel/contribution'
 import { CallerGrant, callerRootedAtOwner, CurrentInvocation, withInvocation } from '@notrecode/kernel/invocation'
 import { Kernel, type KernelShape } from '@notrecode/kernel/kernel-service'
@@ -359,23 +356,10 @@ export const relayPlugin = (options: RelayPluginOptions = {}) =>
             }),
         }),
       })
-      // With federation in this kernel's services, paired installations reach its peer app over `http` channels.
-      const federation = Option.all({
-        local: yield* Effect.serviceOption(LocalInstallation),
-        events: yield* Effect.serviceOption(FederationEvents),
-        identities: yield* Effect.serviceOption(KeyIdentities),
-      })
+      // The composition root that hosts federation (the runtime, `startInstallation`) hands its peer app over this service.
       const hosted = yield* Effect.serviceOption(RelayPeerApp)
       const peerApp: Effect.Effect<Option.Option<PeerApp>, never, Kernel> = Effect.flatMap(Effect.service(Kernel), kernel =>
-        Option.match(federation, {
-          onSome: services =>
-            Effect.succeed(
-              Option.some<PeerApp>(
-                makeFederationApp({ kernel, identities: services.identities, installation: services.local.identity, events: services.events }),
-              ),
-            ),
-          onNone: () => Option.match(hosted, { onNone: () => Effect.succeed(Option.none()), onSome: service => service.app(kernel) }),
-        }),
+        Option.match(hosted, { onNone: () => Effect.succeed(Option.none()), onSome: service => service.app(kernel) }),
       )
 
       interface PairInput {

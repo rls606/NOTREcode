@@ -96,4 +96,18 @@ describe('the join page', () => {
       s.resolve(SubmitCode, LoginMessage.SignedIn())
     }),
   )
+
+  /** The printable card sends a friend here with six words: the field holds them as typed, and the page names both ways in. */
+  it.effect('takes the passphrase a printed card names, whole and as typed', () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(LoginNoDeps, { mode: 'join' })
+      s.expect(Locator.text('Type the code or the passphrase the person who invited you gave you.')).toExist()
+      s.expect(byId('join-code')).toHaveAttribute('maxlength', '200')
+      s.expect(byId('join-code')).toHaveAttribute('autocapitalize', 'off')
+      s.type(byId('join-code'), 'dawn police autumn nest spare shield')
+      s.click(byId('join-submit'))
+      s.expectHas(SubmitCode.make({ code: 'dawn police autumn nest spare shield' }))
+      s.resolve(SubmitCode, LoginMessage.SignedIn())
+    }),
+  )
 })

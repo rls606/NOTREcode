@@ -21,8 +21,8 @@ import { type AccessStatus, AccessStatus as AccessStatusSchema, AskedRole, Login
  * When the UI operations are unserved because the plugin serving them is turned off (`plugin-off`), it names
  * `notre plugins enable <plugin>` instead.
  *
- * Two outsider ways in share it: `<origin>/join` (`join`) takes the six-character code a sharer shows in person, and a
- * named person's link that bound this browser waits here for the sharer ("Waiting for Sam to let you in") with the two
+ * Two outsider ways in share it: `<origin>/join` (`join`) takes the six-character code a sharer shows in person or an
+ * invitation's passphrase, and a named person's link that bound this browser waits here for the sharer ("Waiting for Sam to let you in") with the two
  * words the sharer compares, then opens the one thread the guest session reaches.
  *
  * A visitor on a thread's own address (`/?thread=<id>`) asks the owner for that thread (multiplayer D91): View (the
@@ -706,20 +706,20 @@ export const LoginNoDeps = LoginDef.make({
           !waiting &&
           owner &&
           h.div.class(styles.or).children(h.span.class(styles.rule), h.span.children('or sign in with a link'), h.span.class(styles.rule)),
-        signingIn && !waiting && joining && h.p.class(styles.lead).children('Type the six-character code the person sharing with you shows on their screen.'),
+        signingIn && !waiting && joining && h.p.class(styles.lead).children('Type the code or the passphrase the person who invited you gave you.'),
         signingIn &&
           !waiting &&
           h.div.class(styles.field).children(
             h.label
               .attr('for', joining ? 'join-code' : 'login-code')
               .class(styles.label)
-              .children(joining ? 'Code' : 'Login link or code'),
+              .children(joining ? 'Code or passphrase' : 'Login link or code'),
             h.input
               .attr('id', joining ? 'join-code' : 'login-code')
               .attr('type', 'text')
               .attr('autocomplete', 'one-time-code')
-              .attr('autocapitalize', joining ? 'characters' : 'off')
-              .attr('maxlength', joining ? '9' : '400')
+              .attr('autocapitalize', 'off')
+              .attr('maxlength', joining ? '200' : '400')
               .class(styles.input)
               .value(model.code)
               .on('input', ({ value }) => LoginMessage.TypedCode({ value })),

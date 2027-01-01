@@ -127,10 +127,7 @@ describe('Share', () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(shareComponent, {})
       s.expectHas(LoadShare.make())
-      s.resolve(
-        LoadShare,
-        ShareMessage.Loaded({ threadId: 't1', access: { ...manager, mayShare: false }, invites: [], names: {}, now, reach: offline }),
-      )
+      s.resolve(LoadShare, ShareMessage.Loaded({ threadId: 't1', access: { ...manager, mayShare: false }, invites: [], names: {}, now, reach: offline }))
       s.expect(open).toBeAbsent()
     }),
   )

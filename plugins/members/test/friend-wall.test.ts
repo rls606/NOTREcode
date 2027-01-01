@@ -24,6 +24,7 @@ const setUp = (options: MembersPluginOptions) =>
     yield* kernel.invoke(membersAdmit, { invitation: invited.invitation.id, participant: friend.participant.id }).pipe(withInvocation(root))
     const thread = yield* kernel.invoke(threadsCreate, { title: 'Web thread', project: 'web' }).pipe(withInvocation(root))
     const send = kernel.invoke(messagesSend, { thread: thread.id, parts: [text('go')] }).pipe(withInvocation(friend), Effect.exit)
+
     return { send }
   })
 
@@ -136,7 +137,9 @@ describe('the strict machine wall', () => {
         assert.isFalse(Policy.decide({ ...base, operation: 'runs.approve', right: 'approve' }).allowed, `${grantee}: approve`)
         assert.isFalse(Policy.decide({ ...base, operation: 'threads.share', right: 'manage' }).allowed, `${grantee}: share`)
         assert.deepStrictEqual(
-          Policy.threadRights({ ...base, thread: { id: 't1', project: null, createdBy: 'root' } }).filter(right => right === 'approve' || right === 'manage' || right === 'edit'),
+          Policy.threadRights({ ...base, thread: { id: 't1', project: null, createdBy: 'root' } }).filter(
+            right => right === 'approve' || right === 'manage' || right === 'edit',
+          ),
           [],
           `${grantee}: threads.access shows no approve, edit or manage`,
         )

@@ -40,10 +40,7 @@ describe('the address a sign-in is counted under', () => {
     assert.strictEqual(clientAddress({ remote: '10.1.2.3', forwardedFor: '198.51.100.7', trustedProxies: ['10.0.0.0/8'] }), '198.51.100.7')
     assert.strictEqual(clientAddress({ remote: 'fd00::5', forwardedFor: '198.51.100.7', trustedProxies: ['fd00::/8'] }), '198.51.100.7')
     assert.strictEqual(clientAddress({ remote: '11.0.0.1', forwardedFor: '198.51.100.7', trustedProxies: ['10.0.0.0/8'] }), '11.0.0.1')
-    assert.strictEqual(
-      clientAddress({ remote: '10.0.0.1', forwardedFor: '198.51.100.7, 10.9.9.9', trustedProxies: ['10.0.0.0/8'] }),
-      '198.51.100.7',
-    )
+    assert.strictEqual(clientAddress({ remote: '10.0.0.1', forwardedFor: '198.51.100.7, 10.9.9.9', trustedProxies: ['10.0.0.0/8'] }), '198.51.100.7')
   })
 
   it('reads a hop without its port or brackets, so a port never makes a fresh budget (review item 6)', () => {

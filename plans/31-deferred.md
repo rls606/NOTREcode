@@ -1482,10 +1482,10 @@ Plans [34](34-duplicate-systems.md)–[41](41-duplicates-refactor.md); all `CAND
 
 From [instance-invites](work/instance-invites.md).
 
-| Item | Status | Why | Date |
-| --- | --- | --- | --- |
+| Item                                                                                                           | Status   | Why                                                                                                | Date       |
+| -------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------- | ---------- |
 | The stack's verification: preflight, check, remote preflight, generators, pictures, visual council (^vf3stk8p) | DEFERRED | The owner: "dont run verifications for now"; the screens, New link and `#join=` are built, not run | 2027-01-01 |
-| Disable a removed person's triggers and queue entries at removal (^rc7dtm2k) | DEFERRED | They are refused when they run; the next members change | 2027-01-01 |
-| A sandbox that hides the home from the owner's own agents (^wn4sbx9h) | DEFERRED | `tools.sandbox` binds `/` read-only; friends stay walled meanwhile | 2027-01-01 |
-| Redact confidential operation results in agent transcripts (^tr6cdk7y) | DEFERRED | `confidential` covers trigger events only; needs a decision | 2027-01-01 |
-| The looser machine wall: no sandbox, the owner approves every change | DEFERRED | The owner's answer to Q3 (question 82e28774), which stays open | 2027-01-01 |
+| Disable a removed person's triggers and queue entries at removal (^rc7dtm2k)                                   | DEFERRED | They are refused when they run; the next members change                                            | 2027-01-01 |
+| A sandbox that hides the home from the owner's own agents (^wn4sbx9h)                                          | DEFERRED | `tools.sandbox` binds `/` read-only; friends stay walled meanwhile                                 | 2027-01-01 |
+| Redact confidential operation results in agent transcripts (^tr6cdk7y)                                         | DEFERRED | `confidential` covers trigger events only; needs a decision                                        | 2027-01-01 |
+| The looser machine wall: no sandbox, the owner approves every change                                           | DEFERRED | The owner's answer to Q3 (question 82e28774), which stays open                                     | 2027-01-01 |

@@ -566,7 +566,10 @@ export const makeSessions = Effect.fn('browser-use sessions')(function* (options
       // An empty page is fine to be on, and nothing to open.
       if (!isWeb(url)) yield* reachable(threadId, 'closed:', '')
       const target = new URL(url)
-      if (options.ownPage !== 'everything' && (target.hash.startsWith('#login=') || target.hash.startsWith('#join=') || target.pathname.endsWith('/oauth/callback')))
+      if (
+        options.ownPage !== 'everything' &&
+        (target.hash.startsWith('#login=') || target.hash.startsWith('#join=') || target.pathname.endsWith('/oauth/callback'))
+      )
         return yield* refused(
           'closed-address',
           'This sign-in link can change a session on load (browser-use.ownPage).',

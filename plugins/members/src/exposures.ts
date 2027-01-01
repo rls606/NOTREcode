@@ -310,7 +310,7 @@ export const exposures = exposeTools({
           { label: 'lent by', value: '{lentBy}' },
           { label: 'since', value: '{lentAt|time}' },
         ],
-        empty: 'nothing lent: a friend\'s agents run on no account of yours\nnext: notre members lend <person> --accounts <account>',
+        empty: "nothing lent: a friend's agents run on no account of yours\nnext: notre members lend <person> --accounts <account>",
       },
     },
     {

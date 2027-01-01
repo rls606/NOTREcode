@@ -9,7 +9,7 @@ import { modelsPayers } from '@notrecode/models/routes-contracts'
 import { threadsPlugin } from '@notrecode/threads'
 import { messagesSend, threadsCreate } from '@notrecode/threads/contracts'
 import { Effect } from 'effect'
-import { type MembersFailure, membersAdd, membersLend, membersLent, membersRemove, orgsCreate, threadsShare } from '../src/contracts.ts'
+import { membersAdd, membersLend, membersLent, membersRemove, orgsCreate, threadsShare } from '../src/contracts.ts'
 import { makeMembersPlugin } from '../src/plugin.ts'
 import { database, root, text } from './harness.ts'
 
@@ -73,8 +73,7 @@ const settingsStand = definePlugin({
     }),
     contribute(modelsPayers).impl({
       name: 'settings',
-      run: () =>
-        Effect.succeed(['settings-key', 'key-b'].map(id => ({ id, usable: true, reason: null, until: null, left: null }))),
+      run: () => Effect.succeed(['settings-key', 'key-b'].map(id => ({ id, usable: true, reason: null, until: null, left: null }))),
     }),
   ]),
 })
@@ -85,10 +84,11 @@ const setUp = Effect.gen(function* () {
   yield* kernel.invoke(membersAdd, { org: 'acme', participant: 'fay', role: 'friend' }).pipe(withInvocation(root))
   yield* kernel.invoke(membersAdd, { org: 'acme', participant: 'max', role: 'member' }).pipe(withInvocation(root))
   const select = (who: Invocation) => kernel.invoke(accountsSelect, { kind: 'api', provider: 'anthropic' }).pipe(withInvocation(who))
+
   return { kernel, select }
 })
 
-const why = (error: { readonly _tag: string; readonly reason?: MembersFailure['reason'] }) => error.reason ?? error._tag
+const why = (error: { readonly _tag: string; readonly reason?: string }) => error.reason ?? error._tag
 
 describe('accounts lent to a friend', () => {
   it.effect('lends nothing until the owner picks: a friend agent finds no account and reads the command that lends one', () =>
@@ -135,7 +135,10 @@ describe('accounts lent to a friend', () => {
   describe('where the account is finally chosen (security review of c0851749, item 2)', () => {
     const accountFor = (kernel: Effect.Success<typeof setUp>['kernel'], who: Invocation, account?: string) =>
       kernel
-        .invoke(modelsAccount, account === undefined ? { provider: 'anthropic', model: 'anthropic/x' } : { provider: 'anthropic', model: 'anthropic/x', account })
+        .invoke(
+          modelsAccount,
+          account === undefined ? { provider: 'anthropic', model: 'anthropic/x' } : { provider: 'anthropic', model: 'anthropic/x', account },
+        )
         .pipe(withInvocation(who))
 
     it.effect('nothing lent and only a settings key: the friend is refused the owner key', () =>

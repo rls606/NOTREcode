@@ -761,7 +761,7 @@ export const webMemberPassphrase = defineOperation({
   // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
   confidential: true,
   description:
-    "Make a new passphrase (six words) for one members invitation: typed at <origin>/join it asks to join, and the installation owner still approves each browser. Shown once, stored only as a slow hash; making another replaces it and turns away the browsers still waiting on that invitation, never the people who joined. Installation owner only; members.passphrase calls it. Runs only when the person asked.",
+    'Make a new passphrase (six words) for one members invitation: typed at <origin>/join it asks to join, and the installation owner still approves each browser. Shown once, stored only as a slow hash; making another replaces it and turns away the browsers still waiting on that invitation, never the people who joined. Installation owner only; members.passphrase calls it. Runs only when the person asked.',
   input: Schema.Struct({
     invitation: MemberInvitation,
     /** How long the passphrase works (1 hour to 30 days), like the invitation. */

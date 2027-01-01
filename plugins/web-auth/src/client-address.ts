@@ -104,8 +104,10 @@ export const clientAddress = (input: {
 export const limitKey = (address: string): string => {
   const text = plain(address)
   const groups = ipv4Bits(text) === null ? ipv6Groups(text) : null
-  return groups === null ? text : `${groups
-    .slice(0, 4)
-    .map(group => group.toString(16))
-    .join(':')}::/64`
+  return groups === null
+    ? text
+    : `${groups
+        .slice(0, 4)
+        .map(group => group.toString(16))
+        .join(':')}::/64`
 }

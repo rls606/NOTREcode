@@ -180,9 +180,7 @@ describe('web.access-request notification', () => {
 // only if they opened Settings › Members; now the owner gets a blocking notification with Approve and Deny.
 describe('web.member-join notification', () => {
   const memberLink = (kernel: KernelShape) =>
-    kernel
-      .invoke(webMemberSignIn, { invitation: 'inv1', maxUses: 1, ttlSeconds: 3600, origin: 'http://localhost:3000' })
-      .pipe(withInvocation(owner))
+    kernel.invoke(webMemberSignIn, { invitation: 'inv1', maxUses: 1, ttlSeconds: 3600, origin: 'http://localhost:3000' }).pipe(withInvocation(owner))
   const codeOf = (link: string) => link.slice(link.indexOf('#join=') + '#join='.length)
 
   scenario('a browser waiting on an installation invitation notifies the owner, never with its code or request id', (kernel, received) =>

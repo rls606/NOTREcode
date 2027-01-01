@@ -66,7 +66,7 @@ import {
 } from './contracts.ts'
 import { resolveWebAuthOptions, WebAuthOptions, type WebAuthOptions as WebAuthSettings } from './settings.ts'
 import { liveSession, WebSessions } from './resolver.ts'
-import { passphraseOf, passphraseWordsOf, wordCodeOf as wordCode } from './match-words.ts'
+import { Passphrase, wordCodeOf as wordCode } from './match-words.ts'
 import {
   webAccessActions,
   webAccessDedupeKey,
@@ -601,7 +601,11 @@ const exposures = exposeTools({
     },
     { _tag: 'Internal', operation: webMemberRevoke.id, reason: 'member plumbing: members.uninvite stops the link of its invitation; in-process only' },
     { _tag: 'Internal', operation: webMemberCode.id, reason: 'member plumbing: members.code shows the one-time code of its invitation; in-process only' },
-    { _tag: 'Internal', operation: webMemberPassphrase.id, reason: 'member plumbing: members.passphrase makes the passphrase of its invitation; in-process only' },
+    {
+      _tag: 'Internal',
+      operation: webMemberPassphrase.id,
+      reason: 'member plumbing: members.passphrase makes the passphrase of its invitation; in-process only',
+    },
   ],
 })
 
@@ -875,7 +879,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
               `Wait a minute and retry: one address gets ${String(failedRedeemsPerMinute)} failed redeems a minute (HTTP 429), and a fresh link comes from \`notre web sign-in\`.`,
             )
           const host = input.host?.toLowerCase()
-          const words = passphraseWordsOf(input.code)
+          const words = Passphrase.wordsOf(input.code)
           // A passphrase and a short code keep their own, tighter windows.
           if (words !== null || shortCodeOf(input.code) !== null) giveBackAttempt(misses, limitKey(address), at)
           if (words !== null) return yield* redeemPassphrase({ ...input, words, address, at, host })
@@ -983,12 +987,14 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
        * join the installation owner decides. Wrong tries are counted per address, per invitation and installation-wide;
        * none of them spends the invitation, and at most a few browsers wait on one invitation at a time.
        */
-      const redeemPassphrase = (input: Omit<typeof webRedeem.input.Type, 'host'> & {
-        readonly words: string
-        readonly address: string
-        readonly host: string | undefined
-        readonly at: number
-      }) =>
+      const redeemPassphrase = (
+        input: Omit<typeof webRedeem.input.Type, 'host'> & {
+          readonly words: string
+          readonly address: string
+          readonly host: string | undefined
+          readonly at: number
+        },
+      ) =>
         Effect.gen(function* () {
           const { at, address } = input
           // Every window is taken before the asynchronous step it guards, so attempts sent in parallel cannot all pass
@@ -1011,9 +1017,10 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             const prefix = row.consumed.prefix ?? ''
             if (!takeAttempt(phraseMissesOfInvitation, prefix, at, codeWindowMillis, phraseFailuresPerInvitation))
               return yield* tooManyPassphrases('for this invitation')
-            const right = yield* passwords
-              .verify(input.words, row.passphraseHash)
-              .pipe(Effect.catch(() => Effect.succeed(false)), Effect.withSpan('web passphrase check', { attributes: { decoy: false } }))
+            const right = yield* passwords.verify(input.words, row.passphraseHash).pipe(
+              Effect.catch(() => Effect.succeed(false)),
+              Effect.withSpan('web passphrase check', { attributes: { decoy: false } }),
+            )
             if (!right) continue
             giveBackAttempt(phraseMissesOfInvitation, prefix, at)
             giveBackAttempt(phraseMisses, limitKey(address), at)
@@ -1482,7 +1489,12 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           const at = yield* now
           const code = [...(yield* random.randomBytes(codeLength))].map(byte => accessAlphabet[byte % accessAlphabet.length] ?? '0').join('')
           const expiresAt = at + codeTtlMillis
-          const taken = yield* store.setMemberShortCode({ prefix: memberPrefixOf(input.invitation), shortHash: yield* hash(code), shortExpiresAt: expiresAt, at })
+          const taken = yield* store.setMemberShortCode({
+            prefix: memberPrefixOf(input.invitation),
+            shortHash: yield* hash(code),
+            shortExpiresAt: expiresAt,
+            at,
+          })
           if (!taken)
             return yield* failure(
               'this invitation has no live link to open with a code',
@@ -1503,7 +1515,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
           const at = yield* now
           const resolved = yield* originOf(input)
           const prefix = memberPrefixOf(input.invitation)
-          const passphrase = passphraseOf(yield* random.randomBytes(passphraseBytes))
+          const passphrase = Passphrase.of(yield* random.randomBytes(passphraseBytes))
           const passphraseHash = yield* passwords
             .hash(passphrase)
             .pipe(Effect.mapError(cause => failure(`the passphrase could not be hashed: ${cause.message}`, 'Try making the passphrase again.')))
@@ -1652,7 +1664,10 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
       const closeMemberJoin = (joinId: string, at: number) =>
         asProducer(
           NotificationKinds.resolve({ kind: webMemberJoinKind, dedupeKey: webMemberJoinDedupeKey(joinId), resolution: 'resolved', resolvedAt: at }),
-        ).pipe(Effect.catchCause(() => Effect.void), Effect.asVoid)
+        ).pipe(
+          Effect.catchCause(() => Effect.void),
+          Effect.asVoid,
+        )
 
       /** Closes the owner's notification once the request is decided, wherever it was decided. */
       const closeNotification = (accessId: string, at: number) =>

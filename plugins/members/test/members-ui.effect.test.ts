@@ -540,7 +540,17 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
     { name: 'owner', builtin: true, operations: ['*'] },
     { name: 'friend', builtin: true, operations: ['threads.get'] },
   ]
-  const friendRow = { org: 'acme', participant: 'person:ada', name: 'Ada', source: 'token' as const, role: 'friend', project: null, reportsTo: null, addedBy: 'root', addedAt: 1 }
+  const friendRow = {
+    org: 'acme',
+    participant: 'person:ada',
+    name: 'Ada',
+    source: 'token' as const,
+    role: 'friend',
+    project: null,
+    reportsTo: null,
+    addedBy: 'root',
+    addedAt: 1,
+  }
   const loaded = MembersMessage.Loaded({
     enforced: true,
     orgs: [acme],
@@ -580,9 +590,7 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
       s.expect(Locator.attr('data-members-action', 'make-passphrase')).toHaveText('New passphrase')
       s.resolve(MakeInviteQr, MembersMessage.QrReady({ qr: encodeQr(link) }))
       s.click(Locator.attr('data-members-action', 'print-card'))
-      s.expectExact(
-        PrintInviteCard.make({ title: 'Join Acme', address: 'https://box.example/join', passphrase: 'amber fox lamp river stone tulip', link }),
-      )
+      s.expectExact(PrintInviteCard.make({ title: 'Join Acme', address: 'https://box.example/join', passphrase: 'amber fox lamp river stone tulip', link }))
       s.resolve(PrintInviteCard, MembersMessage.CardPrinted({ printed: false }))
       s.expect(HtmlLocator.role('alert')).toHaveText('The browser blocked the card: allow pop-ups for this page, or write the passphrase down.')
 

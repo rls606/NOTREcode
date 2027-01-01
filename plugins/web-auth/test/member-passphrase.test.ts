@@ -21,7 +21,7 @@ import {
 } from '@notrecode/members/contracts'
 import { threadsPlugin } from '@notrecode/threads'
 import { webMemberCode, webMemberPassphrase, webRedeem, webRequestStatus } from '../src/contracts.ts'
-import { passphraseOf, passphraseWordsOf } from '../src/match-words.ts'
+import { Passphrase } from '../src/match-words.ts'
 import { webAuthPlugin } from '../src/plugin.ts'
 
 /**
@@ -101,18 +101,18 @@ const usesOf = (kernel: KernelShape) =>
 
 describe('the words of a passphrase', () => {
   it('are six list words with 66 bits, and read back however they are typed', () => {
-    const passphrase = passphraseOf(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]))
+    const passphrase = Passphrase.of(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]))
     const words = passphrase.split(' ')
     assert.lengthOf(words, 6)
-    assert.strictEqual(passphraseWordsOf(passphrase.toUpperCase().replaceAll(' ', ' - ')), passphrase)
-    assert.strictEqual(passphraseWordsOf(words.map(word => word.slice(0, 4)).join(' ')), passphrase, 'four letters name one word')
+    assert.strictEqual(Passphrase.wordsOf(passphrase.toUpperCase().replaceAll(' ', ' - ')), passphrase)
+    assert.strictEqual(Passphrase.wordsOf(words.map(word => word.slice(0, 4)).join(' ')), passphrase, 'four letters name one word')
   })
 
   it('leave links, six-character codes and near words to the other readers', () => {
-    assert.isNull(passphraseWordsOf('7K3M9Q'))
-    assert.isNull(passphraseWordsOf('http://localhost:3000/#join=abc'))
-    assert.isNull(passphraseWordsOf('zoo zoo zoo zoo zoo'), 'five words')
-    assert.isNull(passphraseWordsOf('zoo zoo zoo zoo zoo qqqq'), 'a word not on the list')
+    assert.isNull(Passphrase.wordsOf('7K3M9Q'))
+    assert.isNull(Passphrase.wordsOf('http://localhost:3000/#join=abc'))
+    assert.isNull(Passphrase.wordsOf('zoo zoo zoo zoo zoo'), 'five words')
+    assert.isNull(Passphrase.wordsOf('zoo zoo zoo zoo zoo qqqq'), 'a word not on the list')
   })
 })
 
@@ -168,6 +168,8 @@ describe('joining the installation with a passphrase', () => {
           Effect.gen(function* () {
             checks.length = 0
             yield* refusalOf(kernel, words).pipe(Effect.provideService(Tracer.Tracer, recording))
+
+            // SAFETY: `recording` builds every span as a `Tracer.NativeSpan`, so each one kept in `checks` is one.
             return checks.map(span => (span as Tracer.NativeSpan).attributes.get('decoy'))
           })
         assert.deepStrictEqual(yield* decoysOf(stranger), [true], 'no row: one check, against the decoy')
@@ -317,7 +319,7 @@ describe('joining the installation with a one-time code', () => {
   )
 })
 
-describe('members.code and members.passphrase, every channel\'s way in', () => {
+describe("members.code and members.passphrase, every channel's way in", () => {
   scenario('the installation owner gets a passphrase and a code for an open invitation', kernel =>
     Effect.gen(function* () {
       const invited = yield* invite(kernel)
@@ -347,10 +349,10 @@ describe('members.code and members.passphrase, every channel\'s way in', () => {
     Effect.gen(function* () {
       const invited = yield* invite(kernel)
       const unknown = yield* Effect.flip(kernel.invoke(membersPassphrase, { id: 'nope' }).pipe(withInvocation(root)))
-      assert.strictEqual(unknown.reason, 'not-found')
+      assert.strictEqual('reason' in unknown ? unknown.reason : unknown._tag, 'not-found')
       yield* kernel.invoke(membersUninvite, { id: invited.invitation.id, confirm: true }).pipe(withInvocation(root))
       const revoked = yield* Effect.flip(kernel.invoke(membersCode, { id: invited.invitation.id }).pipe(withInvocation(root)))
-      assert.strictEqual(revoked.reason, 'expired')
+      assert.strictEqual('reason' in revoked ? revoked.reason : revoked._tag, 'expired')
     }),
   )
 })

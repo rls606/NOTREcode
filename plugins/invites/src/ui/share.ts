@@ -465,9 +465,12 @@ export class LoadShare extends Command.Service<LoadShare>()('invites/LoadShare',
                 Effect.map(answer => answer.pending),
                 Effect.orElseSucceed((): ReadonlyArray<JoinRequest> => []),
               )
-              const [page, named, reached, orgs, waitingNow, installation] = yield* Effect.all([client.invoke(invitesList, { thread }), names, reach, teams, waiting, owner], {
-                concurrency: 'unbounded',
-              })
+              const [page, named, reached, orgs, waitingNow, installation] = yield* Effect.all(
+                [client.invoke(invitesList, { thread }), names, reach, teams, waiting, owner],
+                {
+                  concurrency: 'unbounded',
+                },
+              )
 
               return ShareMessage.Loaded({
                 threadId: thread,
@@ -1546,7 +1549,9 @@ const installationView = (h: Html.H<ShareMessage>, model: Model) => [
         h.h3.class(styles.label).children('Whole installation'),
         h.p
           .class(styles.facts)
-          .children('A friend gets their own threads here, with only the projects you pick and the accounts you lend. This thread stays yours unless you share it.'),
+          .children(
+            'A friend gets their own threads here, with only the projects you pick and the accounts you lend. This thread stays yours unless you share it.',
+          ),
         h.a
           .class(classes(buttonClasses.primarySm, styles.create))
           .attr('href', '/?settings=plugin:members.members')
@@ -2014,14 +2019,14 @@ const sheetView = (h: Html.H<ShareMessage>, model: Model, access: typeof ThreadA
                   .on('click', ShareMessage.ClickedNewLink({ id: link.id }))
                   .children(h.span.class(classes(headerChip.icon, iconMasks.link)).attr('aria-hidden', 'true'), 'New link')
               : h.button
-              .attr('type', 'button')
-              .class(buttonClasses.secondarySm)
-              .attr('data-share', 'copy-link')
-              .on('click', ShareMessage.ClickedCopyLink())
-              .children(
-                h.span.class(classes(headerChip.icon, model.copiedLink ? iconMasks.check : iconMasks.link)).attr('aria-hidden', 'true'),
-                model.copiedLink ? 'Copied' : 'Copy link',
-              ),
+                  .attr('type', 'button')
+                  .class(buttonClasses.secondarySm)
+                  .attr('data-share', 'copy-link')
+                  .on('click', ShareMessage.ClickedCopyLink())
+                  .children(
+                    h.span.class(classes(headerChip.icon, model.copiedLink ? iconMasks.check : iconMasks.link)).attr('aria-hidden', 'true'),
+                    model.copiedLink ? 'Copied' : 'Copy link',
+                  ),
           ),
       ),
   ]

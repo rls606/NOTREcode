@@ -536,9 +536,11 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
         Effect.gen(function* () {
           const found = yield* getLogins(yield* sql`SELECT ${loginColumns} FROM web_logins WHERE code_hash = ${row.code_hash}`)
           const consumed = yield* consumedOf(found[0])
+
           return Option.map(consumed, value => ({ codeHash: row.code_hash, passphraseHash: row.passphrase_hash, consumed: value }))
         }),
       )
+
       return logins.flatMap(login => (Option.isSome(login) ? [login.value] : []))
     }).pipe(Effect.mapError(storageFailure))
 
@@ -548,7 +550,9 @@ export const makeWebStore = (sql: SqlClient.SqlClient, lifetimes: { readonly idl
    * opens, or none when no live link was left.
    */
   const relinkGuest = (input: { readonly prefix: string; readonly codeHash: string; readonly host: string; readonly at: number }) =>
-    sql<{ readonly thread: string | null }>`UPDATE web_logins SET code_hash = ${input.codeHash}, host = ${input.host}, short_hash = NULL, short_expires_at = NULL
+    sql<{
+      readonly thread: string | null
+    }>`UPDATE web_logins SET code_hash = ${input.codeHash}, host = ${input.host}, short_hash = NULL, short_expires_at = NULL
       WHERE code_hash = (
         SELECT code_hash FROM web_logins
         WHERE participant_prefix = ${input.prefix} AND passphrase_hash IS NULL

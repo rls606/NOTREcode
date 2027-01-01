@@ -464,7 +464,10 @@ export class PrintInviteCard extends Command.Service<PrintInviteCard>()('members
     Effect.succeed((input: Schema.Struct.Type<typeof CardArgs>) =>
       pageCode(() => import('@notrecode/web-plugin/qr-encode')).pipe(
         Effect.flatMap(qr => {
-          const image = qr.encodeQr(input.link).mask.replace(/^url\("/u, '').replace(/"\)$/u, '')
+          const image = qr
+            .encodeQr(input.link)
+            .mask.replace(/^url\("/u, '')
+            .replace(/"\)$/u, '')
           return Effect.sync(() => {
             const card = globalThis.open('', '_blank', 'popup,width=480,height=680')
             if (card === null) return false
@@ -1675,64 +1678,76 @@ const letInView = MembersDef.fragment((h, model: MembersModel) => {
 
 /** The passphrase: made on request, shown once, with where to type it and the card to print. */
 const passphraseView = MembersDef.fragment((h, model: MembersModel) =>
-  h.div.attr('data-members-passphrase', model.passphrase === '' ? 'none' : 'shown').class(styles.result).children(
-    h.p
-      .class(settingsNote)
-      .children('They open the link, or type a passphrase at the join page. Either way you approve the two words their page shows.'),
-    h.div.class(styles.form).children(
-      Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedPassphrase() })
-        .attr('data-members-action', 'make-passphrase')
-        .attr('data-tip', model.passphrase === '' ? undefined : 'Replaces this passphrase and turns away the browsers still waiting on it.')
-        .class(model.passphrase === '' ? buttonClasses.secondarySm : buttonClasses.ghostSm)
-        .children(model.passphrase === '' ? 'Make a passphrase' : 'New passphrase'),
+  h.div
+    .attr('data-members-passphrase', model.passphrase === '' ? 'none' : 'shown')
+    .class(styles.result)
+    .children(
+      h.p.class(settingsNote).children('They open the link, or type a passphrase at the join page. Either way you approve the two words their page shows.'),
+      h.div.class(styles.form).children(
+        Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedPassphrase() })
+          .attr('data-members-action', 'make-passphrase')
+          .attr('data-tip', model.passphrase === '' ? undefined : 'Replaces this passphrase and turns away the browsers still waiting on it.')
+          .class(model.passphrase === '' ? buttonClasses.secondarySm : buttonClasses.ghostSm)
+          .children(model.passphrase === '' ? 'Make a passphrase' : 'New passphrase'),
+        model.passphrase === ''
+          ? []
+          : Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedPrintCard() })
+              .attr('data-members-action', 'print-card')
+              .class(buttonClasses.primarySm)
+              .children('Print card…'),
+      ),
       model.passphrase === ''
         ? []
-        : Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedPrintCard() })
-            .attr('data-members-action', 'print-card')
-            .class(buttonClasses.primarySm)
-            .children('Print card…'),
+        : [
+            h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
+            h.p
+              .class(styles.meta)
+              .children(
+                h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
+                h.span.class(styles.warn).children('Shown once: print or write it down now.'),
+              ),
+          ],
     ),
-    model.passphrase === ''
-      ? []
-      : [
-          h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
-          h.p
-            .class(styles.meta)
-            .children(
-              h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
-              h.span.class(styles.warn).children('Shown once: print or write it down now.'),
-            ),
-        ],
-  ),
 )
 
 /** The one-time code: made on request, said aloud or shown in person, good once for fifteen minutes. */
 const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
-  h.div.attr('data-members-one-time-code', model.oneTimeCode === '' ? 'none' : 'shown').class(styles.result).children(
-    h.p
-      .class(settingsNote)
-      .children('Whoever types this code at the join page joins at once, without your approval: say it aloud or show it in person. It works once, for fifteen minutes.'),
-    h.div
-      .class(styles.form)
-      .children(
+  h.div
+    .attr('data-members-one-time-code', model.oneTimeCode === '' ? 'none' : 'shown')
+    .class(styles.result)
+    .children(
+      h.p
+        .class(settingsNote)
+        .children(
+          'Whoever types this code at the join page joins at once, without your approval: say it aloud or show it in person. It works once, for fifteen minutes.',
+        ),
+      h.div.class(styles.form).children(
         Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedOneTimeCode() })
           .attr('data-members-action', 'make-one-time-code')
           .attr('data-tip', model.oneTimeCode === '' ? undefined : 'Replaces this code.')
           .class(model.oneTimeCode === '' ? buttonClasses.primarySm : buttonClasses.ghostSm)
           .children(model.oneTimeCode === '' ? 'Show a code' : 'New code'),
       ),
-    model.oneTimeCode === ''
-      ? []
-      : [
-          h.p.class(classes(styles.code, styles.secret)).children(model.oneTimeCode),
-          h.p.class(styles.meta).children(h.span.children(`Typed at ${joinPageOf(model)}`)),
-        ],
-  ),
+      model.oneTimeCode === ''
+        ? []
+        : [
+            h.p.class(classes(styles.code, styles.secret)).children(model.oneTimeCode),
+            h.p.class(styles.meta).children(h.span.children(`Typed at ${joinPageOf(model)}`)),
+          ],
+    ),
 )
 
 /** The accounts lent to one person. */
 const lentTo = (model: MembersModel, participant: string): ReadonlyArray<string> =>
   (model.lent ?? []).filter(loan => loan.participant === participant).map(loan => loan.account)
+
+/** Why the lending section has nothing to pick, or undefined when it has accounts and friends. */
+const lendingEmptyNote = (accounts: MembersModel['accounts'], friendCount: number): string | undefined => {
+  if (accounts === undefined) return 'No AI accounts plugin answers here: turn it on under Settings › Plugins to lend an account.'
+  if (accounts.length === 0) return 'No AI account yet: add an API key under Settings › Accounts, then lend it here.'
+  if (friendCount === 0) return 'No friend in this organization yet: invite one below.'
+  return undefined
+}
 
 /**
  * Lent accounts (IF13): for each friend of this organization, the AI accounts their agents may run on, one checkbox an
@@ -1745,46 +1760,41 @@ const lendingView = MembersDef.fragment((h, model: MembersModel) => {
   const friends = model.members.filter(member => member.role === 'friend')
   const accounts = model.accounts
   const subscriptions = (accounts ?? []).some(account => account.subscription)
+  const empty = lendingEmptyNote(accounts, friends.length)
   const body =
-    accounts === undefined
-      ? h.p.class(settingsNote).children('No AI accounts plugin answers here: turn it on under Settings › Plugins to lend an account.')
-      : accounts.length === 0
-        ? h.p.class(settingsNote).children('No AI account yet: add an API key under Settings › Accounts, then lend it here.')
-        : friends.length === 0
-          ? h.p.class(settingsNote).children('No friend in this organization yet: invite one below.')
-          : [
-              ...friends.map(friend => {
-                const lent = lentTo(model, friend.participant)
-                const name = friend.name ?? friend.participant
-                return h.div
-                  .key(friend.participant)
-                  .attr('role', 'group')
-                  .attr('aria-label', `Accounts lent to ${name}`)
-                  .attr('data-members-lent', friend.participant)
-                  .class(styles.labelled)
-                  .children(
-                    h.span.class(styles.fieldName).children(lent.length === 0 ? `${name} · nothing lent` : `${name} · ${lent.length} lent`),
-                    h.ul.class(styles.picks).children(
-                      ...accounts.map(account =>
-                        h.li.key(account.id).children(
-                          h.label.class(classes(styles.pick, account.subscription && styles.pickOff)).children(
-                            h.input
-                              .attr('type', 'checkbox')
-                              .attr('data-members-lend-account', account.id)
-                              .disabled(account.subscription || model.busy)
-                              .checked(!account.subscription && lent.includes(account.id))
-                              .on('change', () => MembersMessage.ToggledLent({ participant: friend.participant, account: account.id })),
-                            h.span.class(styles.pickName).children(account.subscription ? `${account.name} · subscription` : account.name),
-                          ),
-                        ),
+    accounts === undefined || empty !== undefined
+      ? h.p.class(settingsNote).children(empty ?? '')
+      : [
+          ...friends.map(friend => {
+            const lent = lentTo(model, friend.participant)
+            const name = friend.name ?? friend.participant
+            return h.div
+              .key(friend.participant)
+              .attr('role', 'group')
+              .attr('aria-label', `Accounts lent to ${name}`)
+              .attr('data-members-lent', friend.participant)
+              .class(styles.labelled)
+              .children(
+                h.span.class(styles.fieldName).children(lent.length === 0 ? `${name} · nothing lent` : `${name} · ${lent.length} lent`),
+                h.ul.class(styles.picks).children(
+                  ...accounts.map(account =>
+                    h.li.key(account.id).children(
+                      h.label.class(classes(styles.pick, account.subscription && styles.pickOff)).children(
+                        h.input
+                          .attr('type', 'checkbox')
+                          .attr('data-members-lend-account', account.id)
+                          .disabled(account.subscription || model.busy)
+                          .checked(!account.subscription && lent.includes(account.id))
+                          .on('change', () => MembersMessage.ToggledLent({ participant: friend.participant, account: account.id })),
+                        h.span.class(styles.pickName).children(account.subscription ? `${account.name} · subscription` : account.name),
                       ),
                     ),
-                  )
-              }),
-              ...(subscriptions
-                ? [h.p.class(settingsNote).children('A subscription stays yours: its terms do not allow lending it, or were not checked.')]
-                : []),
-            ]
+                  ),
+                ),
+              )
+          }),
+          ...(subscriptions ? [h.p.class(settingsNote).children('A subscription stays yours: its terms do not allow lending it, or were not checked.')] : []),
+        ]
   return h.div
     .attr('data-members-lending', String(friends.length))
     .class(styles.section)
@@ -2021,9 +2031,21 @@ export const MembersNoDeps = MembersDef.make({
         error: '',
       }).run(LoadMembers.make({ org: $.model.org })),
     Changed: $ =>
-      $.evolve({ busy: true, notice: '', error: '', code: '', link: '', qr: null, qrOpen: false, participant: '', newProject: '', invitation: '', passphrase: '', joinUrl: '', oneTimeCode: '' }).run(
-        LoadMembers.make({ org: $.model.org }),
-      ),
+      $.evolve({
+        busy: true,
+        notice: '',
+        error: '',
+        code: '',
+        link: '',
+        qr: null,
+        qrOpen: false,
+        participant: '',
+        newProject: '',
+        invitation: '',
+        passphrase: '',
+        joinUrl: '',
+        oneTimeCode: '',
+      }).run(LoadMembers.make({ org: $.model.org })),
     ClickedCheckAgain: $ => $.evolve({ busy: true, error: '' }).run(LoadMembers.make({ org: '' })),
     TypedRoleName: ($, { value }) => $.evolve({ roleName: value }),
     TypedRoleOperations: ($, { value }) => $.evolve({ roleOperations: value }),
@@ -2081,7 +2103,10 @@ export const MembersNoDeps = MembersDef.make({
     LentChanged: ($, { participant, count }) =>
       $.evolve({
         busy: false,
-        notice: count === 0 ? `Nothing lent to ${participant}: their agents cannot start.` : `${participant} may run agents on ${count} ${count === 1 ? 'account' : 'accounts'}.`,
+        notice:
+          count === 0
+            ? `Nothing lent to ${participant}: their agents cannot start.`
+            : `${participant} may run agents on ${count} ${count === 1 ? 'account' : 'accounts'}.`,
         error: '',
       }).run(LoadLending.make()),
     Failed: ($, { message }) => $.evolve({ busy: false, error: message }),

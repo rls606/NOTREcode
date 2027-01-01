@@ -281,9 +281,11 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
         const held = snapshot.memberships.filter(membership => membership.participant === person.id)
         // Someone who holds no membership any more (removed, or their invitation withdrawn with its joiners) pays with
         // nothing: their queued messages, triggers and running turns reach this check on their next model call.
-        if (held.length === 0) return Policy.enforced(snapshot) && !Policy.isGuest(person.id) ? { person: person.id, lent: new Set<string>(), gone: true } : undefined
+        if (held.length === 0)
+          return Policy.enforced(snapshot) && !Policy.isGuest(person.id) ? { person: person.id, lent: new Set<string>(), gone: true } : undefined
         if (held.some(membership => membership.role !== 'friend')) return undefined
         const lent = new Set((yield* store.lent({ participant: person.id })).map(row => row.account))
+
         return { person: person.id, lent, gone: false }
       })
 
@@ -686,11 +688,12 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
               `Make a new one with \`notre members invite ${invitation.org}\`.`,
             )
           const kernel = yield* Kernel
+
           return { invitation, kernel }
         })
 
       /** Calls the web sign-in plugin's half; off or refusing, the person reads why and what to do. */
-      const webHalf = (kernel: KernelShape, operation: string, input: unknown) =>
+      const webHalf = (kernel: KernelShape, operation: string, input: { readonly invitation: string; readonly ttlSeconds?: number }) =>
         Effect.gen(function* () {
           if (Option.isNone(yield* Effect.option(kernel.operation(operation))))
             return yield* failure('invalid', 'the web sign-in plugin is off', 'Turn it on with `notre plugins enable web-auth`, then try again.')
@@ -1625,7 +1628,11 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
                 hint: `Ask the installation owner to run \`notre members lend ${input.participant}\` themselves.`,
               })
               if (!installationOwners.has(who.subject.id))
-                return yield* failure('forbidden', `${who.subject.id} may not lend accounts`, 'Only the installation owner lends the accounts of this installation.')
+                return yield* failure(
+                  'forbidden',
+                  `${who.subject.id} may not lend accounts`,
+                  'Only the installation owner lends the accounts of this installation.',
+                )
               yield* store.lend({ participant: input.participant, accounts: input.accounts, by: who.subject.id, at: yield* now })
 
               return yield* store.lent({ participant: input.participant })
@@ -1663,7 +1670,9 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
                 if (!scope.lent.has(chosen.account.id)) return yield* refused(notLent(scope.person, chosen.account.id))
 
                 return { ...chosen, alternatives: chosen.alternatives.filter(id => scope.lent.has(id)) }
-              }).pipe(Effect.catchTag('MembersFailure', error => Effect.fail(new NoAccountAvailable({ kind: input.kind, skipped: [], hint: unreadLoans(error) })))),
+              }).pipe(
+                Effect.catchTag('MembersFailure', error => Effect.fail(new NoAccountAvailable({ kind: input.kind, skipped: [], hint: unreadLoans(error) }))),
+              ),
           }),
         ),
         whenLoaded(
@@ -1696,6 +1705,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
               Effect.gen(function* () {
                 const scope = yield* lentScope.pipe(Effect.orElseSucceed(() => ({ person: '', lent: new Set<string>(), gone: false })))
                 const payers = yield* next(input)
+
                 return scope === undefined ? payers : payers.filter(payer => scope.lent.has(payer.id))
               }),
           }),

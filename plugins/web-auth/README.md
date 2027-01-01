@@ -147,10 +147,16 @@ and Docker Desktop's dashboards behave on localhost:
 | `requestLimit`           | `20`    | Pending access requests the installation may hold; more are refused with HTTP 429.                       |
 | `allowInsecureOrigins`   | `[]`    | Hosts (`host` or `host:port`) whose plain-HTTP origin mints links anyway.                                |
 | `tailnetLogins`          | `[]`    | Tailscale logins that open the page through `tailscale serve` as the owner, with no link.                |
+| `trustedProxies`         | `[]`    | Reverse proxy addresses whose `X-Forwarded-For` names the browser the sign-in limits count.              |
 
 Plain HTTP is accepted for loopback (`localhost`, `127.0.0.0/8`, `::1`) and tailnet origins (`100.64.0.0/10`,
 `fd7a:115c:a1e0::/48`, `*.ts.net`). Any other origin needs https, unless `allowInsecureOrigins` names it: then the link
 is minted with a warning that the page shows as a warning bar, because the session token travels in the clear.
+
+`trustedProxies` matters behind Caddy, nginx or a tunnel: every browser then reaches the server from the proxy's address,
+so the failed-code limits (per address) would count all visitors as one. With the proxy's address listed, the limits
+count the right-most `X-Forwarded-For` hop that is not itself a listed proxy; from any other address the header is
+ignored, so a browser never picks the address it is counted under (`src/client-address.ts`).
 
 `tailnetLogins` trusts the `Tailscale-User-Login` header `tailscale serve` sets, and only on a request that reached this
 machine's loopback, under a `*.ts.net` Host, with no Funnel or cloudflared marker. Leave it empty while anything else

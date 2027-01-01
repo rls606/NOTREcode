@@ -102,7 +102,7 @@ export const webAuthBuiltin = {
           const contributed = yield* plugin.setup
           yield* Ref.set(
             mount.signIn,
-            Option.some(kernel => webAuthRoute({ kernel })),
+            Option.some(kernel => webAuthRoute({ kernel, trustedProxies: config.trustedProxies ?? [] })),
           )
           // An invitation's browser session carries the `@guest` ceiling name; a resolver without this answer refuses it.
           yield* Ref.set(

@@ -70,6 +70,15 @@ export const WebAuthOptions = Schema.Struct({
     description:
       'Tailscale sign-ins (`you@github`) that open the page through `tailscale serve` as the installation owner, with no link. Only safe while tailscale serve is the one way in: a reverse proxy that passes Tailscale-User-Login through would sign anyone in. Default none.',
   }),
+  /**
+   * The reverse proxies (their addresses as the server sees them) whose `X-Forwarded-For` names the browser. The
+   * sign-in throttles count per browser address; behind a proxy every browser arrives from the proxy, so without this
+   * one guessing visitor slows everyone. The header is ignored from any other address. Default none.
+   */
+  trustedProxies: Schema.optionalKey(Schema.Array(Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(100))).check(Schema.isMaxLength(20))).annotate({
+    description:
+      'The addresses of your reverse proxies (for example 127.0.0.1 when Caddy or nginx runs on this machine): sign-in limits then count each browser by the address the proxy forwards in X-Forwarded-For. The header is ignored from any other address. Default none.',
+  }),
   allowInsecureOrigins: Schema.optionalKey(
     Schema.Array(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100))).check(Schema.isMaxLength(32)),
   ).annotate({

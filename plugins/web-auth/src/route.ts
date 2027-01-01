@@ -26,6 +26,7 @@ import {
   webPasskeySave,
 } from './contracts.ts'
 import { tailnetLogin } from './tailnet-identity.ts'
+import { clientAddress } from './client-address.ts'
 
 /**
  * The sign-in endpoints of the served page: `POST /web/login` trades a one-time code for a browser session token,
@@ -79,6 +80,20 @@ const sameOrigin = (request: HttpServerRequest.HttpServerRequest): boolean => {
   return origin === `http://${host}` || origin === `https://${host}`
 }
 
+interface RouteOptions {
+  readonly kernel: KernelShape
+  /** `plugins.builtin.web-auth.config.trustedProxies`: whose `X-Forwarded-For` names the client. */
+  readonly trustedProxies?: ReadonlyArray<string> | undefined
+}
+
+/** The client's address for the throttles, believing `X-Forwarded-For` only from a trusted proxy. */
+const addressOf = (request: HttpServerRequest.HttpServerRequest, options: RouteOptions): string | null =>
+  clientAddress({
+    remote: Option.getOrNull(request.remoteAddress),
+    forwardedFor: request.headers['x-forwarded-for'],
+    trustedProxies: options.trustedProxies ?? [],
+  })
+
 /** What the route hands `web.redeem`: the code plus whatever the transport knows about the caller. */
 interface RedeemInput {
   code: string
@@ -88,7 +103,7 @@ interface RedeemInput {
   host?: string
 }
 
-const login = Effect.fn('web-auth login')(function* (options: { readonly kernel: KernelShape }) {
+const login = Effect.fn('web-auth login')(function* (options: RouteOptions) {
   const request = yield* HttpServerRequest.HttpServerRequest
   if (!sameOrigin(request))
     return json(403, {
@@ -108,7 +123,7 @@ const login = Effect.fn('web-auth login')(function* (options: { readonly kernel:
   if (decoded.value.browser !== undefined) input.browser = decoded.value.browser
   const userAgent = request.headers['user-agent']
   if (userAgent !== undefined) input.userAgent = userAgent
-  const address = Option.getOrNull(request.remoteAddress)
+  const address = addressOf(request, options)
   if (address !== null) input.address = address
   // `sameOrigin` above already matched it against `Origin`, so it is the origin the browser keeps the token in.
   const host = request.headers['host']
@@ -167,7 +182,7 @@ const accessRequestBody = (body: string): Option.Option<{ readonly name?: string
   }))
 
 /** `POST /web/request`: create one pending request, or tell the browser why it may not. */
-const askAccess = Effect.fn('ask access')(function* (options: { readonly kernel: KernelShape }) {
+const askAccess = Effect.fn('ask access')(function* (options: RouteOptions) {
   const request = yield* HttpServerRequest.HttpServerRequest
   if (!sameOrigin(request)) return crossOriginRefusal()
   const body = yield* request.text
@@ -181,7 +196,7 @@ const askAccess = Effect.fn('ask access')(function* (options: { readonly kernel:
   const input: AccessRequestInput = { ...decoded.value }
   const userAgent = request.headers['user-agent']
   if (userAgent !== undefined) input.userAgent = userAgent
-  const address = Option.getOrNull(request.remoteAddress)
+  const address = addressOf(request, options)
   if (address !== null) input.address = address
   const host = request.headers['host']
   if (host !== undefined && host.trim() !== '') input.host = host.trim().slice(0, 200)
@@ -281,13 +296,13 @@ const badPasskeyBody = () => json(400, { error: 'the body is not the passkey the
  * `POST /web/passkey/challenge` and `/web/passkey/save`: a signed-in paired phone saves a passkey for itself. `POST
  * /web/passkey/recover/challenge` and `/web/passkey/recover`: a signed-out phone answers with it and is signed in again.
  */
-const passkey = Effect.fn('web passkey route')(function* (options: { readonly kernel: KernelShape; readonly path: string }) {
+const passkey = Effect.fn('web passkey route')(function* (options: RouteOptions & { readonly path: string }) {
   const request = yield* HttpServerRequest.HttpServerRequest
   if (!sameOrigin(request)) return crossOriginRefusal()
   // `sameOrigin` matched both against each other, so they are present and name this server.
   const host = request.headers['host'] ?? ''
   const origin = request.headers['origin'] ?? ''
-  const address = Option.getOrUndefined(request.remoteAddress)
+  const address = addressOf(request, options) ?? undefined
   const userAgent = request.headers['user-agent']
   const asService = Effect.provideService(CurrentInvocation, serviceInvocation)
   const refusedWith = (status: number) => (failure: { readonly message: string; readonly hint: string }) =>
@@ -393,16 +408,16 @@ const phonePin = Effect.fn('web phone pin route')(function* (options: { readonly
 
 const pinPath = /^\/web\/pin\/(status|save|clear|unlock|activity)$/u
 
-export const webAuthRoute = Effect.fn('web auth route')(function* (options: {
-  readonly kernel: KernelShape
-}): Effect.fn.Return<HttpServerResponse.HttpServerResponse, HttpServerError.HttpServerError | InvokeError, HttpServerRequest.HttpServerRequest> {
+export const webAuthRoute = Effect.fn('web auth route')(function* (
+  options: RouteOptions,
+): Effect.fn.Return<HttpServerResponse.HttpServerResponse, HttpServerError.HttpServerError | InvokeError, HttpServerRequest.HttpServerRequest> {
   const request = yield* HttpServerRequest.HttpServerRequest
   const [path = '/'] = request.url.split('?')
   if (path === '/web/login') return yield* login(options)
   if (path === '/web/request') return yield* askAccess(options)
   if (path === '/web/request/status') return yield* pollAccess(options)
   if (path === '/web/resume') return yield* resume(options)
-  if (passkeyPaths.has(path)) return yield* passkey({ kernel: options.kernel, path })
+  if (passkeyPaths.has(path)) return yield* passkey({ ...options, path })
   if (path === '/web/tailnet') return yield* tailnet(options)
   const pinStep = pinPath.exec(path)?.[1]
   if (pinStep !== undefined) return yield* phonePin({ kernel: options.kernel, step: pinStep })

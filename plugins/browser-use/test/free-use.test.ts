@@ -110,6 +110,8 @@ describe('what an agent never reaches in the owner’s Chrome', () => {
       const sites = ['http://localhost:9000', 'http://127.0.0.1:9000', 'https://work.local:9000']
       const { kernel, openAt, now, did } = yield* working({ sites })
       assert.strictEqual(yield* refusal(openAt('https://paired.example/#login=example')), 'closed-address')
+      // An installation invitation (`#join=`, plans/work/instance-invites.md IF9) opens a join request on load too.
+      assert.strictEqual(yield* refusal(openAt('https://paired.example/#join=example')), 'closed-address')
       assert.strictEqual(yield* refusal(openAt('https://paired.example/mcp/oauth/callback?state=example')), 'closed-address')
       assert.notInclude(yield* did, 'navigate')
       for (const url of sites) {

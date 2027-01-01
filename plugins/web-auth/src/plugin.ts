@@ -1260,7 +1260,8 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             host: new URL(resolved.origin).host,
           })
 
-          return { link: `${resolved.origin}/#login=${code}`, expiresAt, warnings: [...resolved.warnings] }
+          // IF9: an installation invitation asks to join as a new person, so it reads `#join=`, never `#login=` (sign in as the minter).
+          return { link: `${resolved.origin}/#join=${code}`, expiresAt, warnings: [...resolved.warnings] }
         }).pipe(Effect.withSpan('web member login'))
 
       const ownerOnly = (action: string) => failure(`only a person who owns this installation may ${action}`, 'Ask the installation owner to open Members.')

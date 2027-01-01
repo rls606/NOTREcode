@@ -7,7 +7,7 @@ import { inlineError, phoneTargets } from '@notrecode/web-plugin/design'
 import { css } from '@notrecode/design/css'
 import { buttonClasses } from '@notrecode/web-plugin/button-classes'
 import { choiceMark } from '@notrecode/web-plugin/choice-mark'
-import { LoginLink } from './link-fragment.ts'
+import { LoginLink, linkMarkers } from './link-fragment.ts'
 import { type AccessStatus, AccessStatus as AccessStatusSchema, AskedRole, LoginSession } from './session.ts'
 
 /**
@@ -107,12 +107,11 @@ const joinCodeOf = (text: string): string => text.replace(/[\s-]/g, '').toUpperC
 
 /**
  * A pasted code, or a whole link pasted as text: the fragment carries the code, and a link with a query before it still
- * ends at `#login=` (`?thread=…#login=…`).
+ * ends at `#login=` or `#join=` (`?thread=…#login=…`). Anything else (a passphrase of words) goes to the server as typed.
  */
 const codeOf = (text: string): string => {
-  const marker = '#login='
-  const at = text.indexOf(marker)
-  const code = (at === -1 ? text : text.slice(at + marker.length)).trim()
+  const found = linkMarkers.map(marker => ({ marker, at: text.indexOf(marker) })).find(each => each.at !== -1)
+  const code = (found === undefined ? text : text.slice(found.at + found.marker.length)).trim()
   return joinCodeOf(code).length === 6 ? joinCodeOf(code) : code
 }
 

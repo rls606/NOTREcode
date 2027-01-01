@@ -461,7 +461,7 @@ describe('Settings › Members shows an organization’s projects, roles and ope
       s.childEmit(SelectField, 'invite-access', SelectFieldEvents.Changed({ value: String(604_800_000) }))
       s.click(invite)
       s.expectExact(InviteMember.make({ org: 'acme', role: 'friend', projects: ['web'], maxUses: 3, ttlMs: 86_400_000, accessTtlMs: 604_800_000 }))
-      const link = 'https://box.example/#login=member:ABC'
+      const link = 'https://box.example/#join=member:ABC'
       s.resolve(InviteMember, MembersMessage.Invited({ code: 'CODE-2', link }))
       s.resolve(LoadMembers, loaded([]))
       s.resolve(LoadRules, MembersMessage.RulesLoaded({ rules: [] }))

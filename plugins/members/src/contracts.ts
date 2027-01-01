@@ -360,7 +360,7 @@ export const membersInvite = defineOperation({
   output: Schema.Struct({
     invitation: Invitation,
     code: Schema.String,
-    /** The web link of the invitation (`<origin>/#login=<code>`), when the web sign-in plugin is on and the caller owns the installation. */
+    /** The web link of the invitation (`<origin>/#join=<code>`), when the web sign-in plugin is on and the caller owns the installation. */
     link: Schema.optionalKey(Schema.String),
   }),
   error: MembersFailure,

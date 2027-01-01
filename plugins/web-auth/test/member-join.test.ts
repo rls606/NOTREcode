@@ -40,7 +40,7 @@ const databaseFile = Effect.gen(function* () {
   return path.join(yield* fs.makeTempDirectoryScoped(), 'web-member-join.db')
 })
 
-const codeOf = (link: string): string => link.slice(link.indexOf('#login=') + '#login='.length)
+const codeOf = (link: string): string => link.slice(link.indexOf('#join=') + '#join='.length)
 
 const scenario = (title: string, body: (kernel: KernelShape) => Effect.Effect<void, unknown>) =>
   it.effect(title, () =>
@@ -79,7 +79,7 @@ describe('joining the installation through a members invitation link', () => {
     Effect.gen(function* () {
       const invited = yield* invite(kernel)
       assert.isDefined(invited.link, 'the invitation comes with a browser link')
-      assert.include(invited.link ?? '', 'http://localhost:3000/#login=')
+      assert.include(invited.link ?? '', 'http://localhost:3000/#join=')
 
       const waiting = yield* waitingOf(kernel, codeOf(invited.link ?? ''))
       const joins = yield* kernel.invoke(membersJoins, {}).pipe(withInvocation(root))

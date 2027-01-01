@@ -1,6 +1,11 @@
 import { Stream } from 'effect'
 
-const marker = '#login='
+/**
+ * The two fragments that carry a one-use code: `#login=` signs in as whoever minted it (a sign-in link, Pair a phone,
+ * a guest link) and `#join=` asks to join the installation as a new person (`members.invite`, plans/work/instance-invites.md
+ * IF9). The server redeems both the same way; the page only needs to read and drop them.
+ */
+export const linkMarkers = ['#login=', '#join='] as const
 
 /** The tab's address and history, as `globalThis.location` and `globalThis.history` give them. */
 interface Tab {
@@ -13,14 +18,15 @@ interface Tab {
  * await: nothing this page logs, keeps in history or hands to a `Referer` may carry the code.
  */
 const take = (page: Tab): string => {
-  if (!page.address.hash.startsWith(marker)) return ''
+  const marker = linkMarkers.find(each => page.address.hash.startsWith(each))
+  if (marker === undefined) return ''
   const code = page.address.hash.slice(marker.length)
   page.history.replaceState(null, '', `${page.address.pathname}${page.address.search}`)
   return code
 }
 
 /**
- * The codes of the links opened in a tab already on this page: a same-document navigation (`/` to `/#login=…`) only
+ * The codes of the links opened in a tab already on this page: a same-document navigation (`/` to `/#login=…` or `/#join=…`) only
  * fires `hashchange`, so the page that loaded before the link never reads it at boot.
  */
 const opened = (input: { readonly target: Stream.EventListener<Event>; readonly page: Tab }): Stream.Stream<string> =>

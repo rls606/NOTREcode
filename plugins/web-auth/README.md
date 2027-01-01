@@ -71,6 +71,10 @@ timer, Signed-in browsers and Phone lock, Pair a phone and Access requests.
   tool): an invitation's link signs in numbered guests (`guest:<inviteId>:<n>`), each session carrying the `@guest`
   ceiling, so a browser joiner reaches only the one thread its invitation shared and only that operation family. Each asks
   whether the caller may share the invitation's thread, which `web_guest_links` keeps after the link itself is used up.
+- `web.memberSignIn` is the `members` plugin's plumbing, Internal: `members.invite` mints an installation invitation's
+  link, `<origin>/#join=<code>`. `#join=` asks to join as a new person (`person:<id>`), where `#login=` signs in as whoever
+  minted the link; the page reads and drops both fragments the same way and `/web/login` redeems both. A join always
+  waits for the installation owner's approval (`members.joinDecide`).
 - `web.participantRevoke` is the `members` plugin's plumbing, Internal: once `members.remove` leaves a person in no
   organization or project, it ends their browser sessions and unused sign-in links and revokes their passkeys. The
   installation owner is never signed out; a retried `members.remove` runs it again.

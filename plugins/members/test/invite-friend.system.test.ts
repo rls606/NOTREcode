@@ -41,7 +41,7 @@ const inviteFriend = (page: Page, viewport: Viewport) =>
     const shown = page.locator('[data-members-link] [data-members-code]')
     yield* waitStep({ page, step: 'the link, shown once', locator: shown, state: 'visible', timeout: 30_000 })
     const link = yield* Effect.promise(() => shown.innerText())
-    assert.include(link, '#login=', `${viewport.name}: a browser link`)
+    assert.include(link, '#join=', `${viewport.name}: a browser link`)
     yield* Effect.promise(() => page.locator('[data-members-action="show-qr"]').click())
     yield* waitStep({ page, step: 'its QR code', locator: page.locator('[data-members-qr]'), state: 'visible', timeout: 30_000 })
     // Each picture starts just under the settings page's sticky search bar, so its first line is not hidden: a desktop's

@@ -26,6 +26,13 @@ describe('a login link in the fragment', () => {
     assert.strictEqual(LoginLink.take(page), '', 'the code is gone after one read')
   })
 
+  // plans/work/instance-invites.md IF9: an installation invitation reads `#join=`, and leaves the address just the same.
+  it('takes an installation invitation from `#join=` the same way', () => {
+    const page = tab('#join=def')
+    assert.strictEqual(LoginLink.take(page), 'def')
+    assert.deepStrictEqual(page.replaced, ['/?thread=t1'])
+  })
+
   it('leaves any other fragment alone', () => {
     const page = tab('#pair=xyz')
     assert.strictEqual(LoginLink.take(page), '')

@@ -7,6 +7,8 @@ import {
   membersInvitations,
   membersInvite,
   membersJoinDecide,
+  membersCode,
+  membersPassphrase,
   membersJoins,
   membersList,
   membersMe,
@@ -252,6 +254,34 @@ export const exposures = exposeTools({
       operation: membersJoinDecide.id,
       cli: { positional: ['code'], capabilities: [] },
       render: { _tag: 'Text', lines: ['{decision} the browser showing {join.matchCode} (invitation {join.invitation})'] },
+    },
+    {
+      _tag: 'Tool',
+      operation: membersCode.id,
+      cli: { positional: ['id'], capabilities: [] },
+      render: {
+        _tag: 'Text',
+        lines: [
+          'one-time code for invitation {invitation}, valid until {expiresAt|time}:',
+          '{code}',
+          { status: 'Shown once. Whoever types it at <origin>/join joins at once: give it only to the person you mean.' },
+        ],
+      },
+    },
+    {
+      _tag: 'Tool',
+      operation: membersPassphrase.id,
+      cli: { positional: ['id'], capabilities: [] },
+      render: {
+        _tag: 'Text',
+        lines: [
+          'passphrase for invitation {invitation}, valid until {expiresAt|time}:',
+          '{passphrase}',
+          'type it at {joinUrl}',
+          '[[turned away {cancelled} browser(s) still waiting on the old one]]',
+          { status: 'Shown once. Each browser that types it waits for you: `notre members joins`, then `notre members join-decide`.' },
+        ],
+      },
     },
     {
       _tag: 'Tool',

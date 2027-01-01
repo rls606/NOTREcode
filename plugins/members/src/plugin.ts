@@ -5,7 +5,7 @@ import { contributeUi } from '@notrecode/runtime-contracts/ui'
 import { composerAudience, editAskBanner, headerAudience, membersSettingsSection, rowAudience } from './ui-metadata.ts'
 import { contribute } from '@notrecode/kernel/contribution'
 import { CallerGrant, CurrentInvocation, type Participant, Participants, withInvocation } from '@notrecode/kernel/invocation'
-import { Kernel, KernelHandle } from '@notrecode/kernel/kernel-service'
+import { Kernel, KernelHandle, type KernelShape } from '@notrecode/kernel/kernel-service'
 import { repeatWhileCurrent } from '@notrecode/kernel/repeat-while-current'
 import { definePlugin } from '@notrecode/kernel/plugin'
 import { processState } from '@notrecode/kernel/process-state'
@@ -30,6 +30,8 @@ import {
   membersAdd,
   membersJoinDecide,
   membersJoins,
+  membersCode,
+  membersPassphrase,
   type MemberJoin,
   membersCandidates,
   membersInvitations,
@@ -157,6 +159,12 @@ const WebJoin = Schema.Struct({
 const decodeLink = Schema.decodeUnknownOption(Schema.Struct({ link: Schema.String }))
 const decodeRequests = Schema.decodeUnknownOption(Schema.Struct({ requests: Schema.Array(WebJoin) }))
 const decodeDecided = Schema.decodeUnknownOption(Schema.Struct({ request: WebJoin }))
+const decodeCode = Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String, expiresAt: Schema.Number }))
+const decodePassphrase = Schema.decodeUnknownOption(
+  Schema.Struct({ passphrase: Schema.String, joinUrl: Schema.String, expiresAt: Schema.Number, cancelled: Schema.Int }),
+)
+/** A refusal from the web sign-in plugin keeps its own words: they name what to do next. */
+const decodeWebRefusal = Schema.decodeUnknownOption(Schema.Struct({ message: Schema.String, hint: Schema.String }))
 /** A waiting browser as the members plugin names it: the web plugin's `member:<invitation>` prefix becomes the invitation id. */
 const joinOf = (join: typeof WebJoin.Type): MemberJoin => ({
   id: join.id,
@@ -615,6 +623,49 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
 
           return Option.isSome(decoded) ? decoded.value.link : null
         }).pipe(Effect.orElseSucceed(() => null))
+
+      /**
+       * The open invitation a one-time code or a passphrase is made for, by a person who owns the installation: the web
+       * plugin checks the owner again, and `members.admit` checks the invitation again when someone joins.
+       */
+      const openInvitationForWeb = (input: { readonly id: string; readonly action: string; readonly command: string }) =>
+        Effect.gen(function* () {
+          const who = yield* caller
+          yield* requireHuman({
+            participant: who.participant,
+            action: input.action,
+            hint: `Ask the installation owner to run \`notre members ${input.command} ${input.id}\` themselves.`,
+          })
+          if (!installationOwners.has(who.subject.id))
+            return yield* failure('forbidden', `${who.subject.id} may not ${input.action}`, 'Ask the installation owner to do it.')
+          const invitation = yield* store.invitation({ id: input.id })
+          if (invitation === undefined)
+            return yield* failure('not-found', `no invitation ${input.id}`, 'List invitations with `notre members invitations <org>`.')
+          const at = yield* now
+          if (invitation.revokedAt !== null || invitation.expiresAt <= at || invitation.uses >= invitation.maxUses)
+            return yield* failure(
+              'expired',
+              `the invitation ${input.id} is used, revoked or expired`,
+              `Make a new one with \`notre members invite ${invitation.org}\`.`,
+            )
+          const kernel = yield* Kernel
+          return { invitation, kernel }
+        })
+
+      /** Calls the web sign-in plugin's half; off or refusing, the person reads why and what to do. */
+      const webHalf = (kernel: KernelShape, operation: string, input: unknown) =>
+        Effect.gen(function* () {
+          if (Option.isNone(yield* Effect.option(kernel.operation(operation))))
+            return yield* failure('invalid', 'the web sign-in plugin is off', 'Turn it on with `notre plugins enable web-auth`, then try again.')
+          return yield* kernel.invokeEncoded(operation, input).pipe(
+            Effect.mapError(cause => {
+              const refusal = decodeWebRefusal(cause)
+              return Option.isSome(refusal)
+                ? failure('invalid', refusal.value.message, refusal.value.hint)
+                : failure('storage', 'the web sign-in plugin did not answer', 'Try again in a moment.')
+            }),
+          )
+        })
 
       /**
        * Stops an invitation's web link and its waiting browsers; nothing to stop when the web sign-in plugin is off. Only
@@ -1479,6 +1530,41 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
 
               return Option.isSome(decoded) ? decoded.value.requests.map(joinOf) : []
             }),
+        }),
+        contribute(membersCode).impl({
+          name: 'sqlite',
+          strength: 'default',
+          run: input =>
+            Effect.gen(function* () {
+              const { invitation, kernel } = yield* openInvitationForWeb({ id: input.id, action: 'show a code that joins this installation', command: 'code' })
+              const decoded = decodeCode(yield* webHalf(kernel, 'web.memberCode', { invitation: invitation.id }))
+              if (Option.isNone(decoded)) return yield* failure('storage', 'the web sign-in plugin answered something else', 'Try again in a moment.')
+
+              return { invitation: invitation.id, ...decoded.value }
+            }).pipe(Effect.withSpan('members code', { attributes: { invitation: input.id } })),
+        }),
+        contribute(membersPassphrase).impl({
+          name: 'sqlite',
+          strength: 'default',
+          run: input =>
+            Effect.gen(function* () {
+              const { invitation, kernel } = yield* openInvitationForWeb({
+                id: input.id,
+                action: 'make a passphrase that joins this installation',
+                command: 'passphrase',
+              })
+              const at = yield* now
+              const decoded = decodePassphrase(
+                yield* webHalf(kernel, 'web.memberPassphrase', {
+                  invitation: invitation.id,
+                  // It lives as long as the invitation, within the web plugin's one hour to thirty days.
+                  ttlSeconds: Math.max(3600, Math.min(2_592_000, Math.floor((invitation.expiresAt - at) / 1000))),
+                }),
+              )
+              if (Option.isNone(decoded)) return yield* failure('storage', 'the web sign-in plugin answered something else', 'Try again in a moment.')
+
+              return { invitation: invitation.id, ...decoded.value }
+            }).pipe(Effect.withSpan('members passphrase', { attributes: { invitation: input.id } })),
         }),
         contribute(membersJoinDecide).impl({
           name: 'sqlite',

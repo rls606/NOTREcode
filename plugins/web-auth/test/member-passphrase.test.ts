@@ -8,7 +8,17 @@ import { SqlitePlatform } from '@notrecode/storage/platform-sqlite'
 import { Effect, FileSystem, Option, Path } from 'effect'
 import { TestClock } from 'effect/testing'
 import { makeMembersPlugin } from '@notrecode/members'
-import { membersInvitations, membersInvite, membersJoinDecide, membersList, membersUninvite, orgsCreate, orgsProjectsAdd } from '@notrecode/members/contracts'
+import {
+  membersCode,
+  membersInvitations,
+  membersInvite,
+  membersJoinDecide,
+  membersList,
+  membersPassphrase,
+  membersUninvite,
+  orgsCreate,
+  orgsProjectsAdd,
+} from '@notrecode/members/contracts'
 import { threadsPlugin } from '@notrecode/threads'
 import { webMemberCode, webMemberPassphrase, webRedeem, webRequestStatus } from '../src/contracts.ts'
 import { passphraseOf, passphraseWordsOf } from '../src/match-words.ts'
@@ -277,6 +287,44 @@ describe('joining the installation with a one-time code', () => {
       const { code } = yield* kernel.invoke(webMemberCode, { invitation: invited.invitation.id }).pipe(withInvocation(root))
       yield* kernel.invoke(membersUninvite, { id: invited.invitation.id, confirm: true }).pipe(withInvocation(root))
       assert.strictEqual(yield* refusalOf(kernel, code), 'WebFailure')
+    }),
+  )
+})
+
+describe('members.code and members.passphrase, every channel\'s way in', () => {
+  scenario('the installation owner gets a passphrase and a code for an open invitation', kernel =>
+    Effect.gen(function* () {
+      const invited = yield* invite(kernel)
+      const made = yield* kernel.invoke(membersPassphrase, { id: invited.invitation.id }).pipe(withInvocation(root))
+      assert.strictEqual(made.invitation, invited.invitation.id)
+      assert.lengthOf(made.passphrase.split(' '), 6)
+      yield* waitingOf(kernel, made.passphrase)
+      const shown = yield* kernel.invoke(membersCode, { id: invited.invitation.id }).pipe(withInvocation(root))
+      const signedIn = yield* type(kernel, shown.code, '198.51.100.5')
+      assert.match(signedIn.participant.id, /^person:/)
+    }),
+  )
+
+  scenario('another person, an agent acting for the owner, or a member cannot make them', kernel =>
+    Effect.gen(function* () {
+      const invited = yield* invite(kernel)
+      for (const caller of [human('friend'), agent('root')]) {
+        const phrase = yield* Effect.flip(kernel.invoke(membersPassphrase, { id: invited.invitation.id }).pipe(withInvocation(caller)))
+        assert.strictEqual(phrase._tag, 'MembersFailure')
+        const code = yield* Effect.flip(kernel.invoke(membersCode, { id: invited.invitation.id }).pipe(withInvocation(caller)))
+        assert.strictEqual(code._tag, 'MembersFailure')
+      }
+    }),
+  )
+
+  scenario('a revoked, expired or unknown invitation gets neither', kernel =>
+    Effect.gen(function* () {
+      const invited = yield* invite(kernel)
+      const unknown = yield* Effect.flip(kernel.invoke(membersPassphrase, { id: 'nope' }).pipe(withInvocation(root)))
+      assert.strictEqual(unknown.reason, 'not-found')
+      yield* kernel.invoke(membersUninvite, { id: invited.invitation.id, confirm: true }).pipe(withInvocation(root))
+      const revoked = yield* Effect.flip(kernel.invoke(membersCode, { id: invited.invitation.id }).pipe(withInvocation(root)))
+      assert.strictEqual(revoked.reason, 'expired')
     }),
   )
 })

@@ -408,6 +408,38 @@ export const membersJoinDecide = defineOperation({
   error: MembersFailure,
 })
 
+export const membersCode = defineOperation({
+  id: 'members.code',
+  kind: 'mutation',
+  asksAs: 'shows a code that lets a person join',
+  exposure: ['default'],
+  description:
+    'Shows a six-character one-time code for an open invitation, to say aloud or show in person: typed at <origin>/join it lets that person join at once as a new person with the invitation role, so only hand it to the person you mean. Works once, for fifteen minutes; a new code replaces the earlier one. Installation owner only; needs the web sign-in plugin. Runs only when the person asked.',
+  input: Schema.Struct({ id: Schema.NonEmptyString.annotate({ description: 'The invitation id (`notre members invitations <org>`).' }) }),
+  output: Schema.Struct({ invitation: Schema.String, code: Schema.String, expiresAt: Schema.Number }),
+  error: MembersFailure,
+})
+
+export const membersPassphrase = defineOperation({
+  id: 'members.passphrase',
+  kind: 'mutation',
+  asksAs: 'makes a passphrase that asks to join',
+  exposure: ['default'],
+  description:
+    'Makes a new six-word passphrase for an open invitation, to print on a card or say aloud: typed at <origin>/join it asks to join, and you still approve each browser by its match words (`notre members joins`). Shown once. Making another replaces it and turns away the browsers still waiting on that invitation; people who already joined stay. Installation owner only; needs the web sign-in plugin. Runs only when the person asked.',
+  input: Schema.Struct({ id: Schema.NonEmptyString.annotate({ description: 'The invitation id (`notre members invitations <org>`).' }) }),
+  output: Schema.Struct({
+    invitation: Schema.String,
+    passphrase: Schema.String,
+    /** Where to type it: `<origin>/join`. */
+    joinUrl: Schema.String,
+    expiresAt: Schema.Number,
+    /** How many waiting browsers the new passphrase turned away. */
+    cancelled: Schema.Int,
+  }),
+  error: MembersFailure,
+})
+
 export const membersInvitations = defineOperation({
   id: 'members.invitations',
   kind: 'query',
@@ -897,6 +929,8 @@ export const operations = [
   membersAdmit,
   membersJoins,
   membersJoinDecide,
+  membersCode,
+  membersPassphrase,
   membersMe,
   membersCandidates,
   orgsJoinPolicyGet,

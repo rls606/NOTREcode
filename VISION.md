@@ -690,7 +690,7 @@ Status: ✓ done · ◐ partly built · ○ not built · ✗ rejected or deferre
 
 215. ◐ Comments keep their excerpt when a target is gone and follow a file line when edits move it. missing: verification and shared text positions after plan 39 T1.
 
-216. ○ Every text NOTREcode or a plugin shows sits in one catalogue: I change any label, message or hint in one line without touching code, pick my own language, and a plugin, a third-party one included, adds a translation as one file or a language pack. Agents keep reading English. missing: everything; a plan weighs libraries against our own small primitive and starts with one small plugin.
+216. ◐ Every text NOTREcode or a plugin shows sits in one catalogue: I change any label, message or hint in one line without touching code, pick my own language, and a plugin, a third-party one included, adds a translation as one file or a language pack. Agents keep reading English. `notre texts`, `notre texts check`, `notre texts set` and `notre texts unset` list, check and reword keep-awake's texts, which ship in French. missing: no screen reads my language yet, only keep-awake's texts are in the catalogue, and language packs are not built.
 
 217. ◐ One command, page.terminal.show, shows the open thread's terminal in the bottom panel and focuses it; while the bottom panel shows a focused terminal it hides the panel, and with no terminal open it opens one in the bottom panel. The palette offers it. missing: ``Ctrl+` `` in the pack keymap (no default is bound here: the page's key grammar cannot spell it and this base has no keymap preset; a preset or the person binds it), the terminal pane's `+` opening a second terminal tab, and visual review.
 

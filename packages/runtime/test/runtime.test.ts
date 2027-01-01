@@ -172,6 +172,7 @@ describe('local profile', () => {
               'cli-headless',
               'cli-repl',
               'keep-awake',
+              'texts',
               'projects',
               'starters',
               'side-chat',

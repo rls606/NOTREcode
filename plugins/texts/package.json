@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./builtin": "./src/builtin.ts",
     "./catalogue": "./src/catalogue.ts",
     "./contracts": "./src/contracts.ts",
     "./language": "./src/language.ts",

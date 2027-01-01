@@ -18,4 +18,8 @@ Models and logs always read the source English (`Text.en`) unless a person set `
 
 Switched off, every surface shows the English in the code. Design and slices: `plans/work/i18n.md`.
 
-Status: not yet a built-in entry (slice T1 continues: `plans/work/i18n.md`).
+On by default. Settings: `texts.language` (the reader language, read live) and `texts.overrides` (written by
+`texts.set` and `texts.unset` through `config.set`, which loads the next generation with them).
+
+Status: keep-awake is the only plugin with texts so far, and no screen reads `texts.language` yet (slice T1d:
+`plans/work/i18n.md`).

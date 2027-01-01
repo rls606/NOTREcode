@@ -254,6 +254,7 @@ describe('built-in plugins', () => {
               'cli-headless',
               'cli-repl',
               'keep-awake',
+              'texts',
               'projects',
               'starters',
               'side-chat',

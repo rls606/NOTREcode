@@ -131,6 +131,7 @@
     "@notrecode/task-collab",
     "@notrecode/team",
     "@notrecode/terminal",
+    "@notrecode/texts",
     "@notrecode/themes",
     "@notrecode/thread-notify",
     "@notrecode/thread-titles",

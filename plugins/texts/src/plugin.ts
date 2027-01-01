@@ -2,6 +2,8 @@ import { contribute } from '@notrecode/kernel/contribution'
 import { Participants } from '@notrecode/kernel/invocation'
 import { Kernel } from '@notrecode/kernel/kernel-service'
 import { definePlugin } from '@notrecode/kernel/plugin'
+import { whenLoaded } from '@notrecode/kernel/when-loaded'
+import { exposeTools } from '@notrecode/runtime-contracts/exposure'
 import { TextChecks } from '@notrecode/runtime-contracts/texts-check'
 import { Effect, Option, Ref } from 'effect'
 import { TextCatalogues } from './catalogue.ts'
@@ -18,6 +20,7 @@ import {
   TextsUnsaved,
   textsUnset,
 } from './contracts.ts'
+import { textsExposureEntries } from './exposures.ts'
 
 /** The setting that holds the overrides. */
 const overridesSetting = 'texts.overrides'
@@ -170,6 +173,7 @@ export const textsPlugin = (options: TextsOptions = {}) =>
               return { key: input.key, forModels: input.forModels }
             }),
         }),
+        whenLoaded(exposeTools({ name: 'texts', entries: textsExposureEntries })),
       ]
     }),
   })

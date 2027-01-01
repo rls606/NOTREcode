@@ -408,6 +408,9 @@
         "keep-awake": {
           "source": "notrecode:standard"
         },
+        "texts": {
+          "source": "notrecode:standard"
+        },
         "projects": {
           "source": "notrecode:standard"
         },

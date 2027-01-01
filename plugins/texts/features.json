@@ -1,0 +1,76 @@
+{
+  "plugin": "texts",
+  "features": [
+    {
+      "id": "texts",
+      "title": "Every text in a catalogue, reworded or translated without touching code",
+      "summary": "Each plugin declares its English texts with defineTexts and ships its translations as texts/<lang>.json, each entry carrying the hash of the English it was made from. The texts plugin layers them under this installation’s rewordings: `notre texts` lists every key with the English in the code (what models read) and the English people read, `notre texts check` names a broken message, a dropped placeholder, a missing plural form, a stale translation and a key nobody declares, and `notre texts set` / `notre texts unset` reword a text or bring the plugin’s words back, checked against the English and saved in the texts.overrides setting so the rewording survives a reload. Agents keep reading the English in the code unless a person runs `notre texts set-for-models`. The pseudo-language en-XA accents and pads every text. keep-awake is the first plugin with its texts in the catalogue, in English and French.",
+      "surfaces": ["server"],
+      "operations": ["texts.list", "texts.check", "texts.set", "texts.unset", "texts.setForModels", "texts.catalogue", "texts.definitions"],
+      "settings": ["texts.language", "texts.overrides"],
+      "vision": ["10.216"],
+      "proof": [
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "lists every declared text with its French state and the English people read"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "a changed English marks the French stale, and the check names it"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "the check names a dropped placeholder, a missing French plural form and a key nobody declares"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "an override survives a hot reload, and an agent keeps reading the English in the code"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "an override with other placeholders or an unknown key is refused with the next step"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "only a person lets models read an override"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "a remote surface fetches one plugin’s catalogue, whose hash follows every change"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/texts-plugin.test.ts",
+          "test": "the pseudo-language accents the words and keeps placeholders, plurals and tags"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/builtin.test.ts",
+          "test": "is on by default and offers its reads and rewordings on every channel"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/builtin.test.ts",
+          "test": "an override in the setting is read at load, and a new one is saved through config.set"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/texts/test/builtin.test.ts",
+          "test": "a generation without the config plugin refuses to save and names the next step"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/keep-awake/test/texts.test.ts",
+          "test": "keep-awake’s words reach the texts plugin with a clean, complete French"
+        }
+      ]
+    }
+  ]
+}

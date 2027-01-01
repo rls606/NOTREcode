@@ -4,7 +4,7 @@ import { messagesSend, threadsCreate } from '@notrecode/threads/contracts'
 import { Effect, Exit } from 'effect'
 import { membersAdmit, membersInvite, orgsCreate, orgsProjectsAdd } from '../src/contracts.ts'
 import { type MembersPluginOptions } from '../src/plugin.ts'
-import { Policy, emptySnapshot, type DecideOptions, friendWallHint } from '../src/policy.ts'
+import { Policy, emptySnapshot, type DecideOptions, friendAgentsOffHint, friendWallHint } from '../src/policy.ts'
 import { database, membersKernel, root, text } from './harness.ts'
 
 const friend: Invocation = { participant: { id: 'person:fay00001', kind: 'human' }, scope: {}, correlationId: 'fay' }
@@ -78,5 +78,78 @@ describe('the strict machine wall', () => {
     assert.isFalse(shared.allowed)
     if (!shared.allowed) assert.notInclude(shared.reason, 'tools.sandbox', 'sharing is never a friend right, wall or not')
     assert.isTrue(Policy.decide({ ...base, operation: 'comments.add', right: 'comment' }).allowed, 'a walled friend still comments')
+  })
+
+  describe('a thread grant never lifts the wall (security review of c0851749, item 1)', () => {
+    /** The owner's private thread, shared with the friend as `--with` does (read and queue), plus an `org:acme` grant of every right. */
+    const sharedWith = (grantee: string, rights: DecideOptions['right'][]): DecideOptions => ({
+      snapshot: {
+        ...emptySnapshot,
+        orgs: [{ id: 'acme', name: 'Acme', isDefault: true, createdBy: 'root', createdAt: 0 }],
+        memberships: [
+          { org: 'acme', participant: 'fay', name: null, source: 'token', role: 'friend', project: null, reportsTo: null, addedBy: 'root', addedAt: 0 },
+        ],
+        threads: new Map([
+          [
+            't1',
+            {
+              visibility: 'private',
+              grants: [{ participant: grantee, rights: rights.flatMap(right => (right === undefined ? [] : [right])), grantedBy: 'root', at: 0 }],
+            },
+          ],
+        ]),
+      },
+      subject: 'fay',
+      installationOwners: new Set(['root']),
+      operation: 'messages.send',
+      right: 'queue',
+      thread: { id: 't1', project: null, createdBy: 'root' },
+      project: null,
+      defaultVisibility: 'shared',
+    })
+
+    it('a read-and-queue grant runs nothing while friend agents are off, and the refusal says they are off', () => {
+      const base = sharedWith('fay', ['read', 'queue'])
+      const sent = Policy.decide({ ...base, friendAgents: false })
+      assert.isFalse(sent.allowed)
+      if (!sent.allowed) {
+        assert.include(sent.reason, friendAgentsOffHint)
+        assert.notInclude(sent.reason, 'tools.sandbox')
+      }
+    })
+
+    it('with friend agents on and the sandbox off it is the wall that refuses, naming the sandbox', () => {
+      const sent = Policy.decide({ ...sharedWith('fay', ['read', 'queue']), friendAgents: 'walled' })
+      assert.isFalse(sent.allowed)
+      if (!sent.allowed) assert.include(sent.reason, friendWallHint)
+    })
+
+    it('only friend agents on with the sandbox enforced lets the grant start an agent', () => {
+      assert.isTrue(Policy.decide({ ...sharedWith('fay', ['read', 'queue']), friendAgents: true }).allowed)
+    })
+
+    it('read and comment through a grant still work on a private thread, wall up', () => {
+      const base = { ...sharedWith('fay', ['read', 'comment']), friendAgents: false }
+      assert.isTrue(Policy.decide({ ...base, operation: 'threads.get', right: 'read' }).allowed)
+      assert.isTrue(Policy.decide({ ...base, operation: 'comments.add', right: 'comment' }).allowed)
+    })
+
+    it('no grant, personal or through the organization, makes a friend approve, edit or share', () => {
+      for (const grantee of ['fay', 'org:acme']) {
+        const base = { ...sharedWith(grantee, ['read', 'comment', 'queue', 'steer', 'approve', 'edit', 'manage']), friendAgents: true as const }
+        assert.isFalse(Policy.decide({ ...base, operation: 'runs.approve', right: 'approve' }).allowed, `${grantee}: approve`)
+        assert.isFalse(Policy.decide({ ...base, operation: 'threads.share', right: 'manage' }).allowed, `${grantee}: share`)
+        assert.deepStrictEqual(
+          Policy.threadRights({ ...base, thread: { id: 't1', project: null, createdBy: 'root' } }).filter(right => right === 'approve' || right === 'manage' || right === 'edit'),
+          [],
+          `${grantee}: threads.access shows no approve, edit or manage`,
+        )
+      }
+    })
+
+    it('an org grant runs nothing for a friend while the wall is up', () => {
+      const sent = Policy.decide({ ...sharedWith('org:acme', ['read', 'queue']), friendAgents: 'walled' })
+      assert.isFalse(sent.allowed)
+    })
   })
 })

@@ -167,6 +167,18 @@ describe('accounts lent to a friend', () => {
     )
   })
 
+  it.effect('someone who was never a member nor a guest finds no account and reads how to be invited (review 784afe7c item 2)', () =>
+    Effect.gen(function* () {
+      const { kernel, select } = yield* setUp
+      const paid = yield* Effect.flip(kernel.invoke(modelsAccount, { provider: 'anthropic', model: 'anthropic/x' }).pipe(withInvocation(agentFor('zed'))))
+      assert.include(paid.message, 'zed is not a member of this installation')
+      assert.include(paid.message, 'notre members invite')
+      const refused = yield* Effect.flip(select(person('zed')))
+      assert.strictEqual(refused._tag, 'NoAccountAvailable')
+      if (refused._tag === 'NoAccountAvailable') assert.include(refused.hint, 'notre members invite')
+    }).pipe(Effect.provide(database)),
+  )
+
   it.effect('a removed friend: their trigger fires into a refusal, and adding them again revives no loan or share (review item 3)', () =>
     Effect.gen(function* () {
       const { kernel, select } = yield* setUp
@@ -184,7 +196,7 @@ describe('accounts lent to a friend', () => {
       const sent = yield* Effect.exit(kernel.invoke(messagesSend, { thread: thread.id, parts: [text('go')] }).pipe(withInvocation(fire)))
       assert.isFalse(sent._tag === 'Success', 'the old share does not let the trigger send')
       const paid = yield* Effect.flip(kernel.invoke(modelsAccount, { provider: 'anthropic', model: 'anthropic/x' }).pipe(withInvocation(fire)))
-      assert.include(paid.message, 'no longer a member')
+      assert.include(paid.message, 'not a member of this installation')
       assert.strictEqual((yield* Effect.flip(select(fire)))._tag, 'NoAccountAvailable', 'no account of any kind pays for them')
 
       yield* kernel.invoke(membersAdd, { org: 'acme', participant: 'fay', role: 'friend' }).pipe(withInvocation(root))

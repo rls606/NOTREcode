@@ -289,7 +289,7 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
 
       const nothingLent = (scope: { readonly person: string; readonly gone: boolean }) =>
         scope.gone
-          ? `${scope.person} is no longer a member of this installation, so their runs have no account; an owner can add them again (\`notre members invite\`).`
+          ? `${scope.person} is not a member of this installation (never invited, or removed), so no account pays for their runs: an owner invites them with \`notre members invite\`, or shares a thread with them.`
           : `Nothing is lent to ${scope.person} yet: ask the installation owner to run \`notre members lend ${scope.person} --accounts <account>\`.`
       const notLent = (person: string, account: string) =>
         `Account ${account} is not lent to ${person}: ask the installation owner to run \`notre members lend ${person} --accounts ${account}\`, or use an account lent to you.`

@@ -1477,3 +1477,16 @@ Plans [34](34-duplicate-systems.md)–[41](41-duplicates-refactor.md); all `CAND
 | Item                                      | Status   | Why                                                                                                     | Date       |
 | ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- | ---------- |
 | Hardening apart from the gate (^pgtkn7xs) | DEFERRED | A known limit, kept as it is: owner, 2027-01-02, "Leave it, write it down." (plans/work/person-gate.md) | 2027-01-02 |
+
+## Inviting a friend onto the whole installation: what waits (2027-01-01)
+
+From [instance-invites](work/instance-invites.md).
+
+| Item | Status | Why | Date |
+| --- | --- | --- | --- |
+| Settings screen for the passphrase, printable card and one-time code (^vb9hsa3e) | DEFERRED | A new screen needs pictures and the visual council; the 2027-01-01 run took none (owner: "dont run verifications for now") | 2027-01-01 |
+| Share sheet entry "This thread / Whole installation" (^sh8thw2k) | DEFERRED | The share sheet is changed by open pull requests 209, 233 and 236 | 2027-01-01 |
+| Copy again rotates the link of a thread invitation (^tr4pxn8c) | DEFERRED | The sheet reads every link when it opens; it needs a "New link" button there first | 2027-01-01 |
+| A thread guest link reads `#join=` too (^gj7wkq2m) | DEFERRED | Renamed with the next change of the invites sheet | 2027-01-01 |
+| A screen to pick lent accounts (^ce6dzf5y) | DEFERRED | Comes with the Settings screen above | 2027-01-01 |
+| The looser machine wall: no sandbox, the owner approves every change | DEFERRED | The owner's answer to Q3 (question 82e28774), which stays open | 2027-01-01 |

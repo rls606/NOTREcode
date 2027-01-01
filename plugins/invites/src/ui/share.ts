@@ -5,6 +5,7 @@ import { Popover } from '@effect/ui-kit'
 import { css } from '@notrecode/design/css'
 import {
   ApprovalPolicy,
+  membersMe,
   orgsList,
   type Right,
   ThreadAccess,
@@ -241,7 +242,11 @@ export const ShareMessage = UiSchema.TaggedEnum({
     publish: Schema.optionalKey(Schema.Boolean),
     /** M63: the link phones ask on while the thread is open to phone requests; absent while it is closed. */
     askLink: Schema.optionalKey(Schema.String),
+    /** IF1: the caller owns the installation, so the sheet's first choice offers Whole installation; absent otherwise. */
+    installation: Schema.optionalKey(Schema.Boolean),
   },
+  /** IF1: the sheet's first choice, This thread or Whole installation. */
+  PickedScope: { value: Schema.String },
   /** The waiting browsers, read again every three seconds while the sheet is open. */
   WaitingLoaded: { waiting: Schema.Array(JoinRequest) },
   /** A waiting row's Approve or Deny, by the request's id, which two waiting browsers never share (`invites.approve` / `invites.deny`). */
@@ -451,11 +456,16 @@ export class LoadShare extends Command.Service<LoadShare>()('invites/LoadShare',
                 ),
                 Effect.orElseSucceed((): ReadonlyArray<OrgChoice> => []),
               )
+              // IF1: only the installation's owner invites someone onto the whole installation (members.invite).
+              const owner = client.invoke(membersMe, {}).pipe(
+                Effect.map(me => me.installationOwner),
+                Effect.orElseSucceed(() => false),
+              )
               const waiting = client.invoke(invitesPending, { thread }).pipe(
                 Effect.map(answer => answer.pending),
                 Effect.orElseSucceed((): ReadonlyArray<JoinRequest> => []),
               )
-              const [page, named, reached, orgs, waitingNow] = yield* Effect.all([client.invoke(invitesList, { thread }), names, reach, teams, waiting], {
+              const [page, named, reached, orgs, waitingNow, installation] = yield* Effect.all([client.invoke(invitesList, { thread }), names, reach, teams, waiting, owner], {
                 concurrency: 'unbounded',
               })
 
@@ -476,6 +486,7 @@ export class LoadShare extends Command.Service<LoadShare>()('invites/LoadShare',
                 ...(page.phones === true ? { phones: true } : {}),
                 ...(page.publish === true ? { publish: true } : {}),
                 ...(page.askLink === undefined ? {} : { askLink: page.askLink }),
+                ...(installation ? { installation: true } : {}),
                 ...((yield* ShareIntent.take(thread)) ? { open: true } : {}),
               })
             }).pipe(Effect.catch(() => Effect.succeed(ShareMessage.Hidden())))
@@ -854,6 +865,8 @@ const styles = {
   // Pair a phone's QR (web-auth): an SVG image with its own white quiet zone, so it reads dark on light in either theme.
   link: css.class({ flex: '1 1 auto', minWidth: 0, fontFamily: 'mono', fontSize: 'xs', color: 'fg-muted' }),
   section: css.class({ display: 'flex', flexDirection: 'column', gap: 0.5 }),
+  /** IF1's This thread | Whole installation, above everything the Share tab holds. */
+  scope: css.class({ display: 'flex' }),
   label: css.class({ margin: 0, color: 'fg-muted', fontSize: 'xs', fontWeight: 'medium' }),
   list: css.class({ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column' }),
   // A row wraps its controls under the name when they do not fit beside it: a pending person carries a copy button,
@@ -1051,6 +1064,10 @@ const Model = Schema.Struct({
   askShown: Schema.Boolean,
   /** Open or Close is on its way, so a second tap does not race it. */
   asking: Schema.Boolean,
+  /** IF1: the caller owns the installation, so the first choice offers Whole installation. */
+  installation: Schema.Boolean,
+  /** IF1: what the sheet invites to, this thread or the whole installation. */
+  scope: Schema.Literals(['thread', 'installation']),
 })
 type Model = typeof Model.Type
 
@@ -1489,6 +1506,56 @@ const sheetHeader = (h: Html.H<ShareMessage>, model: Model) =>
     h.div.class(styles.headActions).children(closeButton(h, { onPress: ShareMessage.Closed() }).attr('data-tip', 'Close').attr('data-share', 'close')),
   )
 
+const scopeOptions: ReadonlyArray<{ readonly value: Model['scope']; readonly label: string }> = [
+  { value: 'thread', label: 'This thread' },
+  { value: 'installation', label: 'Whole installation' },
+]
+
+/**
+ * IF1: the Share tab's first choice, drawn only for the installation's owner (one choice would be no choice). Google
+ * Drive's "Share with people" versus its workspace-wide "General access", and Slack's channel invite versus its
+ * workspace invite: one sheet, the scope picked first.
+ */
+const scopeChoice = (h: Html.H<ShareMessage>, model: Model) =>
+  model.installation
+    ? h.div.class(styles.scope).children(
+        PanelParts.segmented(h, {
+          label: 'Invite to',
+          choice: true,
+          value: model.scope,
+          options: scopeOptions,
+          onPick: value => ShareMessage.PickedScope({ value }),
+          marker: 'data-share-scope',
+        }),
+      )
+    : h.span.attr('hidden', '')
+
+/**
+ * Whole installation (IF1): a friend gets their own threads on this installation through `members.invite`, which
+ * Settings › Members runs with its projects, lent accounts, passphrase and code. The sheet leads there rather than
+ * drawing the same form twice (golden rule 15).
+ */
+const installationView = (h: Html.H<ShareMessage>, model: Model) => [
+  sheetHeader(h, model),
+  h.div.class(classes(anchoredPanel.body, styles.sheetList)).children(
+    scopeChoice(h, model),
+    h.section
+      .class(styles.section)
+      .attr('data-share', 'installation')
+      .children(
+        h.h3.class(styles.label).children('Whole installation'),
+        h.p
+          .class(styles.facts)
+          .children('A friend gets their own threads here, with only the projects you pick and the accounts you lend. This thread stays yours unless you share it.'),
+        h.a
+          .class(classes(buttonClasses.primarySm, styles.create))
+          .attr('href', '/?settings=plugin:members.members')
+          .attr('data-share', 'invite-installation')
+          .children('Invite to the installation…'),
+      ),
+  ),
+]
+
 /** Publish (M23): its own component, remounted when "Share from here" picks another message. */
 const publishView = (h: Html.H<ShareMessage>, model: Model) => [
   sheetHeader(h, model),
@@ -1549,6 +1616,7 @@ const sheetView = (h: Html.H<ShareMessage>, model: Model, access: typeof ThreadA
   return [
     sheetHeader(h, model),
     h.div.class(classes(anchoredPanel.body, styles.sheetList)).children(
+      scopeChoice(h, model),
       h.section.class(styles.section).children(
         h.h3.class(styles.label).children('Invite by name'),
         h.form
@@ -2008,13 +2076,17 @@ export const shareComponent = Html.component({ name: 'Share', model: Model, mess
       askLink: null,
       askShown: false,
       asking: false,
+      installation: false,
+      scope: 'thread',
     }).run(LoadShare.make()),
   update: {
     Loaded: (
       $,
-      { threadId, access, invites, ttlSeconds, maxUses, names, pictures, agents, now, reach, waiting, orgs, open, phones, publish, askLink },
+      { threadId, access, invites, ttlSeconds, maxUses, names, pictures, agents, now, reach, waiting, orgs, open, phones, publish, askLink, installation },
     ) =>
       $.evolve({
+        installation: installation === true,
+        ...(installation === true ? {} : { scope: 'thread' as const }),
         ...(open === true ? { open: true } : {}),
         ...(liveAnyone(invites) === undefined ? {} : { draft: null }),
         threadId,
@@ -2109,6 +2181,7 @@ export const shareComponent = Html.component({ name: 'Share', model: Model, mess
         askShown: false,
       }).run(LoadShare.make()),
     Closed: $ => $.evolve({ open: false, draft: null, pending: null, minted: null, qr: null, qrOpen: false, code: null, phone: null, askShown: false }),
+    PickedScope: ($, { value }) => (value === 'thread' || (value === 'installation' && $.model.installation) ? $.evolve({ scope: value }) : $),
     PickedTab: ($, { value }) => (value === 'share' || value === 'publish' ? $.evolve({ tab: value }) : $),
     // Opens on Publish even from closed, a fresh Publish each time so its range starts where this message is.
     ShareAsked: $ => $.evolve({ open: true, tab: 'share', error: '', notice: '' }).run(LoadShare.make()),
@@ -2332,7 +2405,13 @@ export const shareComponent = Html.component({ name: 'Share', model: Model, mess
                   .popup(h.div.class(classes(anchoredPanel.popup, phoneTargets)))
                   .attr('data-share', 'sheet')
                   .attr('aria-label', 'Share this thread')
-                  .children(...(model.publish && model.tab === 'publish' ? publishView(h, model) : sheetView(h, model, access))),
+                  .children(
+                    ...(model.publish && model.tab === 'publish'
+                      ? publishView(h, model)
+                      : model.installation && model.scope === 'installation'
+                        ? installationView(h, model)
+                        : sheetView(h, model, access)),
+                  ),
               ),
             ),
         )

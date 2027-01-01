@@ -528,6 +528,24 @@ describe('Share', () => {
     }),
   )
 
+  // IF1 (line ^sh8thw2k): the sheet's first choice is This thread or Whole installation, for the installation's owner only.
+  it.effect('the installation owner picks This thread or Whole installation first; Whole installation leads to Settings › Members', () =>
+    Effect.gen(function* () {
+      const guest = yield* openSheet
+      guest.expect(Locator.attr('data-share-scope', 'installation')).toBeAbsent()
+
+      const s = yield* openSheetWith(ShareMessage.Loaded({ ...shared, installation: true }))
+      s.expect(Locator.attr('data-share-scope', 'thread')).toHaveAttribute('aria-checked', 'true')
+      s.expect(Locator.attr('data-share', 'invite-row')).toExist()
+      s.click(Locator.attr('data-share-scope', 'installation'))
+      s.expect(Locator.attr('data-share-scope', 'installation')).toHaveAttribute('aria-checked', 'true')
+      s.expect(Locator.attr('data-share', 'invite-row')).toBeAbsent()
+      s.expect(Locator.attr('data-share', 'invite-installation')).toHaveAttribute('href', '/?settings=plugin:members.members')
+      s.click(Locator.attr('data-share-scope', 'thread'))
+      s.expect(Locator.attr('data-share', 'invite-row')).toExist()
+    }),
+  )
+
   it.effect('Copy link, or New link when the sheet holds no link, sits in the foot beside who needs approval: one row, no lone button under the list', () =>
     Effect.gen(function* () {
       const s = yield* openSheet

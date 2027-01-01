@@ -8,7 +8,7 @@ import { serveRestart } from '@notrecode/runtime-contracts/serve-restart'
 import { exposeTools } from '@notrecode/runtime-contracts/exposure'
 import { contributeUi } from '@notrecode/runtime-contracts/ui'
 import { migrate } from '@notrecode/storage'
-import { Clock, Effect, Option, Schema } from 'effect'
+import { Clock, Effect, Option, Schema, Semaphore } from 'effect'
 import { Base64Url } from 'effect/encoding'
 import { SqlClient } from 'effect/sql'
 import { renderUnicodeCompact } from 'uqr'
@@ -681,6 +681,8 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
       const phraseMissesOfInvitation = new Map<string, ReadonlyArray<number>>()
       const phraseBurst = new Map<string, ReadonlyArray<number>>()
       const passwords = yield* makePasswords
+      /** One right passphrase at a time counts the waiting browsers and adds its own, so parallel ones cannot all fit under the cap. */
+      const passphraseJoins = yield* Semaphore.make(1)
       /** The lookup key of a passphrase: its first two words, so a typed one finds its row without a slow hash per row. */
       const passphraseTagOf = (words: string) => hash(`web-member-passphrase:${words.split(' ').slice(0, 2).join(' ')}`)
 
@@ -968,7 +970,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
        * join the installation owner decides. Wrong tries are counted per address, per invitation and installation-wide;
        * none of them spends the invitation, and at most a few browsers wait on one invitation at a time.
        */
-      const redeemPassphrase = (input: typeof webRedeem.input.Type & {
+      const redeemPassphrase = (input: Omit<typeof webRedeem.input.Type, 'host'> & {
         readonly words: string
         readonly address: string
         readonly host: string | undefined
@@ -994,12 +996,17 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
             giveBackAttempt(phraseMissesOfInvitation, prefix, at)
             giveBackAttempt(phraseMisses, address, at)
             giveBackAttempt(phraseBurst, everywhere, at)
-            if ((yield* joins.pendingCount({ prefix, at })) >= phraseWaitingPerInvitation)
-              return yield* failure(
-                'too many browsers already wait on this invitation',
-                'Wait for the person who invited you to answer the others, or ask them for a new link.',
-              )
-            return yield* openJoin({ consumed: row.consumed, codeHash: row.codeHash, input: { ...input, host: input.host }, at })
+            return yield* Semaphore.withPermit(passphraseJoins)(
+              Effect.gen(function* () {
+                if ((yield* joins.pendingCount({ prefix, at })) >= phraseWaitingPerInvitation)
+                  return yield* failure(
+                    'too many browsers already wait on this invitation',
+                    'Wait for the person who invited you to answer the others, or ask them for a new link.',
+                  )
+                const { host, ...rest } = input
+                return yield* openJoin({ consumed: row.consumed, codeHash: row.codeHash, input: host === undefined ? rest : { ...rest, host }, at })
+              }),
+            )
           }
           return yield* wrongPassphrase()
         }).pipe(Effect.withSpan('web passphrase redeem'))

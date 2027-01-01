@@ -51,11 +51,11 @@ const scenario = (title: string, body: (kernel: KernelShape) => Effect.Effect<vo
     slowHashTimeout,
   )
 
-const passphraseOfInvitation = (kernel: KernelShape) =>
+const passphraseOfInvitation = (kernel: KernelShape, maxUses = 3) =>
   Effect.gen(function* () {
     yield* kernel.invoke(orgsCreate, { id: 'acme', name: 'Acme' })
     yield* kernel.invoke(orgsProjectsAdd, { org: 'acme', project: 'web' })
-    const invited = yield* kernel.invoke(membersInvite, { org: 'acme', projects: ['web'], maxUses: 3 })
+    const invited = yield* kernel.invoke(membersInvite, { org: 'acme', projects: ['web'], maxUses })
     const made = yield* kernel.invoke(webMemberPassphrase, { invitation: invited.invitation.id, ttlSeconds: 3600, origin: 'http://localhost:3000' })
 
     return made.passphrase
@@ -99,6 +99,25 @@ describe('guesses sent all at once', () => {
     Effect.gen(function* () {
       const passphrase = yield* passphraseOfInvitation(kernel)
       assert.deepStrictEqual(yield* burst(kernel, nearMiss(passphrase), index => `192.0.2.${String(index + 1)}`), { notValid: 10, throttled: 40 })
+    }),
+  )
+
+  scenario('fifty right passphrases from fifty addresses: five browsers wait, never more (review item 5)', kernel =>
+    Effect.gen(function* () {
+      const passphrase = yield* passphraseOfInvitation(kernel, 50)
+      const answers = yield* Effect.forEach(
+        Array.from({ length: guesses }, (_, index) => index),
+        index => Effect.result(kernel.invoke(webRedeem, { code: passphrase, address: `192.0.2.${String(index + 1)}` })),
+        { concurrency: 'unbounded' },
+      )
+      // A passphrase opens a join: the browser is told to wait for the owner (GuestWaiting), never signed in.
+      const waiting = answers.filter(answer => answer._tag === 'Failure' && answer.failure._tag === 'GuestWaiting').length
+      const full = answers.filter(
+        answer => answer._tag === 'Failure' && answer.failure._tag === 'WebFailure' && answer.failure.message.includes('too many browsers'),
+      ).length
+      assert.strictEqual(waiting, 5, 'the cap on waiting browsers holds under parallel right passphrases')
+      const throttled = answers.filter(answer => answer._tag === 'Failure' && answer.failure._tag === 'WebRateLimited').length
+      assert.strictEqual(waiting + full + throttled, guesses, 'no guess signs in or gets any other answer')
     }),
   )
 

@@ -1484,9 +1484,8 @@ From [instance-invites](work/instance-invites.md).
 
 | Item | Status | Why | Date |
 | --- | --- | --- | --- |
-| Settings screen for the passphrase, printable card and one-time code (^vb9hsa3e) | DEFERRED | A new screen needs pictures and the visual council; the 2027-01-01 run took none (owner: "dont run verifications for now") | 2027-01-01 |
-| Share sheet entry "This thread / Whole installation" (^sh8thw2k) | DEFERRED | The share sheet is changed by open pull requests 209, 233 and 236 | 2027-01-01 |
-| Copy again rotates the link of a thread invitation (^tr4pxn8c) | DEFERRED | The sheet reads every link when it opens; it needs a "New link" button there first | 2027-01-01 |
-| A thread guest link reads `#join=` too (^gj7wkq2m) | DEFERRED | Renamed with the next change of the invites sheet | 2027-01-01 |
-| A screen to pick lent accounts (^ce6dzf5y) | DEFERRED | Comes with the Settings screen above | 2027-01-01 |
+| The stack's verification: preflight, check, remote preflight, generators, pictures, visual council (^vf3stk8p) | DEFERRED | The owner: "dont run verifications for now"; the screens, New link and `#join=` are built, not run | 2027-01-01 |
+| Disable a removed person's triggers and queue entries at removal (^rc7dtm2k) | DEFERRED | They are refused when they run; the next members change | 2027-01-01 |
+| A sandbox that hides the home from the owner's own agents (^wn4sbx9h) | DEFERRED | `tools.sandbox` binds `/` read-only; friends stay walled meanwhile | 2027-01-01 |
+| Redact confidential operation results in agent transcripts (^tr6cdk7y) | DEFERRED | `confidential` covers trigger events only; needs a decision | 2027-01-01 |
 | The looser machine wall: no sandbox, the owner approves every change | DEFERRED | The owner's answer to Q3 (question 82e28774), which stays open | 2027-01-01 |

@@ -201,7 +201,7 @@ export const filesDownloadCommand = {
   id: 'page.toolscore.files.download',
   title: 'Download a file',
   description:
-    "Download `path` to this browser: a file in the focused thread's workspace, or an absolute or `~/…` path on the server for its owner. The browser saves it as any download, whatever its size. A folder is refused: archive it first. Run only when the person asked.",
+    "Download `path` to this browser: a file in the focused thread's workspace, or an absolute or `~/…` path on the server for its owner. The browser saves it as any download, whatever its size. A folder is refused: archive it first. Runs only when the person asked.",
   input: PageCommands.input(Schema.Struct({ path: Schema.NonEmptyString })),
   authority: 'human',
   needsThread: true,
@@ -241,7 +241,7 @@ export const revealPageCommand = {
   id: 'page.toolscore.reveal',
   title: 'Show a file in Finder',
   description:
-    "Show a workspace file or folder in the file manager of the machine notrecode runs on (`fs.reveal`), as a file reference's Show in Finder does. Only on that machine; run only when the person asked.",
+    "Show a workspace file or folder in the file manager of the machine notrecode runs on (`fs.reveal`), as a file reference's Show in Finder does. Only on that machine; runs only when the person asked.",
   input: PageCommands.input(Schema.Struct({ path: Schema.NonEmptyString })),
   authority: 'human',
   run: { _tag: 'Operation', operation: 'fs.reveal', input: { path: '{input.path}' } },

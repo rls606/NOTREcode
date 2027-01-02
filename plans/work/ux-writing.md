@@ -73,9 +73,12 @@ Each line says strings judged / changed / kept. Changed strings are in the befor
 - [x] Rebased again onto main 02080c41 (2027-01-01, draft PR 239): the paired-servers sign-in link conflict resolved
       (main's `personOnly` step and undo, the person asked), main's new undo texts read with the same rules / 3 changed
       (composer, disable twice); regen left the generated files unchanged
-- [ ] Still "Runs only when a person asked." in about 80 operation descriptions (plugin-manager, mcp, runs, policies,
-      project-scripts, sessions) and "the user asked" in the skipped files: one wording needs them too; starts again
-      with the next pass on this line ^r5qk8v3m
+- [x] Write-consent leftover: 139 old clauses found / 139 changed / 0 kept: 82 in `plugins/**/src` and
+      `packages/**/src` (81 operation descriptions and 1 plugin-edit hint), 54 page-command descriptions in
+      `apps/web/src/web/shell-actions.ts`, and 3 feature summaries in `features.json`, all to "Runs only when the person
+      asked." and its variants; 2 tests updated, generated tables and docs regenerated. Skipped nothing in scope; the
+      open-PR files (`packs/notre*`, `plugins/invites`, `plugins/members`, `plugins/web-auth`, `plugins/threads/src/ui/*`)
+      were not touched. rewritten, not verified yet ^r5qk8v3m
 
 ## Left alone
 

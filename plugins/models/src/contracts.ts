@@ -443,7 +443,7 @@ export const modelsInvoke = defineOperation({
   id: 'models.invoke',
   kind: 'stream',
   description:
-    'Call a language model and stream its text, reasoning and tool calls, ending with a Finish part carrying usage and cost. Spends money: runs only when a person or an agent turn asked for it.',
+    'Call a language model and stream its text, reasoning and tool calls, ending with a Finish part carrying usage and cost. Spends money: runs only when the person or an agent turn asked for it.',
   seam: true,
   input: ModelRequest,
   output: ModelPart,
@@ -485,7 +485,7 @@ export const modelsCatalogRefresh = defineOperation({
   kind: 'mutation',
   exposure: ['admin'],
   description:
-    'Read the model catalog (models.dev JSON) and remember every context window, maximum output and price it lists, over the bundled snapshot. Fetches over the network; runs only when a person asked.',
+    'Read the model catalog (models.dev JSON) and remember every context window, maximum output and price it lists, over the bundled snapshot. Fetches over the network; runs only when the person asked.',
   input: Schema.Struct({}),
   output: CatalogRefresh,
   error: CatalogRefreshFailed,

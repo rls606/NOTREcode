@@ -104,7 +104,7 @@ export const fleetSwitchCommand = {
   id: 'page.config.fleeton',
   title: 'Enable Fleet',
   description:
-    'Enables the fleet coordinator (`fleet.enabled`): this server then coordinates the machines that run threads, tests and commands, listed in the Fleet panel. Run only when the person asked.',
+    'Enables the fleet coordinator (`fleet.enabled`): this server then coordinates the machines that run threads, tests and commands, listed in the Fleet panel. Runs only when the person asked.',
   input: { type: 'object', properties: {} },
   authority: 'human',
   run: { _tag: 'Operation', operation: 'config.set', input: { key: 'fleet.enabled', value: true } },

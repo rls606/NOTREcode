@@ -255,7 +255,7 @@ export const leftoversOwn = defineOperation({
   id: 'leftovers.own',
   kind: 'mutation',
   description:
-    'Internal seam: records that the caller started something that outlives it (a process, a server, a daemon, a background job, a thread workspace, a scratch home) under the thread, run, test or person that owns it. leftovers.list shows it once that owner is gone, and leftovers.remove takes its id. Idempotent per id; runs only when a person asked.',
+    'Internal seam: records that the caller started something that outlives it (a process, a server, a daemon, a background job, a thread workspace, a scratch home) under the thread, run, test or person that owns it. leftovers.list shows it once that owner is gone, and leftovers.remove takes its id. Idempotent per id; runs only when the person asked.',
   seam: true,
   input: OwnedInput,
   output: OwnedRecord,
@@ -267,7 +267,7 @@ export const leftoversDisown = defineOperation({
   id: 'leftovers.disown',
   kind: 'mutation',
   description:
-    'Internal seam: drops one ownership record, because its owner stopped what it started. A missing id answers `removed: false` and changes nothing. A starter calls it when it stops something; runs only when a person asked.',
+    'Internal seam: drops one ownership record, because its owner stopped what it started. A missing id answers `removed: false` and changes nothing. A starter calls it when it stops something; runs only when the person asked.',
   seam: true,
   input: Schema.Struct({ id: LeftoverId }),
   output: Schema.Struct({ id: LeftoverId, removed: Schema.Boolean }),
@@ -460,7 +460,7 @@ export const leftoversRemove = defineOperation({
   // A clean-up step runs any exposed tool, so what this calls depends on every plugin loaded.
   callsOthersById: true,
   description:
-    'Removes leftovers listed by leftovers.list: stops parked runs, stops leftover processes through processes.stop (never by pid), deletes expired artifacts and removes thread workspaces whose thread is gone. Cannot be undone: requires confirm: true and runs only when a person asked. Only what a fresh leftovers.list shows is touched; every other id answers removed: false.',
+    'Removes leftovers listed by leftovers.list: stops parked runs, stops leftover processes through processes.stop (never by pid), deletes expired artifacts and removes thread workspaces whose thread is gone. Cannot be undone: requires confirm: true and runs only when the person asked. Only what a fresh leftovers.list shows is touched; every other id answers removed: false.',
   input: Schema.Struct({
     ids: Schema.Array(LeftoverId).check(Schema.isMinLength(1)).annotate({
       description: 'The ids leftovers.list returned.',
@@ -679,7 +679,7 @@ export const leftoversLandWork = defineOperation({
   kind: 'mutation',
   seam: true,
   description:
-    'Internal seam: queues the work of one kind’s ids for landing onto a durable ref, through that owner’s own operations (landing.enqueue, vcs.bookmark.set). Nothing a kind does not hold is touched; runs only when a person asked.',
+    'Internal seam: queues the work of one kind’s ids for landing onto a durable ref, through that owner’s own operations (landing.enqueue, vcs.bookmark.set). Nothing a kind does not hold is touched; runs only when the person asked.',
   input: Schema.Struct({
     ids: Schema.Array(LeftoverId).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
     olderThanDays: confirmed.olderThanDays,
@@ -695,7 +695,7 @@ export const leftoversAbandonWork = defineOperation({
   kind: 'mutation',
   seam: true,
   description:
-    'Internal seam: drops the commits of one kind’s ids from the history, one revision at a time through the owner’s vcs.abandon; vcs.undo brings them back. Nothing is deleted; runs only when a person asked.',
+    'Internal seam: drops the commits of one kind’s ids from the history, one revision at a time through the owner’s vcs.abandon; vcs.undo brings them back. Nothing is deleted; runs only when the person asked.',
   input: Schema.Struct({
     ids: Schema.Array(LeftoverId).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
     olderThanDays: confirmed.olderThanDays,

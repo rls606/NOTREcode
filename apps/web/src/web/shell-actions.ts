@@ -898,7 +898,7 @@ const panelPlaceReset = action({
   webmcpLocal: true,
   title: 'Reset a panel to its default place',
   description:
-    "Removes the remembered place of a panel kind on this device (`kind`), so it opens where its panel kind declares again, as the places chevron's Reset to default place does. The memory is this browser's, never the installation's configuration, and a kind with no remembered place changes nothing. Run only when the person asked.",
+    "Removes the remembered place of a panel kind on this device (`kind`), so it opens where its panel kind declares again, as the places chevron's Reset to default place does. The memory is this browser's, never the installation's configuration, and a kind with no remembered place changes nothing. Runs only when the person asked.",
   input: Schema.Struct({ kind: Schema.String }),
   run: call => {
     // The places live in this browser and nothing on the page draws them: the command's effect is the write itself.
@@ -1317,7 +1317,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'the phone corner button; the palette lists each action itself',
     title: 'Run a quick action',
     description:
-      "Runs one of the phone corner button's quick actions (`action`: `new-thread`, `search`, `inbox`, `threads`, `settings`, or any palette command's id `page.<name>` such as `page.backlog.compose`), as picking it in the fan does, and remembers it on this device for the next tap. Run only when the person asked.",
+      "Runs one of the phone corner button's quick actions (`action`: `new-thread`, `search`, `inbox`, `threads`, `settings`, or any palette command's id `page.<name>` such as `page.backlog.compose`), as picking it in the fan does, and remembers it on this device for the next tap. Runs only when the person asked.",
     input: Schema.Struct({ action: QuickAction }),
     run: call => [call.m.RanQuickAction({ action: call.input.action })],
   }),
@@ -1342,7 +1342,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Add to quick actions',
     description:
-      "Adds one action to the phone corner button's quick actions (`web.quickActions`): `command` is a built-in id (`new-thread`, `search`, `inbox`, `threads`, `settings`) or a palette command id (`page.<name>`, whose input asks nothing). Already bound changes nothing; fewer than four appends it; four opens the replace sheet with the least recently used pre-selected. Run only when the person asked.",
+      "Adds one action to the phone corner button's quick actions (`web.quickActions`): `command` is a built-in id (`new-thread`, `search`, `inbox`, `threads`, `settings`) or a palette command id (`page.<name>`, whose input asks nothing). Already bound changes nothing; fewer than four appends it; four opens the replace sheet with the least recently used pre-selected. Runs only when the person asked.",
     input: Schema.Struct({
       command: Schema.String.annotate({
         description: 'A built-in quick action id (new-thread, search, inbox, threads, settings) or a palette command id (page.backlog.compose).',
@@ -1422,7 +1422,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: "it needs an agent: the composer's agent select, right of +, lists the agent profiles",
     title: 'Run the thread as another agent',
     description:
-      "Makes the focused thread's next turns run as the agent profile `agent` names (`notre agents list`), with its instructions and policy, on the model route the thread's model picker chose; the thread keeps it. Run only when the person asked.",
+      "Makes the focused thread's next turns run as the agent profile `agent` names (`notre agents list`), with its instructions and policy, on the model route the thread's model picker chose; the thread keeps it. Runs only when the person asked.",
     input: Schema.Struct({ agent: Schema.String.annotate({ description: "The agent profile’s handle, without the @; `''` runs the default profile." }) }),
     run: call => [call.m.PickerAgent({ agent: call.input.agent })],
   }),
@@ -1443,7 +1443,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'the browser offers an install only now and then: the rail’s Install button shows while it does',
     title: 'Install NOTREcode as an app',
     description:
-      "Asks the browser to install the page as an app, as the rail's Install button does; the person answers the browser's prompt. Run only when the person asked.",
+      "Asks the browser to install the page as an app, as the rail's Install button does; the person answers the browser's prompt. Runs only when the person asked.",
     input: noInput,
     run: call =>
       call.model.installable ? [call.m.PressedInstall()] : "This browser offers no install right now: use its own menu's Install app or Add to Home Screen.",
@@ -1453,7 +1453,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     affects: [WebPaths.items(WebItems.webmcp)],
     title: 'Pair this tab with WebMCP',
     description:
-      "Shows this tab's WebMCP pairing, as the rail's Pair WebMCP button does: an agent holding its pairing id drives the page through the page tools. Run only when the person asked.",
+      "Shows this tab's WebMCP pairing, as the rail's Pair WebMCP button does: an agent holding its pairing id drives the page through the page tools. Runs only when the person asked.",
     input: noInput,
     run: call => (pluginOff(webmcp, call.model) ? refusal(webmcp) : [call.m.WebMcpPairRequested()]),
     palette: query =>
@@ -1584,7 +1584,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Pick a folder for this thread',
     description:
-      "Gives the focused thread, a plain chat started with no folder, the folder its file and shell tools work in (threads.setProject), as its folder chip's Pick a folder does: `project` is a folder's absolute path on the server. A thread that already works in a folder never moves. Run only when the person asked.",
+      "Gives the focused thread, a plain chat started with no folder, the folder its file and shell tools work in (threads.setProject), as its folder chip's Pick a folder does: `project` is a folder's absolute path on the server. A thread that already works in a folder never moves. Runs only when the person asked.",
     input: Schema.Struct({ project: Schema.Trimmed.check(Schema.isNonEmpty()) }),
     run: call => {
       const thread = currentThread(call.model)
@@ -1698,7 +1698,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     affects: [WebPaths.composer, WebPaths.attachments, WebPaths.items(WebItems.runs)],
     title: 'Send the message',
     description:
-      "Sends the focused thread's composer (set to `text` first when given) with its attached files, as Send or Enter does: on the new-thread page it creates the thread, during a turn it steers that turn, under an Answering chip it answers the question. Run only when the person asked.",
+      "Sends the focused thread's composer (set to `text` first when given) with its attached files, as Send or Enter does: on the new-thread page it creates the thread, during a turn it steers that turn, under an Answering chip it answers the question. Runs only when the person asked.",
     input: Schema.Struct({ text: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(100_000))) }),
     run: call => {
       const thread = currentThread(call.model)
@@ -1721,7 +1721,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     when: WebWhen.listed(WebItems.answering),
     paletteless: 'the Answering chip above the composer has its own × button',
     title: 'Write a message instead',
-    description: "Closes the focused thread's Answering chip: Send writes a message, not the waiting question's answer. Run only when the person asked.",
+    description: "Closes the focused thread's Answering chip: Send writes a message, not the waiting question's answer. Runs only when the person asked.",
     input: Schema.Struct({}),
     run: call => {
       const thread = currentThread(call.model)
@@ -1738,7 +1738,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'the closed Answering chip has its own button above the composer',
     title: 'Answer the question instead',
     description:
-      "Opens the focused thread's closed Answering chip: Send gives what the composer holds as the waiting question's answer. Run only when the person asked.",
+      "Opens the focused thread's closed Answering chip: Send gives what the composer holds as the waiting question's answer. Runs only when the person asked.",
     input: Schema.Struct({}),
     run: call => {
       const thread = currentThread(call.model)
@@ -1757,7 +1757,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'the composer has its own stop-and-send button, and ⌘/Ctrl+Enter',
     title: 'Stop the turn and send now',
     description:
-      "Sends the focused thread's composer at once: it stops the running turn and posts the draft to it (⌘/Ctrl+Enter, the lightning button beside the seat). Run only when the person asked.",
+      "Sends the focused thread's composer at once: it stops the running turn and posts the draft to it (⌘/Ctrl+Enter, the lightning button beside the seat). Runs only when the person asked.",
     input: Schema.Struct({ text: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(100_000))) }),
     run: call => {
       const thread = currentThread(call.model)
@@ -1778,7 +1778,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     when: WebWhen.both(WebWhen.listed(WebItems.runs), snapshot => snapshot.composerLength > 0),
     title: 'Queue the message for after this turn',
     description:
-      "Queues the focused thread's composer to be sent as the next turn once the running turn completes (Alt+Enter, the clock button beside the seat); it waits unposted in the dock's queue. Run only when the person asked.",
+      "Queues the focused thread's composer to be sent as the next turn once the running turn completes (Alt+Enter, the clock button beside the seat); it waits unposted in the dock's queue. Runs only when the person asked.",
     input: Schema.Struct({ text: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(100_000))) }),
     run: call => {
       const thread = currentThread(call.model)
@@ -2106,7 +2106,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Open a side chat',
     description:
-      "Opens a side chat beside the thread `threadId` (left out, the current tab's; it must be open in a tab) and puts the cursor in its composer: a thread of its own that knows this one up to its last completed step. Without more it is the one already open, else the latest, else a new one. `side` names one by its thread id and restores it when it was archived; `new: true` starts another. `question` starts a new one and sends the question there; `keepDraft: true` takes the text of the open side chat's composer along. The thread itself gets no message. Run only when the person asked.",
+      "Opens a side chat beside the thread `threadId` (left out, the current tab's; it must be open in a tab) and puts the cursor in its composer: a thread of its own that knows this one up to its last completed step. Without more it is the one already open, else the latest, else a new one. `side` names one by its thread id and restores it when it was archived; `new: true` starts another. `question` starts a new one and sends the question there; `keepDraft: true` takes the text of the open side chat's composer along. The thread itself gets no message. Runs only when the person asked.",
     input: Schema.Struct({
       threadId: Schema.optionalKey(ThreadId),
       side: Schema.optionalKey(ThreadId),
@@ -2232,7 +2232,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Archive the side chat',
     description:
-      "Archives the side chat open beside the thread `threadId` (left out, the current tab's) and closes it; Undo, or page.thread.side.open with its id, brings it back. Run only when the person asked.",
+      "Archives the side chat open beside the thread `threadId` (left out, the current tab's) and closes it; Undo, or page.thread.side.open with its id, brings it back. Runs only when the person asked.",
     input: Schema.Struct({ threadId: Schema.optionalKey(ThreadId) }),
     run: call => {
       const place = openSide(call.model, call.input.threadId)
@@ -2377,7 +2377,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'the agent’s way to answer the page dialog (WebMCP); a person answers with the dialog’s own buttons',
     title: 'Choose in dialog',
     description:
-      'Answers the page dialog for an agent, when the question lets anyone answer it; a question only a person may settle is refused with code `authority`. Run only when the person asked.',
+      'Answers the page dialog for an agent, when the question lets anyone answer it; a question only a person may settle is refused with code `authority`. Runs only when the person asked.',
     input: dialogAnswer,
     webmcpLocal: true,
     run: call => answerDialog(call, 'agent'),
@@ -2486,7 +2486,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'it needs a queued message’s id: each row of the queue above the composer runs it, by button, drag or Alt+↑/↓',
     title: 'Change a queued message',
     description:
-      "Changes one of the focused thread's queued messages (`id` from agent.queue.list), as its row in the queue above the composer does: `Move` to `index` (0 runs first), `Remove`, `SendNow` (steer the running turn with it), `RunNext` (first in the queue while a turn runs, sent at once otherwise), `Edit` (taken out of the queue and moved back into the composer), `Retry` (a failed one sent now), `SendAgain` (an uncertain one, sent after the person confirms it in the page dialog), `StopAndSend` with `runId` (the row's `heldBy`: that running turn refused it, so it is stopped and the message sent as the next turn) or `Transfer` to `toThreadId` (another thread: busy gets it last in its queue, idle gets it in its composer draft and nothing runs until the person sends). Run only when the person asked.",
+      "Changes one of the focused thread's queued messages (`id` from agent.queue.list), as its row in the queue above the composer does: `Move` to `index` (0 runs first), `Remove`, `SendNow` (steer the running turn with it), `RunNext` (first in the queue while a turn runs, sent at once otherwise), `Edit` (taken out of the queue and moved back into the composer), `Retry` (a failed one sent now), `SendAgain` (an uncertain one, sent after the person confirms it in the page dialog), `StopAndSend` with `runId` (the row's `heldBy`: that running turn refused it, so it is stopped and the message sent as the next turn) or `Transfer` to `toThreadId` (another thread: busy gets it last in its queue, idle gets it in its composer draft and nothing runs until the person sends). Runs only when the person asked.",
     input: Schema.Struct({ id: Schema.String, change: QueueChange }),
     run: call => {
       const thread = currentThread(call.model)
@@ -2505,7 +2505,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'it needs the pause or the resume: the queue card’s header button above the composer runs it',
     title: 'Pause or resume the queue',
     description:
-      "Pauses or resumes the focused thread's queue: while paused, a completed turn, the boot recovery and an add leave it alone, while Send now still sends. Run only when the person asked.",
+      "Pauses or resumes the focused thread's queue: while paused, a completed turn, the boot recovery and an add leave it alone, while Send now still sends. Runs only when the person asked.",
     input: Schema.Struct({ paused: Schema.Boolean }),
     run: call => {
       const thread = currentThread(call.model)
@@ -2521,7 +2521,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     when: WebWhen.focused,
     title: 'Merge all or send now',
     description:
-      "Merge all (mode next) sends the waiting messages together in the next turn. Split restores separate turns. Without a mode, sends the focused thread's whole queue now, in order, each message whole with its pictures and annotations, as ⌘/Ctrl+Enter in an empty composer does. A turn that reads nothing until it ends keeps them queued, and the row says so. Run only when the person asked.",
+      "Merge all (mode next) sends the waiting messages together in the next turn. Split restores separate turns. Without a mode, sends the focused thread's whole queue now, in order, each message whole with its pictures and annotations, as ⌘/Ctrl+Enter in an empty composer does. A turn that reads nothing until it ends keeps them queued, and the row says so. Runs only when the person asked.",
     input: Schema.Struct({ mode: Schema.optionalKey(Schema.Literals(['next', 'split'])) }),
     palette: query =>
       query.queueAction === undefined
@@ -2548,7 +2548,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     when: WebWhen.listed(WebItems.runs),
     title: 'Force stop the turn',
     description:
-      "Takes the focused thread's turn from its drive and stops it now, as Force stop does once a turn ran on past Stop. Run only when the person asked.",
+      "Takes the focused thread's turn from its drive and stops it now, as Force stop does once a turn ran on past Stop. Runs only when the person asked.",
     input: noInput,
     paletteless: "it answers only a turn that ran on past Stop, which the palette's query does not know: the composer's Stop becomes Force stop then",
     run: call => {
@@ -2567,7 +2567,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     when: WebWhen.focused,
     title: 'Retry the failed turn',
     description:
-      "Runs the focused thread's failed turn again, as Retry on its failure line does: steps that finished are kept, the one that failed runs again. Spends model tokens: run only when the person asked.",
+      "Runs the focused thread's failed turn again, as Retry on its failure line does: steps that finished are kept, the one that failed runs again. Spends model tokens: runs only when the person asked.",
     input: noInput,
     run: call => {
       const thread = currentThread(call.model)
@@ -2589,7 +2589,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'Retry now sits on the waiting turn’s own line, beside its countdown',
     title: 'Retry the waiting turn now',
     description:
-      "Ends the wait of the focused thread's turn at once, as Retry now on its rate-limit line does: the model step that a rate limit, an overload or a quota stopped runs again now instead of when the countdown ends. Spends model tokens: run only when the person asked.",
+      "Ends the wait of the focused thread's turn at once, as Retry now on its rate-limit line does: the model step that a rate limit, an overload or a quota stopped runs again now instead of when the countdown ends. Spends model tokens: runs only when the person asked.",
     input: noInput,
     run: call => {
       const thread = currentThread(call.model)
@@ -2610,7 +2610,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
       affects: ['theme'],
       title: 'Choose the theme',
       description:
-        "Paints the page light, dark or following the system, and/or with a theme by id: a built-in one (default, warm, contrast) or one a plugin contributes (`ui.contributions` lists each `Theme`: neutral, dracula, koi-pond…); `motion` lets its decoration move and `fps` caps its frame rate. Saved as the installation's web.theme. Run only when the person asked.",
+        "Paints the page light, dark or following the system, and/or with a theme by id: a built-in one (default, warm, contrast) or one a plugin contributes (`ui.contributions` lists each `Theme`: neutral, dracula, koi-pond…); `motion` lets its decoration move and `fps` caps its frame rate. Saved as the installation's web.theme. Runs only when the person asked.",
       input: Schema.Struct({
         mode: Schema.optionalKey(Schema.Literals(themeModes)),
         name: Schema.optionalKey(WebTheme.fields.name),
@@ -2716,7 +2716,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'it takes the step a warning or error names, which its own button carries (`HintActions.buttons`)',
     title: 'Take the step a warning names',
     description:
-      'Takes one step a warning or error on the page names, as its button does: `ConfigSet` writes the setting (`config.set`), `PluginEnable` enables the plugin (`plugins.enable`), `ServeRestart` restarts the server (`serve.restart`), `OpenSetting` opens Settings on that setting, `RetryParts` loads again the parts of the page that could not load. The page says what changed. Run only when the person asked.',
+      'Takes one step a warning or error on the page names, as its button does: `ConfigSet` writes the setting (`config.set`), `PluginEnable` enables the plugin (`plugins.enable`), `ServeRestart` restarts the server (`serve.restart`), `OpenSetting` opens Settings on that setting, `RetryParts` loads again the parts of the page that could not load. The page says what changed. Runs only when the person asked.',
     input: Schema.Struct({ action: HintActions.HintAction }),
     run: call =>
       call.input.action._tag === 'OpenSetting'
@@ -2865,7 +2865,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Turn project scope on or off',
     description:
-      "Sets project scope on (`on: true`) or off (`false`; left out, it flips) for the layout shown (views-and-projects VP4): on, the bubblify plugin's bubbles choose the project of the panels that follow one (Threads, VCS history) and their own project pickers hide; off, each view shows its own picker again. Run only when the person asked.",
+      "Sets project scope on (`on: true`) or off (`false`; left out, it flips) for the layout shown (views-and-projects VP4): on, the bubblify plugin's bubbles choose the project of the panels that follow one (Threads, VCS history) and their own project pickers hide; off, each view shows its own picker again. Runs only when the person asked.",
     input: Schema.Struct({ on: Schema.optionalKey(Schema.Boolean) }),
     run: call => {
       const on = call.model.panels.layout.projectScope === true
@@ -2884,7 +2884,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Choose the projects the bubbles show',
     description:
-      "Sets which projects the project bubbles show, as absolute paths in their order (views-and-projects VP18); the layout keeps them, so a saved layout (`docklayout.presets.save`) brings them back when applied. Left out, every known project shows again, in the rail's own order. The projects and their threads are never changed. Run only when the person asked.",
+      "Sets which projects the project bubbles show, as absolute paths in their order (views-and-projects VP18); the layout keeps them, so a saved layout (`docklayout.presets.save`) brings them back when applied. Left out, every known project shows again, in the rail's own order. The projects and their threads are never changed. Runs only when the person asked.",
     input: Schema.Struct({ projects: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)) }),
     run: call => [call.m.GotPanelsMessage({ message: LayoutMessage.SetProjects({ projects: call.input.projects ?? null }) })],
   }),
@@ -2895,7 +2895,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Order the project apps',
     description:
-      "Sets the order of the project apps (the panels that follow the project beside the bubbles) as panel kinds; the layout keeps it, so a saved layout brings it back. Left out, the registry's order returns. Run only when the person asked.",
+      "Sets the order of the project apps (the panels that follow the project beside the bubbles) as panel kinds; the layout keeps it, so a saved layout brings it back. Left out, the registry's order returns. Runs only when the person asked.",
     input: Schema.Struct({ apps: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)) }),
     run: call => [call.m.GotPanelsMessage({ message: LayoutMessage.SetApps({ apps: call.input.apps ?? null }) })],
   }),
@@ -3184,7 +3184,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Create a rail folder',
     description:
-      "Creates a rail folder (DSH's New sidebar folder): empty at the rail's end until panels are dropped in, or holding `panels` (panel ids of rail panels) where the first of them was. An empty `name` names it after its first panel. Run only when the person asked.",
+      "Creates a rail folder (DSH's New sidebar folder): empty at the rail's end until panels are dropped in, or holding `panels` (panel ids of rail panels) where the first of them was. An empty `name` names it after its first panel. Runs only when the person asked.",
     input: Schema.Struct({
       side: Schema.optionalKey(DockSide),
       name: Schema.optionalKey(Schema.String),
@@ -3204,7 +3204,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: "it needs a folder id: the folder's name field (its popover, Organize rail) renames it",
     webmcpLocal: true,
     title: 'Rename a rail folder',
-    description: "Renames a rail folder, as its name field does; an empty name goes back to its first panel's. Run only when the person asked.",
+    description: "Renames a rail folder, as its name field does; an empty name goes back to its first panel's. Runs only when the person asked.",
     input: Schema.Struct({ ...folderInput.fields, name: Schema.String.check(Schema.isMaxLength(80)) }),
     run: call => onRail(call, () => railEdit(call, { _tag: 'RenameFolder', folder: call.input.folder, name: call.input.name })),
   }),
@@ -3215,7 +3215,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Pick a rail folder\u2019s icon',
     description:
-      'Gives a rail folder its own icon, as the icon row of its open popover does; without `icon` its tile previews its panels again. Run only when the person asked.',
+      'Gives a rail folder its own icon, as the icon row of its open popover does; without `icon` its tile previews its panels again. Runs only when the person asked.',
     input: Schema.Struct({
       ...folderInput.fields,
       icon: Schema.optionalKey(
@@ -3238,7 +3238,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: "it needs a folder id: the folder's Ungroup (its popover, Organize rail) runs it",
     webmcpLocal: true,
     title: 'Ungroup a rail folder',
-    description: 'Removes a rail folder, as its Ungroup does; its panels stay on the rail where the folder was. Run only when the person asked.',
+    description: 'Removes a rail folder, as its Ungroup does; its panels stay on the rail where the folder was. Runs only when the person asked.',
     input: folderInput,
     run: call => onRail(call, () => railEdit(call, { _tag: 'DeleteFolder', folder: call.input.folder })),
   }),
@@ -3249,7 +3249,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Put a panel in a rail folder',
     description:
-      'Puts a rail panel (`panel`) into a folder, as dropping its icon on another does: `onto` a folder id, or another panel (a folder of the two forms, named after that panel). `index` places it among the folder’s panels, as a drag inside the open folder does, and reorders a panel already in it. Run only when the person asked.',
+      'Puts a rail panel (`panel`) into a folder, as dropping its icon on another does: `onto` a folder id, or another panel (a folder of the two forms, named after that panel). `index` places it among the folder’s panels, as a drag inside the open folder does, and reorders a panel already in it. Runs only when the person asked.',
     input: Schema.Struct({
       panel: Schema.String,
       onto: Schema.String,
@@ -3267,7 +3267,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Take a panel out of its rail folder',
     description:
-      'Takes a panel out of its rail folder, as dragging it out does: it stands beside the folder, and a folder left with one panel dissolves. Run only when the person asked.',
+      'Takes a panel out of its rail folder, as dragging it out does: it stands beside the folder, and a folder left with one panel dissolves. Runs only when the person asked.',
     input: Schema.Struct({ panel: Schema.String }),
     run: call => railEdit(call, { _tag: 'RemoveFromFolder', panel: call.input.panel }),
   }),
@@ -3278,7 +3278,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Move a rail item',
     description:
-      "Moves a rail panel or folder (`item`: a panel or folder id) to `index` among the rail's items, hidden ones counted, as a drag does; a panel in a folder leaves it. Run only when the person asked.",
+      "Moves a rail panel or folder (`item`: a panel or folder id) to `index` among the rail's items, hidden ones counted, as a drag does; a panel in a folder leaves it. Runs only when the person asked.",
     input: Schema.Struct({ item: Schema.String, index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) }),
     run: call => railEdit(call, { _tag: 'Reorder', item: call.input.item, index: call.input.index }),
   }),
@@ -3289,7 +3289,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Move a rail item between its top and its foot',
     description:
-      "Moves a rail item to the rail's `top` or its `foot` (under the +), as dragging it there does: `item` a panel's id, or a foot launcher's id as page.state lists the rail foot region's items (`core:settings`, `open-notifications`). `index` places it in that section. Run only when the person asked.",
+      "Moves a rail item to the rail's `top` or its `foot` (under the +), as dragging it there does: `item` a panel's id, or a foot launcher's id as page.state lists the rail foot region's items (`core:settings`, `open-notifications`). `index` places it in that section. Runs only when the person asked.",
     input: Schema.Struct({
       item: Schema.String.check(Schema.isNonEmpty()),
       section: Schema.Literals(['top', 'foot']),
@@ -3308,7 +3308,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Hide or show a rail panel',
     description:
-      "Hides a panel from the rail (`hidden: true`) or shows it again (`false`; left out, it flips), as Organize rail's switch does. The panel stays open: the phone's switcher and the palette still reach it. Run only when the person asked.",
+      "Hides a panel from the rail (`hidden: true`) or shows it again (`false`; left out, it flips), as Organize rail's switch does. The panel stays open: the phone's switcher and the palette still reach it. Runs only when the person asked.",
     input: Schema.Struct({ panel: Schema.String, hidden: Schema.optionalKey(Schema.Boolean) }),
     run: call => {
       const side = Rails.sideOf(call.model.panels.layout, call.input.panel) ?? 'left'
@@ -3331,7 +3331,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Pin a panel to the top of the rail',
     description:
-      "Pins a panel (`kind`, e.g. `usage` or `settings`) to the top of the left rail (`pinned: true`) or unpins it (`false`; left out, it flips), as Pin to the top / Unpin in a panel's tile sheet does. Pinning moves an open panel there or opens one there; unpinning hides it from the rail without closing it. The pinned state is the rail's own (`layout.docks.left`). Run only when the person asked.",
+      "Pins a panel (`kind`, e.g. `usage` or `settings`) to the top of the left rail (`pinned: true`) or unpins it (`false`; left out, it flips), as Pin to the top / Unpin in a panel's tile sheet does. Pinning moves an open panel there or opens one there; unpinning hides it from the rail without closing it. The pinned state is the rail's own (`layout.docks.left`). Runs only when the person asked.",
     input: Schema.Struct({
       kind: Schema.String.check(Schema.isNonEmpty()).annotate({ description: 'A panel kind id (`page.state` lists the kinds).' }),
       pinned: Schema.optionalKey(Schema.Boolean),
@@ -3366,7 +3366,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Reset the rail',
     description:
-      "Removes every rail folder and shows every hidden panel again, as Organize rail's Reset to default does; open panels stay open. Run only when the person asked.",
+      "Removes every rail folder and shows every hidden panel again, as Organize rail's Reset to default does; open panels stay open. Runs only when the person asked.",
     input: Schema.Struct({ side: Schema.optionalKey(DockSide) }),
     // A rail already at its default has nothing to reset: the press is a quiet no-op, never a refusal (owner round 31).
     run: call => {
@@ -3402,7 +3402,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Move a status bar item',
     description:
-      'Moves a status bar item (`item`, its slot item id: `keep-awake.chip`; ui.contributions lists them) before another one (`before`; left out or empty, to the end), as dragging it onto that item or Alt+↑/↓ on a row of the status bar’s items popover does. Written to `web.regions`, so every open page follows. Run only when the person asked.',
+      'Moves a status bar item (`item`, its slot item id: `keep-awake.chip`; ui.contributions lists them) before another one (`before`; left out or empty, to the end), as dragging it onto that item or Alt+↑/↓ on a row of the status bar’s items popover does. Written to `web.regions`, so every open page follows. Runs only when the person asked.',
     input: Schema.Struct({ item: Schema.NonEmptyString, before: Schema.optionalKey(Schema.String) }),
     run: call => [call.m.MovedStatusItem({ item: call.input.item, before: call.input.before ?? '' })],
   }),
@@ -3422,7 +3422,8 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'The item menu lists the destinations declared by its plugin.',
     webmcpLocal: true,
     title: 'Move a page item',
-    description: 'Move the item from its original slot to a declared destination. Use the original slot as destination to reset. Run only when the user asked.',
+    description:
+      'Move the item from its original slot to a declared destination. Use the original slot as destination to reset. Runs only when the person asked.',
     input: Schema.Struct({ slot: Schema.NonEmptyString, item: Schema.NonEmptyString, destination: Schema.NonEmptyString }),
     run: call => [call.m.MovedPart(call.input)],
   }),
@@ -3432,7 +3433,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'The item menu lists the views declared by its plugin.',
     webmcpLocal: true,
     title: 'Change the view of a page item',
-    description: 'Choose a declared view for an item by its original slot and id. An empty mode restores the default. Run only when the user asked.',
+    description: 'Choose a declared view for an item by its original slot and id. An empty mode restores the default. Runs only when the person asked.',
     input: Schema.Struct({ slot: Schema.NonEmptyString, item: Schema.NonEmptyString, mode: Schema.String }),
     run: call => [call.m.ChangedPartView(call.input)],
   }),
@@ -3442,7 +3443,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'The selected part supplies the slot and item in its context menu.',
     webmcpLocal: true,
     title: 'Hide or show a page item',
-    description: 'Hide or show a declared slot item without changing its behavior. Run only when the user asked.',
+    description: 'Hide or show a declared slot item without changing its behavior. Runs only when the person asked.',
     input: Schema.Struct({ slot: Schema.NonEmptyString, item: Schema.NonEmptyString, hidden: Schema.Boolean }),
     run: call => [call.m.HidPart(call.input)],
   }),
@@ -3453,7 +3454,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Hide or add a status bar item',
     description:
-      "Takes a status bar item off the bar (`hidden: true`) or puts it back (`false`), an item offered hidden (a machine reading) included, as the eye on a row of the status bar's items popover does. Written to `web.regions`, so every open page follows. Run only when the person asked.",
+      "Takes a status bar item off the bar (`hidden: true`) or puts it back (`false`), an item offered hidden (a machine reading) included, as the eye on a row of the status bar's items popover does. Written to `web.regions`, so every open page follows. Runs only when the person asked.",
     input: Schema.Struct({ item: Schema.NonEmptyString, hidden: Schema.Boolean }),
     run: call => [call.m.HidStatusItem({ item: call.input.item, hidden: call.input.hidden })],
   }),
@@ -3463,7 +3464,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Reset the status bar',
     description:
-      "Puts every status bar item back to its default place and visibility, as Reset to default in the status bar's items popover does. Written to `web.regions`, so every open page follows. Run only when the person asked.",
+      "Puts every status bar item back to its default place and visibility, as Reset to default in the status bar's items popover does. Written to `web.regions`, so every open page follows. Runs only when the person asked.",
     input: noInput,
     run: call => [call.m.ResetStatusItems()],
     palette: () => [
@@ -3497,7 +3498,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Fold or open a context card',
     description:
-      'Folds one card of the context column to its one line (`folded: true`) or opens it (`false`), as its title does: `card` is its id (`workspace.changes`; ui.contextCards lists them). Kept on this device: a folded card stays folded until something new needs the person (`attention`, what needed them when it was folded; left out, anything that needs them opens it). Run only when the person asked.',
+      'Folds one card of the context column to its one line (`folded: true`) or opens it (`false`), as its title does: `card` is its id (`workspace.changes`; ui.contextCards lists them). Kept on this device: a folded card stays folded until something new needs the person (`attention`, what needed them when it was folded; left out, anything that needs them opens it). Runs only when the person asked.',
     input: Schema.Struct({ card: Schema.NonEmptyString, folded: Schema.Boolean, attention: Schema.optionalKey(Schema.NullOr(Schema.String)) }),
     run: call => [call.m.FoldedContextCard({ card: call.input.card, folded: call.input.folded, attention: call.input.attention ?? null })],
   }),
@@ -3529,7 +3530,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'a thread tab’s Rename (page.tab.rename, listed) and the thread list’s Rename run it',
     webmcpLocal: true,
     title: 'Rename a thread',
-    description: "Renames a thread (`threads.rename`), as a thread tab's Rename does; every tab and list showing it follows. Run only when the person asked.",
+    description: "Renames a thread (`threads.rename`), as a thread tab's Rename does; every tab and list showing it follows. Runs only when the person asked.",
     input: Schema.Struct({
       threadId: ThreadId,
       title: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(200)),
@@ -3552,7 +3553,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'a thread tab’s Generate title, next to its Rename, runs it; the row’s palette lists the threads.generateTitle operation itself',
     title: 'Generate a new title for a thread',
     description:
-      "Asks the chosen title model for a new title for a thread from its messages as they are now (`threads.generateTitle`), as a thread tab's Generate title does; every tab and list showing it follows, and Undo in the notice restores the old title. Run only when the person asked.",
+      "Asks the chosen title model for a new title for a thread from its messages as they are now (`threads.generateTitle`), as a thread tab's Generate title does; every tab and list showing it follows, and Undo in the notice restores the old title. Runs only when the person asked.",
     input: Schema.Struct({ threadId: ThreadId }),
     run: call => [call.m.ActedOnThread({ threadId: call.input.threadId, act: { _tag: 'GenerateTitle' } })],
   }),
@@ -3564,7 +3565,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'it comes from a toast: the archive notice’s Undo names the threads it restores',
     title: 'Restore archived threads',
     description:
-      "Restores the archived threads a notice names (`threads.unarchive`, one call per id), as the archive toast's Undo does and as a row's Restore does; every list and tab showing them follows. Run only when the person asked.",
+      "Restores the archived threads a notice names (`threads.unarchive`, one call per id), as the archive toast's Undo does and as a row's Restore does; every list and tab showing them follows. Runs only when the person asked.",
     input: Schema.Struct({ threadIds: Schema.Array(ThreadId) }),
     run: call => call.input.threadIds.map(threadId => call.m.ActedOnThread({ threadId, act: { _tag: 'Unarchive' } })),
   }),
@@ -3575,7 +3576,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'it comes from a toast: the removed saved view reads its own row menu again',
     title: 'Restore a removed saved view',
     description:
-      "Restores a saved view the thread list removed, where it was, as the removed view's Undo does: `view` is the view as it was saved and `index` the place it held, both as the notice names them. The page tells its own list (`notre:threads.viewundo`), nothing reaches the server. Run only when the person asked.",
+      "Restores a saved view the thread list removed, where it was, as the removed view's Undo does: `view` is the view as it was saved and `index` the place it held, both as the notice names them. The page tells its own list (`notre:threads.viewundo`), nothing reaches the server. Runs only when the person asked.",
     input: Schema.Struct({ view: Schema.Json, index: Schema.Number }),
     run: call => [
       call.m.PaletteRan({
@@ -3591,7 +3592,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Rename a panel',
     description:
-      "Gives a panel kind (`vcs-history`, `usage`… page.state lists the kinds) your own name, shown in the rail, the tabs and the palette (`web.panelNames`), as a rail item's or a tab's Rename does; an empty title gives back the plugin's name. Run only when the person asked.",
+      "Gives a panel kind (`vcs-history`, `usage`… page.state lists the kinds) your own name, shown in the rail, the tabs and the palette (`web.panelNames`), as a rail item's or a tab's Rename does; an empty title gives back the plugin's name. Runs only when the person asked.",
     input: Schema.Struct({ kind: Schema.NonEmptyString, title: Schema.String.check(Schema.isMaxLength(40)) }),
     run: call => [call.m.RenamedPanel({ kind: call.input.kind, title: call.input.title.trim() })],
   }),
@@ -3602,7 +3603,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: "Change a thread's status",
     description:
-      "Pins or unpins a thread, marks it done or not done, unread, snoozed for an hour or until tomorrow 9:00, or awake again (`threads.mark`), as the thread list's row menu and a thread tab's menu do. Run only when the person asked.",
+      "Pins or unpins a thread, marks it done or not done, unread, snoozed for an hour or until tomorrow 9:00, or awake again (`threads.mark`), as the thread list's row menu and a thread tab's menu do. Runs only when the person asked.",
     input: Schema.Struct({ threadId: ThreadId, mark: ThreadMark }),
     run: call => [call.m.ActedOnThread({ threadId: call.input.threadId, act: { _tag: 'Mark', mark: call.input.mark } })],
   }),
@@ -3742,7 +3743,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     webmcpLocal: true,
     title: 'Pin a search result to the top',
     description:
-      'Pins one result to the top of Search (`web.searchPins`), or takes it out with `pinned: false`. `key` names the result: `action:<command>` for a command (`action:backlog.compose` is New backlog item, its `command` `{ id: "page.backlog.compose", input: {} }`), `tool:<operation>` for an operation, `scope:<scope>:<id>` for a thread or another object. Run only when the person asked.',
+      'Pins one result to the top of Search (`web.searchPins`), or takes it out with `pinned: false`. `key` names the result: `action:<command>` for a command (`action:backlog.compose` is New backlog item, its `command` `{ id: "page.backlog.compose", input: {} }`), `tool:<operation>` for an operation, `scope:<scope>:<id>` for a thread or another object. Runs only when the person asked.',
     input: Schema.Struct({
       ...SearchPin.fields,
       pinned: Schema.optionalKey(Schema.Boolean).annotate({ description: 'Whether the result is pinned; default true.' }),
@@ -3758,7 +3759,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'drag a pinned result onto another pinned result in Search',
     webmcpLocal: true,
     title: 'Move a pinned search result',
-    description: 'Move a pinned result by key before or after the target pin. Run only when the user asked.',
+    description: 'Move a pinned result by key before or after the target pin. Runs only when the person asked.',
     input: SearchPinMove,
     run: call => [call.m.MovedSearchPin({ move: call.input })],
   }),
@@ -3920,7 +3921,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'the status bar icon’s menu has its own Disable auto-pair',
     title: 'Disable WebMCP auto-pair',
     description:
-      "Ends this tab's WebMCP pairing and sets webmcp.autoPair to false, as the status bar icon's Disable auto-pair does. Run only when the person asked.",
+      "Ends this tab's WebMCP pairing and sets webmcp.autoPair to false, as the status bar icon's Disable auto-pair does. Runs only when the person asked.",
     input: noInput,
     run: call => pairedOnly(call, call.m.WebMcpAutoPairOff()),
   }),
@@ -3930,7 +3931,7 @@ export const shellActions: ReadonlyArray<ShellAction> = [
     paletteless: 'Revoke is the strip’s own button, one press behind the chip',
     title: 'Revoke the WebMCP pairing',
     description:
-      "Ends this tab's WebMCP pairing, as the strip's Revoke button does: the page stops being a driver's tool surface. Run only when the person asked.",
+      "Ends this tab's WebMCP pairing, as the strip's Revoke button does: the page stops being a driver's tool surface. Runs only when the person asked.",
     input: noInput,
     run: call => pairedOnly(call, call.m.WebMcpPairEnded({ error: '' })),
   }),

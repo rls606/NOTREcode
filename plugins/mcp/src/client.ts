@@ -130,7 +130,7 @@ const bindTool = (options: { readonly sessions: Sessions; readonly entry: Entry;
     id: toolOperationId(options.server, tool.name),
     kind: readOnly ? 'query' : 'mutation',
     version: versionOf([JSON.stringify(tool.inputSchema), summary]),
-    description: `${summary} (MCP tool \`${tool.name}\` on server \`${options.server}\`${readOnly ? '' : '; runs only when a person asked'})`,
+    description: `${summary} (MCP tool \`${tool.name}\` on server \`${options.server}\`${readOnly ? '' : '; runs only when the person asked'})`,
     input: remoteInput(tool.inputSchema),
     output: ToolOutput,
     error: McpToolFailed,

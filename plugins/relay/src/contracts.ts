@@ -210,7 +210,7 @@ export const devicesSelf = defineOperation({
   kind: 'mutation',
   exposure: ['default'],
   description:
-    'The paired device making this call: its name, exposure and last use. With `revoke: true` the device revokes itself (its token and key stop working and its sessions close); that part runs only when a person asked. Fails for a caller that is not a paired device.',
+    'The paired device making this call: its name, exposure and last use. With `revoke: true` the device revokes itself (its token and key stop working and its sessions close); that part runs only when the person asked. Fails for a caller that is not a paired device.',
   input: Schema.Struct({ revoke: Schema.optionalKey(ConfirmOptIn) }),
   output: Device,
   error: RelayFailure,

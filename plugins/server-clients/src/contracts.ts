@@ -171,7 +171,7 @@ export const clientsDisconnect = defineOperation({
   },
   exposure: ['admin'],
   description:
-    'End one connected session of this server from the server side: its socket closes and its calls stop. The client may dial again with the same credential; `clients.revoke` keeps a paired device out. Only a person may, or the owner’s own agent in full access (the owner is told); runs only when a person asked. @admin.',
+    'End one connected session of this server from the server side: its socket closes and its calls stop. The client may dial again with the same credential; `clients.revoke` keeps a paired device out. Only a person may, or the owner’s own agent in full access (the owner is told); runs only when the person asked. @admin.',
   input: Schema.Struct({ session: Text(200).annotate({ description: 'The session id `server.clients` lists.' }) }),
   output: Schema.Struct({ session: Schema.String, disconnected: Schema.Boolean }),
   error: ClientActionRefused,
@@ -187,7 +187,7 @@ export const clientsRevoke = defineOperation({
   },
   exposure: ['admin'],
   description:
-    'Revoke the credential behind one session, not only its socket: a paired device (`devices.revoke`) or a browser sign-in (`web.revoke`). Its credential is refused from the next call and its open sessions close. Without `confirm: true` it only answers what it would revoke. The browser making this call is refused unless `self: true`. Only a person may, or the owner’s own agent in full access (the owner is told); runs only when a person asked. Pair or sign in again to restore access. @admin.',
+    'Revoke the credential behind one session, not only its socket: a paired device (`devices.revoke`) or a browser sign-in (`web.revoke`). Its credential is refused from the next call and its open sessions close. Without `confirm: true` it only answers what it would revoke. The browser making this call is refused unless `self: true`. Only a person may, or the owner’s own agent in full access (the owner is told); runs only when the person asked. Pair or sign in again to restore access. @admin.',
   input: Schema.Struct({
     session: Text(200).annotate({ description: 'The session id `server.clients` lists; a paired device’s or a browser sign-in’s.' }),
     confirm: Schema.optionalKey(Schema.Boolean).annotate({ description: 'true revokes; absent or false answers the preview and changes nothing.' }),

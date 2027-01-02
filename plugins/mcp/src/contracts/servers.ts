@@ -149,7 +149,7 @@ export const mcpServersSignIn = defineOperation({
   kind: 'mutation',
   exposure: ['admin'],
   description:
-    'Start the OAuth sign-in of a remote (HTTP) MCP server: discovers its authorization server, registers notrecode as a client when it allows that, and answers the URL a person opens in a browser; the browser comes back to `redirectUri` with a code for mcp.servers.signInComplete. `notre mcp sign-in <name>` runs both steps with a loopback redirect. Person-only; runs only when a person asked.',
+    'Start the OAuth sign-in of a remote (HTTP) MCP server: discovers its authorization server, registers notrecode as a client when it allows that, and answers the URL a person opens in a browser; the browser comes back to `redirectUri` with a code for mcp.servers.signInComplete. `notre mcp sign-in <name>` runs both steps with a loopback redirect. Person-only; runs only when the person asked.',
   input: Schema.Struct({
     name: Schema.String.annotate({ description: 'The remote MCP server to sign in to, as `notre mcp list` names it.' }),
     redirectUri: Schema.String.annotate({ description: 'Where the browser returns with the code: a loopback URL the caller listens on.' }),
@@ -166,7 +166,7 @@ export const mcpServersSignInComplete = defineOperation({
   kind: 'mutation',
   exposure: ['admin'],
   description:
-    "Finish an OAuth sign-in mcp.servers.signIn started: exchanges the browser's code for tokens, stores them as secret references (never answered, logged or traced), points the server's Authorization header at them and reconnects. The access token is refreshed on its own when the server refuses it. Person-only; runs only when a person asked.",
+    "Finish an OAuth sign-in mcp.servers.signIn started: exchanges the browser's code for tokens, stores them as secret references (never answered, logged or traced), points the server's Authorization header at them and reconnects. The access token is refreshed on its own when the server refuses it. Person-only; runs only when the person asked.",
   input: Schema.Struct({
     state: Schema.String.annotate({ description: 'The `state` mcp.servers.signIn answered, which the browser hands back unchanged.' }),
     code: Schema.String.annotate({ description: 'The code the browser came back with to the redirect URI.' }),
@@ -180,7 +180,7 @@ export const mcpServersSignOut = defineOperation({
   kind: 'mutation',
   exposure: ['admin'],
   description:
-    'Sign out of a remote MCP server: deletes the tokens mcp.servers.signInComplete stored and drops the Authorization header that used them; mcp.servers.signIn signs in again. Needs an explicit `confirm: true`. Person-only; runs only when a person asked.',
+    'Sign out of a remote MCP server: deletes the tokens mcp.servers.signInComplete stored and drops the Authorization header that used them; mcp.servers.signIn signs in again. Needs an explicit `confirm: true`. Person-only; runs only when the person asked.',
   input: Schema.Struct({
     name: Schema.String.annotate({ description: 'The remote MCP server to sign out of, as `notre mcp list` names it.' }),
     confirm: Schema.Literal(true),
@@ -248,7 +248,7 @@ export const mcpServersRemove = defineOperation({
   asksAs: 'removes an MCP server',
   exposure: ['admin'],
   description:
-    "Remove an MCP server: disconnects it and unregisters its tools' operations. Runs only when a person asked: needs an explicit `confirm: true`; add it again to undo.",
+    "Remove an MCP server: disconnects it and unregisters its tools' operations. Runs only when the person asked: needs an explicit `confirm: true`; add it again to undo.",
   input: Schema.Struct({ name: Schema.String, confirm: Schema.Literal(true) }),
   output: Schema.Struct({ name: Schema.String, removed: Schema.Boolean }),
   error: ServersError,
@@ -262,7 +262,7 @@ export const mcpServersDisable = defineOperation({
   asksAs: 'disables an MCP server',
   exposure: ['admin'],
   description:
-    'Disable an MCP server: it disconnects and its tools leave every agent, but its settings stay, and saving it again keeps it disabled. Runs only when a person asked; `mcp.servers.enable` enables it again.',
+    'Disable an MCP server: it disconnects and its tools leave every agent, but its settings stay, and saving it again keeps it disabled. Runs only when the person asked; `mcp.servers.enable` enables it again.',
   input: SwitchInput,
   output: ServerStatus,
   error: ServersError,
@@ -273,7 +273,7 @@ export const mcpServersEnable = defineOperation({
   kind: 'mutation',
   asksAs: 'enables an MCP server',
   exposure: ['admin'],
-  description: 'Enable an MCP server: it connects and registers its tools again. Runs only when a person asked; `mcp.servers.disable` reverses it.',
+  description: 'Enable an MCP server: it connects and registers its tools again. Runs only when the person asked; `mcp.servers.disable` reverses it.',
   input: SwitchInput,
   output: ServerStatus,
   error: ServersError,
@@ -309,7 +309,7 @@ export const mcpServersRefresh = defineOperation({
   kind: 'mutation',
   asksAs: 'connects MCP servers again',
   exposure: ['admin'],
-  description: "Reconnect failed MCP servers and list every server's tools again, re-registering their operations. Runs only when a person asked.",
+  description: "Reconnect failed MCP servers and list every server's tools again, re-registering their operations. Runs only when the person asked.",
   input: Schema.Struct({ name: Schema.optionalKey(Schema.String) }),
   output: Schema.Array(ServerStatus),
   error: ServersError,
@@ -323,7 +323,7 @@ export const mcpApprovalsGrant = defineOperation({
     undo: '`notre mcp approvals revoke <id>`',
   },
   description:
-    'Let one MCP client run the mutations matching a pattern without asking each time, until revoked. Destructive operations still ask. A person grants it, or the owner’s own agent in full access, which tells the owner; runs only when a person asked; mcp.approvals.revoke reverses it.',
+    'Let one MCP client run the mutations matching a pattern without asking each time, until revoked. Destructive operations still ask. A person grants it, or the owner’s own agent in full access, which tells the owner; runs only when the person asked; mcp.approvals.revoke reverses it.',
   input: Schema.Struct({
     client: Schema.String.annotate({
       description:
@@ -353,7 +353,7 @@ export const mcpApprovalsList = defineOperation({
 export const mcpApprovalsRevoke = defineOperation({
   id: 'mcp.approvals.revoke',
   kind: 'mutation',
-  description: 'Withdraw a standing approval: that MCP client asks again before those mutations. Runs only when a person asked.',
+  description: 'Withdraw a standing approval: that MCP client asks again before those mutations. Runs only when the person asked.',
   input: Schema.Struct({
     id: Schema.String.annotate({ description: 'The approval id `notre mcp approvals` prints.' }),
   }),

@@ -247,7 +247,7 @@ export const runsRetry = defineOperation({
   kind: 'mutation',
   exposure: ['default'],
   description:
-    'Retries a failed run: committed activities are skipped, the failed one runs again, a rejection is asked again. Uses the current plugins; `rePin: false` keeps the pinned ones. Runs only when a person asked.',
+    'Retries a failed run: committed activities are skipped, the failed one runs again, a rejection is asked again. Uses the current plugins; `rePin: false` keeps the pinned ones. Runs only when the person asked.',
   input: Schema.Struct({ runId: Schema.String, rePin }),
   output: RunSummary,
   error: RunError,
@@ -267,7 +267,7 @@ export const runsApprove = defineOperation({
   exposure: ['default', 'guest'],
   approval: true,
   description:
-    'Approves the approval a run waits for and resumes it. Recorded once per wait: a repeat returns `recorded: false`. Without `runId`, answers the only run waiting for approval. `request` binds it to the call with that digest: another one is refused with ApprovalChanged, nothing recorded. The approver is the caller. Runs only when a person asked.',
+    'Approves the approval a run waits for and resumes it. Recorded once per wait: a repeat returns `recorded: false`. Without `runId`, answers the only run waiting for approval. `request` binds it to the call with that digest: another one is refused with ApprovalChanged, nothing recorded. The approver is the caller. Runs only when the person asked.',
   input: Schema.Struct({
     runId: Schema.optionalKey(Schema.String),
     approval: approvalKey,
@@ -298,7 +298,7 @@ export const runsReject = defineOperation({
   },
   exposure: ['default', 'guest'],
   description:
-    'Rejects the approval a run waits for. A body that asked to handle rejections gets `{ _tag: "Rejected", by, reason? }` and continues; otherwise the run fails with the reason and runs.retry asks again. `request` binds it to the call with that digest: another one is refused with ApprovalChanged, nothing recorded. Idempotent. Runs only when a person asked.',
+    'Rejects the approval a run waits for. A body that asked to handle rejections gets `{ _tag: "Rejected", by, reason? }` and continues; otherwise the run fails with the reason and runs.retry asks again. `request` binds it to the call with that digest: another one is refused with ApprovalChanged, nothing recorded. Idempotent. Runs only when the person asked.',
   input: Schema.Struct({
     runId: Schema.String,
     approval: approvalKey,
@@ -384,7 +384,7 @@ export const runsSignal = defineOperation({
   kind: 'mutation',
   exposure: ['default'],
   description:
-    'Delivers a named event to runs parked in awaitEvent(event): one run (`runId`) or every run waiting for it. Each wait takes one delivery, so a redelivery returns `recorded: false`. An open run named by `runId` that does not wait yet latches it (key `latched:<event>`, one per event) for its next wait; without `runId`, a run not waiting is skipped. Runs only when a person or a trigger asked.',
+    'Delivers a named event to runs parked in awaitEvent(event): one run (`runId`) or every run waiting for it. Each wait takes one delivery, so a redelivery returns `recorded: false`. An open run named by `runId` that does not wait yet latches it (key `latched:<event>`, one per event) for its next wait; without `runId`, a run not waiting is skipped. Runs only when the person or a trigger asked.',
   input: Schema.Struct({
     event: Schema.NonEmptyString,
     runId: Schema.optionalKey(Schema.String),

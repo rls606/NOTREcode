@@ -272,7 +272,7 @@ export const shareLinksSummarize = defineOperation({
   kind: 'mutation',
   exposure: ['ui'],
   description:
-    'Draft a summary of the selected messages for a public page: the messages are redacted first, then one model call writes the draft, which is redacted again and returned for the person to edit. Nothing is stored or published. Spends money: runs only when a person pressed Generate.',
+    'Draft a summary of the selected messages for a public page: the messages are redacted first, then one model call writes the draft, which is redacted again and returned for the person to edit. Nothing is stored or published. Spends money: runs only when the person pressed Generate.',
   input: Schema.Struct({
     ...scopeFields,
     /** A model id; default the `summaryModel` option, else the cheapest available model. */

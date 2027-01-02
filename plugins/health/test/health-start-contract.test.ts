@@ -8,7 +8,7 @@ describe('health.startThread declaration', () => {
     assert.isUndefined(healthStartThread.changesFiles)
   })
 
-  it('says in its description that it runs only when the user asked', () => {
+  it('says in its description that it runs only when the person asked', () => {
     assert.include(healthStartThread.description, 'Runs only when the person asked.')
   })
 })

@@ -73,7 +73,7 @@ export const sessionsSettingsApply = defineOperation({
   // `true`: it runs other plugins' writes, and no contract names what those call in turn. A write must not stop half-way.
   callsOthersById: true,
   description:
-    "Imports another agent CLI's settings through `mcp.servers.add`, `policies.save` and `config.set`, recomputing the preview first (client items are never trusted). Default applies only `new` items; `differs` and `loosens` items apply only when named in `items`. Each item reports its own outcome, so one failure never aborts the batch. Runs only when a person asked.",
+    "Imports another agent CLI's settings through `mcp.servers.add`, `policies.save` and `config.set`, recomputing the preview first (client items are never trusted). Default applies only `new` items; `differs` and `loosens` items apply only when named in `items`. Each item reports its own outcome, so one failure never aborts the batch. Runs only when the person asked.",
   input: Schema.Struct({
     source: HarnessSource,
     project: Schema.optionalKey(Schema.String),

@@ -187,7 +187,7 @@ export const agentPresetsCreate = defineOperation({
   kind: 'mutation',
   asksAs: 'adds an agent preset',
   description:
-    'Writes a new agent preset file (home by default, or the project). Run only when the person asked. Fails when the id already exists in that place, or when the preset names no model.',
+    'Writes a new agent preset file (home by default, or the project). Runs only when the person asked. Fails when the id already exists in that place, or when the preset names no model.',
   input: Schema.Struct({ preset: AgentPreset, where: Schema.optionalKey(WriteTarget) }),
   output: PresetEntry,
   error: Errors,
@@ -198,7 +198,7 @@ export const agentPresetsUpdate = defineOperation({
   kind: 'mutation',
   asksAs: 'changes an agent preset',
   description:
-    'Changes fields of an agent preset. A home or project preset is rewritten in place; a config or built-in one is copied to the home with the change, shadowing it. Refused when the preset would end with no model. Run only when the person asked.',
+    'Changes fields of an agent preset. A home or project preset is rewritten in place; a config or built-in one is copied to the home with the change, shadowing it. Refused when the preset would end with no model. Runs only when the person asked.',
   input: Schema.Struct({
     id: PresetId,
     name: Schema.optionalKey(Schema.NonEmptyString),
@@ -221,7 +221,7 @@ export const agentPresetsRemove = defineOperation({
   kind: 'mutation',
   asksAs: { does: 'removes an agent preset', onlyWith: ['confirm'] },
   description:
-    'Removes the home or project copy of an agent preset, so a lower layer with the same id shows again (the built-in it shadowed, or nothing). It never removes a config or built-in preset. Run only when the person asked; without `confirm: true` it returns the preview of what it would remove and changes nothing.',
+    'Removes the home or project copy of an agent preset, so a lower layer with the same id shows again (the built-in it shadowed, or nothing). It never removes a config or built-in preset. Runs only when the person asked; without `confirm: true` it returns the preview of what it would remove and changes nothing.',
   input: Schema.Struct({ id: PresetId, confirm: Schema.optionalKey(Schema.Literal(true)) }),
   output: AgentPresetRemoval,
   error: Errors,
@@ -232,7 +232,7 @@ export const agentPresetsDisable = defineOperation({
   kind: 'mutation',
   asksAs: { does: 'hides an agent preset', onlyWith: ['confirm'] },
   description:
-    'Hides an agent preset from every choice (the pickers, `set`, and `resolve`) without removing it; it stays listed as disabled so it can be enabled again. Built-in presets can only be hidden this way. The ids live in the `agentPresets.disabled` setting, so they export with the config. Run only when the person asked; without `confirm: true` it returns the preview and changes nothing.',
+    'Hides an agent preset from every choice (the pickers, `set`, and `resolve`) without removing it; it stays listed as disabled so it can be enabled again. Built-in presets can only be hidden this way. The ids live in the `agentPresets.disabled` setting, so they export with the config. Runs only when the person asked; without `confirm: true` it returns the preview and changes nothing.',
   input: Schema.Struct({ id: PresetId, confirm: Schema.optionalKey(Schema.Literal(true)) }),
   output: AgentPresetVisibility,
   error: Errors,
@@ -242,7 +242,7 @@ export const agentPresetsEnable = defineOperation({
   id: 'agentPresets.enable',
   kind: 'mutation',
   asksAs: 'shows an agent preset again',
-  description: 'Shows an agent preset a previous `agentPresets.disable` hid, so it is a choice again. Run only when the person asked.',
+  description: 'Shows an agent preset a previous `agentPresets.disable` hid, so it is a choice again. Runs only when the person asked.',
   input: Schema.Struct({ id: PresetId }),
   output: AgentPresetVisibility,
   error: Errors,
@@ -253,7 +253,7 @@ export const agentPresetsSet = defineOperation({
   kind: 'mutation',
   exposure: ['ui'],
   description:
-    "Chooses the agent preset of a thread (with threadId) or the installation default (without); `inherit` drops a thread's own choice so it follows the default; `none` runs the thread with no preset even under a default. Applies from the thread's next turn, never the running one. An agent's switch always asks a person first, who sees what changes. Run only when the person asked.",
+    "Chooses the agent preset of a thread (with threadId) or the installation default (without); `inherit` drops a thread's own choice so it follows the default; `none` runs the thread with no preset even under a default. Applies from the thread's next turn, never the running one. An agent's switch always asks a person first, who sees what changes. Runs only when the person asked.",
   input: Schema.Struct({ threadId: Schema.optionalKey(Schema.String), preset: PresetChoice }),
   output: Schema.Struct({
     threadId: Schema.NullOr(Schema.String),

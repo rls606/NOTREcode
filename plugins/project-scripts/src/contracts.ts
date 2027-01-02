@@ -30,7 +30,7 @@ export const projectScriptsRun = defineOperation({
   id: 'projectScripts.run',
   kind: 'mutation',
   description:
-    "Runs one of the project's scripts under the process supervisor (`processes.start`), in the thread's workspace when a thread is named. Idempotent: while it runs, the running process is returned instead of a second one. Its output is in `processes.logs`. Runs only when a person asked.",
+    "Runs one of the project's scripts under the process supervisor (`processes.start`), in the thread's workspace when a thread is named. Idempotent: while it runs, the running process is returned instead of a second one. Its output is in `processes.logs`. Runs only when the person asked.",
   input: Schema.Struct({
     id: Schema.String.annotate({ description: 'The script, as `notre scripts list` names it (`dev`).' }),
     thread: Schema.optionalKey(Schema.String.annotate({ description: 'The thread whose workspace it runs in; default the calling thread.' })),
@@ -43,7 +43,7 @@ export const projectScriptsStop = defineOperation({
   id: 'projectScripts.stop',
   kind: 'mutation',
   description:
-    "Stops one of the project's scripts (`processes.stop`), keeping its log. A script that is not running is returned as it is. Runs only when a person asked.",
+    "Stops one of the project's scripts (`processes.stop`), keeping its log. A script that is not running is returned as it is. Runs only when the person asked.",
   input: Schema.Struct({ id: Schema.String.annotate({ description: 'The script, as `notre scripts list` names it (`dev`).' }) }),
   output: Schema.Struct({ process: Process }),
   error: Schema.Union([ScriptNotFound, ProcessesError]),

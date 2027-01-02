@@ -2,12 +2,12 @@
 │/ search              ││                                                      │
 │ no threads yet       ││                                                      │
 │ ┌─ prompts.save ───────────────────────────────────────────────────────────┐ │
-│ │ Save one reusable prompt snippet. Runs only when a person asked. Without │ │
-│ │ `id` it creates a prompt, labelled from the first line of `text` unless  │ │
-│ │ `title` is given; with `id` it updates only when `expectedRevision` is   │ │
-│ │ the stored per-prompt revision, else nothing changes and the result is   │ │
-│ │ `conflict`. An update without `title` keeps the stored title. Past the   │ │
-│ │ prompt-count or total-character bound the result is `limit` and nothing  │ │
+│ │ Save one reusable prompt snippet. Runs only when the person asked.       │ │
+│ │ Without `id` it creates a prompt, labelled from the first line of `text` │ │
+│ │ unless `title` is given; with `id` it updates only when                  │ │
+│ │ `expectedRevision` is the stored per-prompt revision, else nothing       │ │
+│ │ changes and the result is `conflict`. An update without `title` keeps    │ │
+│ │ the stored title. Past the prompt-count or total-character bound the     │ │
 │ │                                                                          │ │
 │ │ input › {"text":"","expectedRevision":null}                              │ │
 │ │                                                                          │ │

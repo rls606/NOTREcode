@@ -3,7 +3,7 @@ import { StatusRows } from '@notrecode/runtime-contracts/status-rows'
 import { Schema } from 'effect'
 import { SpawnLimits } from './limits.ts'
 
-const mutates = 'Mutates running processes: runs only when a person asked for this change.'
+const mutates = 'Mutates running processes: runs only when the person asked for this change.'
 
 /** A process the supervisor owns. `orphaned` means a supervisor restart found the pid alive but lost its output pipes; `lost` means it vanished without an exit code; `unknown` means the fleet machine it was last seen running on does not answer. */
 export const processStatuses = ['running', 'exited', 'failed', 'stopped', 'orphaned', 'lost', 'unknown'] as const

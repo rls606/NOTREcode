@@ -32,7 +32,7 @@ const unreadable = (request: EditRequest) =>
 const notThere = (request: EditRequest) =>
   new PluginOperationFailed({
     message: `#${request.seq} of thread ${request.thread} is not a message a person wrote, so no one asked for this change`,
-    hint: 'A change runs only when a person asked for it: take the seq of their message from `threads.turns` and apply again, or ask them in the thread first (questions.ask) and wait for their words.',
+    hint: 'A change runs only when the person asked for it: take the seq of their message from `threads.turns` and apply again, or ask them in the thread first (questions.ask) and wait for their words.',
   })
 
 /** The words of the person's message, `null` when it carried none (only a picture, say): the record keeps what they asked without inventing it. */

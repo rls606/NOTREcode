@@ -5,7 +5,7 @@
 │ │ Validate a plugin's config against its Schema, write it to the           │ │
 │ │ installation (default) or project config and reload. Invalid config      │ │
 │ │ fails with each issue's path. `config: null` restores the defaults. Runs │ │
-│ │ only when a person asked.                                                │ │
+│ │ only when the person asked.                                              │ │
 │ │                                                                          │ │
 │ │                                                                          │ │
 │ │                                                                          │ │

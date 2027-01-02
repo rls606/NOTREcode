@@ -22,7 +22,7 @@
     {
       "id": "provision",
       "title": "Provision a machine, enroll its worker and wait until it joined",
-      "summary": "compute.provision creates a machine, starts its fleet worker with a one-time token and waits until it joined. It is idempotent on the machine id, spends money and runs only when the user asked. A crash mid-provision resumes from the journal without creating the machine twice; a worker that cannot start fails with a hint and the machine it created is destroyed; an unknown provider fails naming the known ones.",
+      "summary": "compute.provision creates a machine, starts its fleet worker with a one-time token and waits until it joined. It is idempotent on the machine id, spends money and runs only when the person asked. A crash mid-provision resumes from the journal without creating the machine twice; a worker that cannot start fails with a hint and the machine it created is destroyed; an unknown provider fails naming the known ones.",
       "surfaces": ["cli", "agent"],
       "operations": ["compute.provision"],
       "settings": ["compute.enrollTimeoutMs"],

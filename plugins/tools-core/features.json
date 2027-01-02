@@ -29,7 +29,7 @@
     {
       "id": "approval-prompts",
       "title": "An approval says what the call would do",
-      "summary": "The question names the command line it would run or the edit it would write, never a generic \"changes the workspace\", so the person deciding reads the effect and not a category. Every mutating tool says in its own description that it runs only when the user asked, which is how an agent knows to ask first.",
+      "summary": "The question names the command line it would run or the edit it would write, never a generic \"changes the workspace\", so the person deciding reads the effect and not a category. Every mutating tool says in its own description that it runs only when the person asked, which is how an agent knows to ask first.",
       "surfaces": ["agent", "server"],
       "operations": [],
       "proof": [

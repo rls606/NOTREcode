@@ -407,7 +407,7 @@ export const poolsUse = defineOperation({
   kind: 'mutation',
   asksAs: 'uses a model or runs a command on another installation',
   description:
-    "Uses a lease: a model call or a command runs on the offer owner's installation (only the result comes back), is bounded by the lease, and returns a signed receipt. Spends the owner's capacity: runs only when a person or an agent turn asked.",
+    "Uses a lease: a model call or a command runs on the offer owner's installation (only the result comes back), is bounded by the lease, and returns a signed receipt. Spends the owner's capacity: runs only when the person or an agent turn asked.",
   input: Schema.Struct({ pool: PoolRef, lease: Schema.NonEmptyString, use: Use }),
   output: UseResult,
   error: PoolsError,

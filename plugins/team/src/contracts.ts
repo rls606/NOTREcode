@@ -561,7 +561,7 @@ export const teamPeerFeed = defineOperation({
   id: 'team.peer.join',
   kind: 'mutation',
   description:
-    'Answers a member installation joining a team this installation owns: checks the invite code (valid, unexpired, single use) or, without one, that the named team is open, then adds the member, bumps the roster version and answers with the signed roster. Internal: people join with team.join, which calls this, so it runs only when a person asked to join.',
+    'Answers a member installation joining a team this installation owns: checks the invite code (valid, unexpired, single use) or, without one, that the named team is open, then adds the member, bumps the roster version and answers with the signed roster. Internal: people join with team.join, which calls this, so it runs only when the person asked to join.',
   input: Schema.Struct({
     team: Schema.optionalKey(team).annotate({ description: 'The team a link named; required when no code is presented.' }),
     code: Schema.optionalKey(Schema.NonEmptyString).annotate({ description: 'The invite code the joiner presents; it also names the team.' }),

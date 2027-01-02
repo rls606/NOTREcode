@@ -61,7 +61,7 @@ export const toolsCall = defineOperation({
   id: 'tools.call',
   kind: 'mutation',
   description:
-    'Run an exposed tool, even if unlisted, by id and input (tools.search finds ids, tools.describe gives inputs). The tool runs as the caller with its own guards and approvals; one that changes something runs only when a person asked.',
+    'Run an exposed tool, even if unlisted, by id and input (tools.search finds ids, tools.describe gives inputs). The tool runs as the caller with its own guards and approvals; one that changes something runs only when the person asked.',
   input: Schema.Struct({ operation: Schema.NonEmptyString, input: Schema.optionalKey(Schema.Json) }),
   output: Schema.Json,
   error: Schema.Union([ToolNotExposed, ToolCallFailed]),

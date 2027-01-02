@@ -1,6 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
+import { contribute } from '@notrecode/kernel/contribution'
 import { withInvocation } from '@notrecode/kernel/invocation'
 import { makeKernel } from '@notrecode/kernel/kernel'
+import { defineOperation } from '@notrecode/kernel/operation'
 import { definePlugin } from '@notrecode/kernel/plugin'
 import { personOnlyPlugin } from '@notrecode/runtime-contracts/person-only'
 import { defineTexts, makeCatalogue, render, textsDefinition } from '@notrecode/runtime-contracts/texts'
@@ -8,9 +10,10 @@ import { contributeTexts } from '@notrecode/runtime-contracts/texts-contribution
 import { readerLanguage } from '@notrecode/runtime-contracts/texts-language'
 import { Messages } from '@notrecode/runtime-contracts/texts-message'
 import { TextCatalogues } from '@notrecode/texts/catalogue'
-import { type TextOverrides, textsCatalogue, textsCheck, textsList, textsSet, textsSetForModels, textsUnset } from '@notrecode/texts/contracts'
+import { textsCatalogue, textsChanges } from '@notrecode/runtime-contracts/texts-reads'
+import { type TextOverrides, textsCheck, textsList, textsSet, textsSetForModels, textsUnset } from '@notrecode/texts/contracts'
 import { textsPlugin } from '@notrecode/texts/plugin'
-import { Effect, Ref } from 'effect'
+import { Effect, PubSub, Ref, Schema, Stream } from 'effect'
 
 const weather = defineTexts('weather', {
   rain: 'Rain in {city}',
@@ -168,6 +171,34 @@ describe('the texts plugin', () => {
       const after = yield* kernel.invoke(textsCatalogue, { plugin: 'weather', lang: 'fr' })
       assert.strictEqual(after.entries['weather.rain'], 'Averses à {city}')
       assert.notStrictEqual(after.hash, before.hash)
+    }).pipe(Effect.scoped),
+  )
+
+  it.effect('a surface hears of texts settings alone', () =>
+    Effect.gen(function* () {
+      const written = yield* PubSub.unbounded<{ readonly key: string }>({ replay: 4 })
+      const configChanges = defineOperation({
+        id: 'config.changes',
+        kind: 'subscription',
+        input: Schema.Struct({}),
+        output: Schema.Struct({ key: Schema.String, scope: Schema.String }),
+      })
+      const settings = definePlugin({
+        id: 'config',
+        version: '1.0.0',
+        operations: [configChanges],
+        setup: Effect.succeed([
+          contribute(configChanges).impl({
+            name: 'impl',
+            run: () => Stream.map(Stream.fromPubSub(written), ({ key }) => ({ key, scope: 'installation' })),
+          }),
+        ]),
+      })
+      const kernel = yield* makeKernel([settings, weatherPlugin(currentFrench), textsPlugin({ save: () => Effect.void })])
+      // Written before anyone listens, replayed to the subscriber: only the two `texts.*` keys come through.
+      for (const key of ['web.clockStyle', 'texts.people', 'agents.default', 'texts.overrides']) yield* PubSub.publish(written, { key })
+      const heard = yield* kernel.stream(textsChanges, {}).pipe(Stream.take(2), Stream.runCollect)
+      assert.deepStrictEqual(heard, [{ key: 'texts.people' }, { key: 'texts.overrides' }])
     }).pipe(Effect.scoped),
   )
 

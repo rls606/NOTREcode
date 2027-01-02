@@ -49,7 +49,12 @@ describe('texts: the message subset', () => {
   it.each([
     ['fr', '{n, plural, one {# fil} many {# de fils} other {# fils}}', [0, 1, 2, 1000000], ['0 fil', '1 fil', '2 fils', '1 000 000 de fils']],
     ['ru', '{n, plural, one {# нить} few {# нити} many {# нитей} other {# нити}}', [1, 3, 5, 21, 1.5], ['1 нить', '3 нити', '5 нитей', '21 нить', '1,5 нити']],
-    ['ar', '{n, plural, zero {صفر} one {واحد} two {اثنان} few {قليل} many {كثير} other {آخر}}', [0, 1, 2, 3, 11, 100], ['صفر', 'واحد', 'اثنان', 'قليل', 'كثير', 'آخر']],
+    [
+      'ar',
+      '{n, plural, zero {صفر} one {واحد} two {اثنان} few {قليل} many {كثير} other {آخر}}',
+      [0, 1, 2, 3, 11, 100],
+      ['صفر', 'واحد', 'اثنان', 'قليل', 'كثير', 'آخر'],
+    ],
     ['ja', '{n, plural, other {#本のスレッド}}', [1, 5], ['1本のスレッド', '5本のスレッド']],
   ] as const)('picks the CLDR plural category in %s', (lang, message, counts, wanted) => {
     const got = counts.map(n => formatIn(lang, message, { n }).replaceAll('\u202f', ' ').replaceAll('\u00a0', ' '))
@@ -70,7 +75,10 @@ describe('texts: the message subset', () => {
 
   it('refuses an ASCII apostrophe before a placeholder and names the typographic one', () => {
     const problems = TextChecks.message("Installez l'{tool}")
-    assert.isTrue(problems.some(problem => problem.includes('’')), problems.join('\n'))
+    assert.isTrue(
+      problems.some(problem => problem.includes('’')),
+      problems.join('\n'),
+    )
     assert.deepStrictEqual(TextChecks.message('Installez l’{tool}'), [])
   })
 
@@ -85,7 +93,10 @@ describe('texts: the message subset', () => {
     ['<b>bold', 'never closed'],
   ])('refuses %s with the next step', (message, words) => {
     const problems = TextChecks.message(message)
-    assert.isTrue(problems.some(problem => problem.includes(words)), `${message}: ${problems.join(' | ')}`)
+    assert.isTrue(
+      problems.some(problem => problem.includes(words)),
+      `${message}: ${problems.join(' | ')}`,
+    )
   })
 
   it('keeps tag pairs structured for the surface, and drops them in a plain string', () => {
@@ -124,11 +135,9 @@ describe('texts: a Text on its way to a reader', () => {
   it.effect('gives two concurrent readers in two languages their own language', () =>
     Effect.gen(function* () {
       const readers = Array.from({ length: 200 }, (_, index) => (index % 2 === 0 ? french : englishReader))
-      const lines = yield* Effect.forEach(
-        readers,
-        (reader, index) => Effect.yieldNow.pipe(Effect.map(() => render(texts.holders({ count: index }), reader))),
-        { concurrency: 'unbounded' },
-      )
+      const lines = yield* Effect.forEach(readers, (reader, index) => Effect.yieldNow.pipe(Effect.map(() => render(texts.holders({ count: index }), reader))), {
+        concurrency: 'unbounded',
+      })
       lines.forEach((line, index) => assert.include(line, index % 2 === 0 ? 'maintien' : 'keep', line))
     }),
   )
@@ -182,7 +191,10 @@ class NoInhibitor extends Schema.TaggedError<NoInhibitor>()('NoInhibitor', { pla
 
 describe('texts: errors', () => {
   it('shows English in a log line, never [object Object], and keeps its texts for a surface', () => {
-    const error = new NoInhibitor({ platform: 'linux', ...errorTexts(texts.noInhibitor({ platform: 'linux' }), texts.installHint({ tool: 'systemd-inhibit' })) })
+    const error = new NoInhibitor({
+      platform: 'linux',
+      ...errorTexts(texts.noInhibitor({ platform: 'linux' }), texts.installHint({ tool: 'systemd-inhibit' })),
+    })
     assert.strictEqual(error.message, 'No sleep inhibitor on linux.')
     assert.strictEqual(error.hint, 'Install systemd-inhibit, then retry.')
     assert.include(String(error), 'No sleep inhibitor on linux.')

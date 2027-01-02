@@ -9,18 +9,17 @@ import { exposeTools } from '@notrecode/runtime-contracts/exposure'
 import { PersonalFields, type PersonalViewer } from '@notrecode/runtime-contracts/personal-fields'
 import { readerLanguage } from '@notrecode/runtime-contracts/texts-language'
 import { TextChecks } from '@notrecode/runtime-contracts/texts-check'
-import { Effect, Option, Ref, Schema } from 'effect'
+import { textsCatalogue, textsChanges, textsReader } from '@notrecode/runtime-contracts/texts-reads'
+import { Effect, Option, Ref, Schema, Stream } from 'effect'
 import { TextCatalogues } from './catalogue.ts'
 import {
   TextKeyUnknown,
   type TextOverrides,
   TextRefused,
-  textsCatalogue,
   textsCheck,
   textsDefinitions,
   textsList,
   TextsPeople,
-  textsReader,
   textsSet,
   textsSetLanguage,
   textsSetForModels,
@@ -28,6 +27,8 @@ import {
   textsUnset,
 } from './contracts.ts'
 import { textsExposureEntries } from './exposures.ts'
+
+const settingChange = Schema.decodeUnknownOption(Schema.Struct({ key: Schema.String }))
 
 /** The setting that holds the overrides. */
 const overridesSetting = 'texts.overrides'
@@ -96,7 +97,7 @@ export const textsPlugin = (options: TextsOptions = {}) =>
   definePlugin({
     id: 'texts',
     version: '0.1.0',
-    operations: [textsDefinitions, textsList, textsCatalogue, textsReader, textsSetLanguage, textsCheck, textsSet, textsUnset, textsSetForModels],
+    operations: [textsDefinitions, textsList, textsCatalogue, textsReader, textsChanges, textsSetLanguage, textsCheck, textsSet, textsUnset, textsSetForModels],
     setup: Effect.gen(function* () {
       const overrides = yield* Ref.make<TextOverrides>(options.overrides ?? {})
       const save = options.save ?? saveThroughConfig
@@ -149,6 +150,22 @@ export const textsPlugin = (options: TextsOptions = {}) =>
 
               return readerLanguage({ person, installation, environment: input.locale ?? [] })
             }),
+        }),
+        // A surface follows this instead of every written setting: the config plugin's feed, narrowed to `texts.*`.
+        contribute(textsChanges).impl({
+          name: 'settings',
+          run: () =>
+            Stream.unwrap(
+              Effect.gen(function* () {
+                const kernel = yield* Kernel
+
+                return kernel.streamEncoded('config.changes', {}).pipe(
+                  Stream.flatMap(change => Stream.fromIterable(Option.toArray(Option.filter(settingChange(change), ({ key }) => key.startsWith('texts.'))))),
+                  Stream.map(({ key }) => ({ key })),
+                  Stream.catch(() => Stream.empty),
+                )
+              }),
+            ),
         }),
         contribute(textsSetLanguage).impl({
           name: 'set-language',

@@ -52,6 +52,7 @@ const notComponents = new Map<string, string>(
     '@notrecode/web-plugin/since-facts': 'a page channel',
     '@notrecode/web-plugin/command-presses': 'a page channel',
     '@notrecode/web-plugin/toast': 'a sink; the thread list draws the toast',
+    '@notrecode/web-plugin/texts': "the reader's language and one plugin's messages, as data; each view draws its own words",
     '@notrecode/web-plugin/viewer': 'remote viewing',
     '@notrecode/web-plugin/host-call': 'host calls',
     '@notrecode/web-plugin/slot-items': 'slot data',

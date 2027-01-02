@@ -6,6 +6,7 @@ import { DraftSuggestions } from '@notrecode/runtime-contracts/draft-suggestions
 import { ApprovalAnswers } from './approval-answers.ts'
 import { StatusItemText } from '@notrecode/runtime-contracts/status-items'
 import { systemLocale } from '@notrecode/runtime-contracts/texts-language'
+import { textsCatalogue, textsChanges, textsReader } from '@notrecode/runtime-contracts/texts-reads'
 import { toolsList } from '@notrecode/runtime-contracts/exposure'
 import { renderedFromFormatter, renderOutput } from '@notrecode/runtime-contracts/render'
 import { RenderFormatterOutput } from '@notrecode/runtime-contracts/render-formatter-output'
@@ -128,9 +129,6 @@ const newestRead = (connection: Connection, emit: Emit): Emit => {
     })
 }
 
-const ReaderAnswer = Schema.Struct({ lang: Schema.String })
-const CatalogueAnswer = Schema.Struct({ lang: Schema.String, entries: Schema.Record(Schema.String, Schema.String) })
-
 /**
  * `plugin`'s texts in the reader's language, as `texts.reader` names it from the person's choice, the installation's
  * and this terminal's locale. English, a server with no texts plugin, or any failed read gives `null`: the screen
@@ -138,13 +136,11 @@ const CatalogueAnswer = Schema.Struct({ lang: Schema.String, entries: Schema.Rec
  */
 const screenCatalogue = Effect.fn('texts catalogue fetch')(function* (connection: Connection, plugin: string): Effect.fn.Return<ScreenCatalogue | null> {
   const locale = yield* systemLocale
-  const reader = yield* connection.invokeEncoded('texts.reader', { locale }).pipe(Effect.flatMap(Schema.decodeUnknownEffect(ReaderAnswer)), Effect.option)
+  const reader = yield* connection.invoke(textsReader, { locale }).pipe(Effect.option)
   if (Option.isNone(reader) || reader.value.lang === 'en') return null
-  const answer = yield* connection
-    .invokeEncoded('texts.catalogue', { plugin, lang: reader.value.lang })
-    .pipe(Effect.flatMap(Schema.decodeUnknownEffect(CatalogueAnswer)), Effect.option)
+  const answer = yield* connection.invoke(textsCatalogue, { plugin, lang: reader.value.lang }).pipe(Effect.option)
 
-  return Option.getOrNull(answer)
+  return Option.getOrNull(Option.map(answer, ({ lang, entries }) => ({ lang, entries })))
 })
 
 /** A missing plugin (not loaded locally, not exposed remotely) hides the feature; anything else is a banner with the hint. */
@@ -181,9 +177,6 @@ const decodeStatusItems = Schema.decodeUnknownEffect(Schema.Array(StatusItemText
 
 /** As much of `sharing.status` as the terminal reads: its mode. Spelled here, as the Sharing screen does, to load no contracts. */
 const decodeSharingMode = Schema.decodeUnknownEffect(Schema.Struct({ mode: Schema.Literals(['solo', 'shared', 'team']) }))
-
-/** The key of a `config.changes` event, when it is one. */
-const settingChange = Schema.decodeUnknownOption(Schema.Struct({ key: Schema.String }))
 
 /**
  * What a command reads from the installation's own settings, fixed for the session: `statusItems` is `tui.statusItems`,
@@ -665,10 +658,9 @@ export const subscriptionStream = (connection: Connection, subscription: Subscri
           const msg: Msg = { _tag: 'RunState', runId: subscription.runId, state: entry.event.state, reason: entry.event.reason }
           return Stream.make(msg)
         }),
-      // A server without the config plugin has no `config.changes`: the kept catalogues then live until a generation.
+      // A server without the texts plugin has no `texts.changes`: the kept catalogues then live until a generation.
       TextsChanges: (): Stream.Stream<Msg, unknown> =>
-        connection.streamEncoded('config.changes', {}).pipe(
-          Stream.filter(change => Option.exists(settingChange(change), ({ key }) => key.startsWith('texts.'))),
+        connection.stream(textsChanges, {}).pipe(
           Stream.map((): Msg => ({ _tag: 'TextsChanged' })),
           Stream.catchCause(() => Stream.empty),
         ),

@@ -4,9 +4,9 @@ import { contribute } from '@notrecode/kernel/contribution'
 import { following } from '@notrecode/kernel/following'
 import { makeKernel } from '@notrecode/kernel/kernel'
 import { Kernel } from '@notrecode/kernel/kernel-service'
-import { defineOperation } from '@notrecode/kernel/operation'
 import { definePlugin } from '@notrecode/kernel/plugin'
 import { defineTexts, render } from '@notrecode/runtime-contracts/texts'
+import { textsCatalogue, textsChanges, textsReader } from '@notrecode/runtime-contracts/texts-reads'
 import { connect } from '@notrecode/transport/client'
 import { layerStaticTokens, serve } from '@notrecode/transport'
 import { Effect, Fiber, PubSub, Queue, Ref, Schedule, Schema, Stream } from 'effect'
@@ -16,41 +16,28 @@ import { followTexts, readerOf } from '../src/texts.ts'
 
 /**
  * A view's words in its reader's language (`@notrecode/web-plugin/texts`): the language and one plugin's messages are read
- * once for the page, kept while nothing changes, and read again when a `texts.*` setting changes, so an open view
+ * once for the page, kept while nothing changes, and read again when `texts.changes` says a `texts.*` setting changed, so an open view
  * switches language with no reload. A real kernel and server answer with the `texts` plugin's shapes.
  */
 
 const weather = defineTexts('weather', { rain: 'Rain in {city}' })
 
-const reader = defineOperation({
-  id: 'texts.reader',
-  kind: 'query',
-  input: Schema.Struct({ locale: Schema.optionalKey(Schema.Array(Schema.String)) }),
-  output: Schema.Struct({ lang: Schema.String, source: Schema.String }),
-})
-const catalogue = defineOperation({
-  id: 'texts.catalogue',
-  kind: 'query',
-  input: Schema.Struct({ plugin: Schema.String, lang: Schema.String }),
-  output: Schema.Struct({ plugin: Schema.String, lang: Schema.String, hash: Schema.String, entries: Schema.Record(Schema.String, Schema.String) }),
-})
-const ConfigChange = Schema.Struct({ key: Schema.String, scope: Schema.String, value: Schema.NullOr(Schema.Json) })
-const changes = defineOperation({ id: 'config.changes', kind: 'subscription', input: Schema.Struct({}), output: ConfigChange })
+const TextsChange = Schema.Struct({ key: Schema.String })
 
 const start = Effect.fnUntraced(function* () {
   const lang = yield* Ref.make('en')
   const reads = yield* Ref.make(0)
-  const written = yield* PubSub.unbounded<typeof ConfigChange.Type>()
+  const written = yield* PubSub.unbounded<typeof TextsChange.Type>()
   const plugin = definePlugin({
     id: 'texts',
     version: '1.0.0',
-    operations: [reader, catalogue, changes],
+    operations: [textsReader, textsCatalogue, textsChanges],
     setup: Effect.succeed([
-      contribute(reader).impl({
+      contribute(textsReader).impl({
         name: 'impl',
-        run: () => Effect.map(Ref.get(lang), chosen => ({ lang: chosen, source: 'person' })),
+        run: () => Effect.map(Ref.get(lang), chosen => ({ lang: chosen, source: 'person' as const })),
       }),
-      contribute(catalogue).impl({
+      contribute(textsCatalogue).impl({
         name: 'impl',
         run: input =>
           Effect.as(
@@ -63,13 +50,13 @@ const start = Effect.fnUntraced(function* () {
             },
           ),
       }),
-      contribute(changes).impl({
+      contribute(textsChanges).impl({
         name: 'impl',
         run: () =>
           Stream.unwrap(
             Effect.gen(function* () {
               const subscription = yield* PubSub.subscribe(written)
-              yield* following(changes)
+              yield* following(textsChanges)
 
               return Stream.fromSubscription(subscription)
             }),
@@ -78,7 +65,7 @@ const start = Effect.fnUntraced(function* () {
     ]),
   })
   const kernel = yield* makeKernel([plugin])
-  const server = yield* serve({ expose: ['texts.reader', 'texts.catalogue', 'config.changes'], port: 0 }).pipe(
+  const server = yield* serve({ expose: [textsReader.id, textsCatalogue.id, textsChanges.id], port: 0 }).pipe(
     Effect.provideService(Kernel, kernel),
     Effect.provide(layerStaticTokens(new Map([['owner-token', { participant: { id: 'owner', kind: 'human' }, scope: {} }]]))),
   )
@@ -108,10 +95,9 @@ describe('a view reads its words in the reader’s language', () => {
         assert.strictEqual(rain(second[0] ?? { lang: 'en', entries: {} }), 'Pluie à Lyon')
         assert.strictEqual(yield* Ref.get(t.reads), 1, 'two views, one catalogue read')
 
-        // Another setting changes: the words stay; the person goes back to English: the open view follows.
-        yield* PubSub.publish(t.written, { key: 'web.clockStyle', scope: 'installation', value: '24h' })
+        // The person goes back to English: `texts.changes` says so and the open view follows.
         yield* Ref.set(t.lang, 'en')
-        yield* PubSub.publish(t.written, { key: 'texts.people', scope: 'installation', value: { local: {} } })
+        yield* PubSub.publish(t.written, { key: 'texts.people' })
         assert.strictEqual(yield* Queue.take(seen), 'Rain in Lyon', 'the English in the code, no reload')
         yield* Fiber.interrupt(first)
       }).pipe(Effect.scoped),

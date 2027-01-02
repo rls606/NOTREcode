@@ -1,86 +1,86 @@
 {
   "keep-awake.heldBy": {
     "message": "◐ retenue par {tool}",
-    "source": "ld0mcv"
+    "source": "7j9yc5"
   },
   "keep-awake.holding": {
     "message": "{count, plural, one {un travail la retient} many {# travaux la retiennent} other {# travaux la retiennent}} · jusqu’à sa fin",
-    "source": "1p2h74i"
+    "source": "1yoak0w"
   },
   "keep-awake.runningUnheld": {
     "message": "! du travail tourne, rien ne la retient",
-    "source": "1e96hbm"
+    "source": "1y488ie"
   },
   "keep-awake.notHeld": {
     "message": "{tool} ne l’a pas retenue",
-    "source": "g2iup"
+    "source": "d9aahh"
   },
   "keep-awake.idle": {
     "message": "○ rien ne garde cette machine éveillée",
-    "source": "1acrwc5"
+    "source": "1xmbud"
   },
   "keep-awake.idleDetail": {
     "message": "{tool} n’est pas retenu",
-    "source": "j4lv2r"
+    "source": "1pw265t"
   },
   "keep-awake.pluginOff": {
     "message": "{tool} · le plugin est désactivé",
-    "source": "1mmpm0p"
+    "source": "8ille1"
   },
   "keep-awake.noInhibitorTool": {
     "message": "aucun outil anti-veille",
-    "source": "c5lav7"
+    "source": "aquij3"
   },
   "keep-awake.since": {
     "message": "depuis {age}",
-    "source": "9nue26"
+    "source": "1j98jyq"
   },
   "keep-awake.chip": {
     "message": "Reste éveillée · {count}",
-    "source": "1hwy8zl"
+    "source": "2vboet"
   },
   "keep-awake.chipLabel": {
     "message": "Cette machine reste éveillée : {count, plural, one {un travail la retient} many {# travaux la retiennent} other {# travaux la retiennent}}. Ouvrir pour voir lesquels.",
-    "source": "oet15n"
+    "source": "1mayur5"
   },
   "keep-awake.menuLabel": {
     "message": "Cette machine reste éveillée",
-    "source": "4z8tiu"
+    "source": "f585tw"
   },
   "keep-awake.sleepMac": {
     "message": "Laisser ce Mac se mettre en veille",
-    "source": "9aud6a"
+    "source": "1jt6tsu"
   },
   "keep-awake.sleepMachine": {
     "message": "Laisser cette machine se mettre en veille",
-    "source": "1giqnmc"
+    "source": "ggstro"
   },
   "keep-awake.noInhibitor": {
     "message": "aucun outil anti-veille pour {platform}",
-    "source": "1efvm85"
+    "source": "rk625"
   },
   "keep-awake.couldNotStart": {
     "message": "l’outil anti-veille {command} n’a pas pu démarrer ({error})",
-    "source": "1ymapcb"
+    "source": "1hh0kp9"
   },
   "keep-awake.hintCaffeinate": {
     "message": "caffeinate est fourni avec macOS ; vérifiez `command -v caffeinate`. En attendant, une longue exécution peut être coupée si la machine se met en veille.",
-    "source": "1bozayp"
+    "source": "1qpwzpv"
   },
   "keep-awake.hintSystemd": {
     "message": "systemd-inhibit est fourni avec systemd ; vérifiez `command -v systemd-inhibit`. En attendant, une longue exécution peut être coupée si la machine se met en veille.",
-    "source": "1nd7hch"
+    "source": "5snt9d"
   },
   "keep-awake.hintPowershell": {
     "message": "Windows garde la machine éveillée via PowerShell et SetThreadExecutionState ; vérifiez que `powershell` est dans le PATH. En attendant, une longue exécution peut être coupée si la machine se met en veille.",
-    "source": "1nhmajo"
+    "source": "1xn98he"
   },
   "keep-awake.hintNone": {
     "message": "Aucun outil anti-veille n’est connu pour cette plateforme : une longue exécution peut être coupée si la machine se met en veille.",
-    "source": "v121p9"
+    "source": "1x1rvat"
   },
   "keep-awake.status": {
     "message": "reste éveillée · {count, plural, one {# travail la retient} many {# travaux la retiennent} other {# travaux la retiennent}} · {inhibitor}",
-    "source": "siw7cm"
+    "source": "dlv4zc"
   }
 }

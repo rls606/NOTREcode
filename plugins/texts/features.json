@@ -64,11 +64,6 @@
           "kind": "unit",
           "file": "plugins/texts/test/builtin.test.ts",
           "test": "a generation without the config plugin refuses to save and names the next step"
-        },
-        {
-          "kind": "unit",
-          "file": "plugins/keep-awake/test/texts.test.ts",
-          "test": "keep-awake’s words reach the texts plugin with a clean, complete French"
         }
       ]
     }

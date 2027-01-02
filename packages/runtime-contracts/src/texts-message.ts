@@ -1,3 +1,4 @@
+import { Hash } from 'effect'
 /**
  * The message syntax of `texts`: a strict subset of ICU MessageFormat 1, read the way FormatJS's `intl-messageformat`
  * reads it, so a catalogue written for this formatter renders byte for byte the same through that one
@@ -128,8 +129,7 @@ const parser = (source: string) => {
         continue
       }
       if (char === '}') {
-        if (context === 'message' && depth === 0)
-          refuse('closes-nothing')
+        if (context === 'message' && depth === 0) refuse('closes-nothing')
         flush()
         return nodes
       }
@@ -352,13 +352,12 @@ export class Messages {
     return parts.map(part => (typeof part === 'string' ? part : (tags?.[part.tag] ?? (children => children))(Messages.join(part.children, tags)))).join('')
   }
 
-  /** A short, stable hash of a message (FNV-1a, 32 bits, base 36): a `Text`'s `h` and a translation's `source`. */
+  /**
+   * A short, stable hash of a message (Effect's string hash, base 36): a `Text`'s `h` and a translation's `source`. Not
+   * `ContentHash` from `@notrecode/kernel/hash`: every plugin that declares texts loads this module, and importing it from
+   * here made that module a hub most unit test files load (G15).
+   */
   static hash(source: string): string {
-    let hash = 0x811c9dc5
-    for (let index = 0; index < source.length; index++) {
-      hash ^= source.charCodeAt(index)
-      hash = Math.imul(hash, 0x01000193)
-    }
-    return (hash >>> 0).toString(36)
+    return (Hash.string(source) >>> 0).toString(36)
   }
 }

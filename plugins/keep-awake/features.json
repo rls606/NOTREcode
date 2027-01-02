@@ -54,6 +54,11 @@
           "kind": "unit",
           "file": "plugins/keep-awake/test/builtin.test.ts",
           "test": "is on by default, holds nothing with no work, and exposes its status on every channel"
+        },
+        {
+          "kind": "unit",
+          "file": "plugins/keep-awake/test/texts.test.ts",
+          "test": "keep-awake’s words reach the texts plugin with a clean, complete French"
         }
       ]
     }

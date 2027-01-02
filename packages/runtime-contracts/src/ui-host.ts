@@ -9,6 +9,7 @@ import * as Digest from 'effect/crypto/Digest'
 import { ContextCards } from './context-cards.ts'
 import { exposeTools } from './exposure.ts'
 import { StatusItems, type StatusWords } from './status-items.ts'
+import { textsCatalogue, textsReader } from './texts-reads.ts'
 import { uiContextCards, uiContextCardsChanges, uiContextCardsLate } from './context-cards.ts'
 import { uiStatusItems } from './status-items.ts'
 import { ThreadBands, uiThreadBands, uiThreadBandsChanges } from './thread-bands.ts'
@@ -241,7 +242,7 @@ const CatalogueAnswer = Schema.Struct({ lang: Schema.String, entries: Schema.Rec
  */
 const statusWords = Effect.fnUntraced(function* (read: ReturnType<typeof readBy>, locale: ReadonlyArray<string> | undefined) {
   const reader = yield* Effect.cached(
-    read('texts.reader', locale === undefined ? {} : { locale: [...locale] }).pipe(
+    read(textsReader.id, locale === undefined ? {} : { locale: [...locale] }).pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(ReaderAnswer)),
       Effect.map(answer => answer.lang),
       Effect.orElseSucceed(() => 'en'),
@@ -251,7 +252,7 @@ const statusWords = Effect.fnUntraced(function* (read: ReturnType<typeof readBy>
   // English too: its catalogue holds the installation's English overrides.
   const fetch = (plugin: string) =>
     Effect.flatMap(reader, lang =>
-      read('texts.catalogue', { plugin, lang }).pipe(
+      read(textsCatalogue.id, { plugin, lang }).pipe(
         Effect.flatMap(Schema.decodeUnknownEffect(CatalogueAnswer)),
         Effect.orElseSucceed(() => undefined),
       ),

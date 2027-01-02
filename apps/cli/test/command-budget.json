@@ -1128,6 +1128,9 @@
   "skipped": {
     "decide stats": "the fixture has no ordered pair of Unix millisecond timestamps for the required from and until flags",
     "messages find": "not spent yet: its row comes from the next NOTRE_COMMAND_BUDGET=write run of command-budget.system.test.ts, which replaces this line",
+    "texts": "not spent yet: its row comes from the next NOTRE_COMMAND_BUDGET=write run of command-budget.system.test.ts, which replaces this line",
+    "texts check": "not spent yet: its row comes from the next NOTRE_COMMAND_BUDGET=write run of command-budget.system.test.ts, which replaces this line",
+    "texts language": "not spent yet: its row comes from the next NOTRE_COMMAND_BUDGET=write run of command-budget.system.test.ts, which replaces this line",
     "ops": "local action (registry listing (contracts only, no runtime boot)): it names no operation, so the fixture counts nothing",
     "ops list": "local action (registry listing (contracts only, no runtime boot)): it names no operation, so the fixture counts nothing",
     "ops describe": "local action (registry + Schema.toJsonSchemaDocument): it names no operation, so the fixture counts nothing",

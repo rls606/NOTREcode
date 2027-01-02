@@ -3,7 +3,8 @@ import { TextChecks } from '@notrecode/runtime-contracts/texts-check'
 import type { TextsBundle } from '@notrecode/runtime-contracts/texts-contribution'
 import { Messages } from '@notrecode/runtime-contracts/texts-message'
 import { Record } from 'effect'
-import type { TextCatalogue, TextOverrides, TextProblem, TextRow, TextState } from './contracts.ts'
+import type { TextCatalogue } from '@notrecode/runtime-contracts/texts-reads'
+import type { TextOverrides, TextProblem, TextRow, TextState } from './contracts.ts'
 
 /** The pseudo-language: every declared text accented and padded, so an untranslated or clipped string shows at a glance. */
 const pseudoLanguage = 'en-XA'

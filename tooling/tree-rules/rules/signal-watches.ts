@@ -57,6 +57,8 @@ const marks: ReadonlyMap<string, Sends> = new Map(
     accountsWatch: 'signals',
     backlogWatch: 'signals',
     configChanges: 'signals',
+    // One event per written `texts.*` setting; the language and catalogues are read on their own.
+    textsChanges: 'signals',
     fsWatch: 'signals',
     inboxChanges: 'signals',
     installationWatch: 'signals',

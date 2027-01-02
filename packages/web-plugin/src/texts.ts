@@ -1,6 +1,7 @@
 import { makeCatalogue, type Reader, type TextsCarrier, textsDefinition } from '@notrecode/runtime-contracts/texts'
-import { encodedOperation } from '@notrecode/transport/client'
-import { Effect, Option, Schema, Stream } from 'effect'
+import { textsCatalogue, textsChanges, textsReader } from '@notrecode/runtime-contracts/texts-reads'
+import { Effect, Schema, Stream } from 'effect'
+import { changeSignals } from './change-signals.ts'
 import { KernelClient } from './client.ts'
 import { followRead } from './followed-reads.ts'
 
@@ -18,15 +19,9 @@ export type ReaderTexts = typeof ReaderTexts.Type
 /** The English in the code: before the first answer, and for good when the `texts` plugin is off. */
 export const englishTexts: ReaderTexts = { lang: 'en', entries: {} }
 
-const ReaderAnswer = Schema.Struct({ lang: Schema.String })
-const CatalogueAnswer = Schema.Struct({ entries: Schema.Record(Schema.String, Schema.String) })
-
-const changes = encodedOperation('config.changes', 'subscription')
-const settingChange = Schema.decodeUnknownOption(Schema.Struct({ key: Schema.String }))
-const textsChange = (event: Schema.Json) => Option.exists(settingChange(event), ({ key }) => key.startsWith('texts.'))
-// Every setting change drops them, with no filter: a view's own `config.changes` stream then drops them before its next
-// read (`followReads`), so the read after a `texts.*` event is never the kept one. Settings change rarely.
-const follows = ['texts.reader', 'texts.catalogue'].map(read => ({ read, changes: changes.id, writes: 'texts.' }))
+// A `texts.changes` event drops them; a view's own stream of it drops them before its next read (`followReads`), so the
+// read after a change is never the kept one.
+const follows = [textsReader.id, textsCatalogue.id].map(read => ({ read, changes: textsChanges.id, writes: 'texts.' }))
 
 /** The browser's languages, first choice first; none outside a browser. */
 const browserLanguages = (): ReadonlyArray<string> => globalThis.navigator?.languages ?? []
@@ -35,30 +30,16 @@ const readTexts = (plugin: string) =>
   Effect.gen(function* () {
     const client = yield* KernelClient
     yield* Effect.forEach(follows, follow => followRead({ client, follow }), { discard: true })
-    const reader = yield* client.invokeById('texts.reader', { locale: [...browserLanguages()] }).pipe(Effect.flatMap(Schema.decodeUnknownEffect(ReaderAnswer)))
+    const reader = yield* client.invoke(textsReader, { locale: [...browserLanguages()] })
     if (reader.lang === 'en') return englishTexts
-    const catalogue = yield* client
-      .invokeById('texts.catalogue', { plugin, lang: reader.lang })
-      .pipe(Effect.flatMap(Schema.decodeUnknownEffect(CatalogueAnswer)))
+    const catalogue = yield* client.invoke(textsCatalogue, { plugin, lang: reader.lang })
 
     return { lang: reader.lang, entries: catalogue.entries }
   }).pipe(Effect.orElseSucceed(() => englishTexts))
 
-/** The reader's texts for `texts`'s plugin now, then again after each change of a `texts.*` setting: a live switch. */
+/** The reader's texts for `texts`'s plugin now, then again after each change of a `texts.*` setting or a reconnect: a live switch. */
 export const followTexts = (texts: TextsCarrier): Stream.Stream<ReaderTexts, never, KernelClient> =>
-  Stream.unwrap(
-    KernelClient.use(client =>
-      Effect.succeed(
-        Stream.concat(
-          Stream.make(undefined),
-          client.stream(changes, {}).pipe(
-            Stream.filter(textsChange),
-            Stream.catchCause(() => Stream.empty),
-          ),
-        ),
-      ),
-    ),
-  ).pipe(
+  Stream.concat(Stream.make(undefined), changeSignals({ watch: [textsChanges.id] })).pipe(
     Stream.switchMap(() => Stream.fromEffect(readTexts(texts[textsDefinition].plugin))),
     Stream.changesWith((a, b) => a.lang === b.lang && JSON.stringify(a.entries) === JSON.stringify(b.entries)),
   )

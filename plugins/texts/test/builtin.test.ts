@@ -11,7 +11,8 @@ import { uiHostPlugin } from '@notrecode/runtime-contracts/ui-host'
 import { defineTexts } from '@notrecode/runtime-contracts/texts'
 import { contributeTexts } from '@notrecode/runtime-contracts/texts-contribution'
 import { textsBuiltin } from '@notrecode/texts/builtin'
-import { textsList, textsReader, textsSet, textsSetLanguage } from '@notrecode/texts/contracts'
+import { textsReader } from '@notrecode/runtime-contracts/texts-reads'
+import { textsList, textsSet, textsSetLanguage } from '@notrecode/texts/contracts'
 import { Effect, Ref, Schema } from 'effect'
 
 /** The tool seam the mcp plugin contributes at runtime: a base `tools.exposed` the exposure finalizer adds to. */

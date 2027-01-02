@@ -636,7 +636,7 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
       s.click(Locator.attr('data-members-action', 'make-one-time-code'))
       s.expectExact(MakeOneTimeCode.make({ invitation: 'inv_new' }))
       s.resolve(MakeOneTimeCode, MembersMessage.OneTimeCodeMade({ code: '7K3M9Q', expiresAt: 3_000 }))
-      s.expect(Locator.text('7K3M9Q')).toExist()
+      s.expect(Locator.attr('data-members-one-time-value', '7K3M9Q')).toHaveText('7K3 M9Q')
       s.expect(Locator.text('Typed at https://box.example/join')).toExist()
     }),
   )

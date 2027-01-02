@@ -863,11 +863,13 @@ const styles = {
   }),
   wayName: css.class({ gridArea: 'name', fontSize: 'sm', fontWeight: 'medium', color: 'fg' }),
   wayValue: css.class({ gridArea: 'value', minWidth: 0, margin: 0 }),
-  wayActions: css.class({ gridArea: 'actions', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1 }),
+  wayActions: css.class({ gridArea: 'actions', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }),
   /** The passphrase format picker: as wide as its longest choice, not the whole row. */
   formatPick: css.class({ display: 'flex', alignItems: 'center', gap: 1 }),
-  /** A one-time code said aloud: large, spaced, as wide as itself, with where it is typed beside it. */
-  codeRow: css.class({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1 }),
+  /** A one-time code said aloud: large, spaced, as wide as itself, with where it is typed under it. */
+  codeRow: css.class({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }),
+  /** Where the code is typed: body text, since the person says it along with the code. */
+  codeWhere: css.class({ margin: 0, fontSize: 'sm', color: 'fg', overflowWrap: 'anywhere' }),
   bigCode: css.class({
     margin: 0,
     fontFamily: 'mono',
@@ -1714,7 +1716,7 @@ const inviteResult = MembersDef.fragment((h, model: MembersModel) => {
         h.div.class(styles.wayActions).children(
           Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedCopyLink() })
             .attr('data-members-action', 'copy-link')
-            .class(buttonClasses.secondarySm)
+            .class(buttonClasses.primarySm)
             .children(model.linkCopied ? 'Copied' : 'Copy link'),
         ),
       ),
@@ -1772,16 +1774,10 @@ const passphraseWay = MembersDef.fragment((h, model: MembersModel) =>
     .children(
       h.span.class(styles.wayName).children('Passphrase'),
       model.passphrase === ''
-        ? h.div.class(classes(styles.result, styles.wayValue)).children(
-            h.div.class(styles.formatPick).children(
-              SelectField(h, {
-                key: 'passphrase-format',
-                props: { id: 'members-passphrase-format', label: 'Passphrase format', value: model.passphraseFormat, options: passphraseFormats.map(({ value, label }) => ({ value, label })) },
-                onEmit: ({ value }) => MembersMessage.PickedPassphraseFormat({ value }),
-              }),
-            ),
-            h.p.attr('data-members-passphrase-note', model.passphraseFormat).class(settingsNote).children(passphraseNote(model)),
-          )
+        ? h.p
+            .attr('data-members-passphrase-note', model.passphraseFormat)
+            .class(classes(settingsNote, styles.wayValue))
+            .children(passphraseNote(model))
         : h.div.class(classes(styles.result, styles.wayValue)).children(
             h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
             h.p
@@ -1792,6 +1788,15 @@ const passphraseWay = MembersDef.fragment((h, model: MembersModel) =>
               ),
           ),
       h.div.class(styles.wayActions).children(
+        model.passphrase === ''
+          ? h.div.class(styles.formatPick).children(
+              SelectField(h, {
+                key: 'passphrase-format',
+                props: { id: 'members-passphrase-format', label: 'Passphrase format', value: model.passphraseFormat, options: passphraseFormats.map(({ value, label }) => ({ value, label })) },
+                onEmit: ({ value }) => MembersMessage.PickedPassphraseFormat({ value }),
+              }),
+            )
+          : [],
         Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedPassphrase() })
           .attr('data-members-action', 'make-passphrase')
           .attr('data-tip', model.passphrase === '' ? undefined : 'Replaces this passphrase and turns away the browsers still waiting on it.')
@@ -1821,7 +1826,7 @@ const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
         Button(h, { props: { type: 'button', disabled: model.busy }, onPress: MembersMessage.ClickedOneTimeCode() })
           .attr('data-members-action', 'make-one-time-code')
           .attr('data-tip', model.oneTimeCode === '' ? undefined : 'Replaces this code.')
-          .class(model.oneTimeCode === '' ? buttonClasses.secondarySm : buttonClasses.ghostSm)
+          .class(buttonClasses.secondarySm)
           .children(model.oneTimeCode === '' ? 'Show a one-time code' : 'New code'),
       ),
       h.p.class(settingsNote).children('Whoever types this code at the join page joins at once. It works once, for fifteen minutes.'),
@@ -1829,12 +1834,15 @@ const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
         ? []
         : [
             h.div.class(styles.codeRow).children(
-              h.p.class(styles.bigCode).children(model.oneTimeCode),
-              h.p.class(styles.meta).children(h.span.children(`Typed at ${joinPageOf(model)}`)),
+              h.p.attr('data-members-one-time-value', model.oneTimeCode).class(styles.bigCode).children(readAloud(model.oneTimeCode)),
+              h.p.class(styles.codeWhere).children(`Typed at ${joinPageOf(model)}`),
             ),
           ],
     ),
 )
+
+/** A six-character code read aloud in two halves, as a phone's verification codes are; the join page ignores the space. */
+const readAloud = (code: string): string => (code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code)
 
 /** The accounts lent to one person. */
 const lentTo = (model: MembersModel, participant: string): ReadonlyArray<string> =>

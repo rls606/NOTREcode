@@ -2,7 +2,7 @@
 
 $ notre improve record --help
 DESCRIPTION
-  Record one friction event (a recurring annoyance, a workaround, a confusing tool) so the next `improve.review` can weigh it. The thread comes from the caller’s scope. Runs only when a person asked or a plugin reports friction it observed.
+  Record one friction event (a recurring annoyance, a workaround, a confusing tool) so the next `improve.review` can weigh it. The thread comes from the caller’s scope. Runs only when the user asked or a plugin reports friction it observed.
 
 Calls improve.record (changes state).
 
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre threads model --help
 DESCRIPTION
-  The model a thread runs on (model, provider, reasoning effort) and its history: every change with old → new, why (initial, selected, effort, failover, restored), who chose it and when. Works for every thread kind, also a shared thread on another installation (by its resource id). For a forked thread, also the parent's model and whether it inherited or overrode it. Read-only.
+  The model a thread runs on (model, provider, reasoning effort) and its history: every change with old → new, why (initial, selected, effort, failover, restored), who chose it and when. Works for every thread kind: a delegated subagent, a side chat, a best-of attempt, a handoff, and a shared thread on another installation (by its resource id). For a child thread, also the parent's model and whether the child inherited or overrode it. Read-only.
 
 Calls threads.model (read-only).
 
@@ -28,5 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

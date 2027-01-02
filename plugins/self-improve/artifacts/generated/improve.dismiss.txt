@@ -2,7 +2,7 @@
 
 $ notre improve dismiss --help
 DESCRIPTION
-  Dismiss one open proposal with a reason. Its key is proposed again only after new evidence arrives. Runs only when a person asked.
+  Dismiss one open proposal with a reason. Its key is proposed again only after new evidence arrives. Runs only when the user asked.
 
 Calls improve.dismiss (changes state).
 
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

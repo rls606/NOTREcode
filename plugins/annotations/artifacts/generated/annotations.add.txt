@@ -2,7 +2,7 @@
 
 $ notre annotations add --help
 DESCRIPTION
-  Annotate a passage of a thread: the quoted text and a comment become a draft attachment of the caller’s next message there, which carries it to the agent as a quote. Runs only when the person asked. Returns the thread’s drafts.
+  Annotate a passage of a thread: the quoted text and a comment become a draft attachment of the caller’s next message there, which carries it to the agent as a quote. Runs only when the user asked. Returns the thread’s drafts.
 
 Calls annotations.add (changes state).
 
@@ -20,15 +20,13 @@ FLAGS
   --remote-url string         Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string             Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --thread-id string          (required) The thread the annotation is on.
-  --text string               (required) The quoted passage of the thread, whole, however long, as the person selected it; surrounding whitespace is dropped.
+  --text string               (required) The quoted passage of the thread, as the person selected it; surrounding whitespace is dropped.
   --comment string            What the person says about the passage; empty for a bare quote.
-  --attachments string        JSON value.
   --message-id string         The message the passage was selected in, so a reader finds it again; empty when unknown.
   --path string               A passage of a workspace file instead of the thread: its path, relative to the thread’s folder. Give `startLine` with it.
   --start-line integer        The first quoted line of `path`, 1-based. (≥ 1)
   --end-line integer          The last quoted line of `path`; omit for one line. (≥ 1)
   --side choice               `old` for lines the thread’s change removed, numbered in the base; default `new`. (choices: new, old)
-  --revision string           The revision `path` was read at: a jj change id (it survives a rewrite) or a git commit id. A reader re-anchors the comment from it.
   --idempotency-key string    A key the caller makes once per annotation (a UUID): the same key sent again adds nothing and answers the drafts, so a repeated click or a retried request never adds it twice.
 
 GLOBAL FLAGS
@@ -38,5 +36,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

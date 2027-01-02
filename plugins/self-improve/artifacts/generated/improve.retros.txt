@@ -2,7 +2,7 @@
 
 $ notre improve retros --help
 DESCRIPTION
-  Recent runs of the loop, newest first: what each one proposed, and why a skipped one did not run.
+  Recent fires of the loop, newest first: what each one proposed, and why a skipped one did not run.
 
 Calls improve.retros (read-only).
 
@@ -25,9 +25,9 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre improve retros
-the loop has not run yet: it runs on a trigger only when plugins.builtin.self-improve.config.retro.enabled is set, and every skip it records says why.
+the loop has not fired yet: it runs on a trigger only when plugins.builtin.self-improve.config.retro.enabled is set, and every skip it records says why.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre artifacts list --help
 DESCRIPTION
-  One page of stored artifacts, newest first; `thread` narrows to one thread, `kind` to images, Markdown notes, HTML pages or other files, and `query` to names or media types containing the text. `cursor` is the previous page's `next`.
+  One page of stored artifacts, newest first; `thread` narrows to one thread. `cursor` is the previous page's `next`.
 
 Calls artifacts.list (read-only).
 
@@ -17,9 +17,6 @@ FLAGS
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --thread string        
-  --kind choice          Keep only files of this kind: image, markdown, page (HTML) or file (everything else). (choices: image, markdown, page, file)
-  --query string         Keep only files whose name or media type contains this text, case-insensitive.
-  --stored-only          With `thread`: only files stored in that thread, without the ones its messages name. It reads none of the thread's messages.
   --limit integer        (1–200)
   --cursor string        
 
@@ -30,7 +27,7 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre artifacts list

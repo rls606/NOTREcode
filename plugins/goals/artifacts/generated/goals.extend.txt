@@ -2,7 +2,7 @@
 
 $ notre goals extend --help
 DESCRIPTION
-  Adds 1–32 rounds to a goal (never past 256), never changing its objective. An agent may extend only on its last round or once the rounds ran out, with concrete progress and why more rounds stay within what the person asked; a goal blocked by its round limit becomes active again. Do not use it to re-poll work waiting on a person. Runs only when the person asked or the goal’s last round calls for it.
+  Adds 1–32 rounds to a goal (never past 256), never changing its objective. An agent may extend only on its last round or once the rounds ran out, with concrete progress and why more rounds stay within what the user asked; a goal blocked by its round limit becomes active again. Do not use it to re-poll work waiting on a person. Runs only when the user asked or the goal’s last round calls for it.
 
 Calls goals.extend (changes state).
 
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

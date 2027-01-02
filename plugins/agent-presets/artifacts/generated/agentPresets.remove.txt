@@ -2,7 +2,7 @@
 
 $ notre presets remove --help
 DESCRIPTION
-  Removes the home or project copy of an agent preset, so a lower layer with the same id shows again (the built-in it shadowed, or nothing). It never removes a config or built-in preset. Run only when the person asked; without `confirm: true` it returns the preview of what it would remove and changes nothing.
+  Deletes the home or project copy of an agent preset, so a lower layer with the same id shows again (the built-in it shadowed, or nothing). It never deletes a config or built-in preset. Run only when the user asked; without `confirm: true` it returns the preview of what it would delete and changes nothing.
 
 Calls agentPresets.remove (destructive: asks first, or pass --yes).
 
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

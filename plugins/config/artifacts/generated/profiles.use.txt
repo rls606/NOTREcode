@@ -2,7 +2,7 @@
 
 $ notre profiles use --help
 DESCRIPTION
-  Make a profile the default for this installation (`profile.default`), or for this project only (`thisProject`, stored in the installation file, never in the repository); `clear` returns to the defaults. `minimal` is the solo set: as the installation default on a home that shares, it first goes back to solo (`sharing.stop`), refused while something is still shared. A profile that changes the permission request mode is switched only by a person. Applies live. Runs only when the person asked.
+  Make a user profile the default for this installation (`profile.default`), or for this project only (`thisProject`, stored in the installation file, never in the repository); `clear` returns to the defaults. A profile that changes the approval mode is switched only by a person. Applies live. Runs only when the user asked.
 
 Calls profiles.use (changes state).
 
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

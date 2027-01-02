@@ -14,8 +14,8 @@ ARGUMENTS
   value string    JSON (8080, true, ["a"], {"id":"me"}) or a plain string; - reads stdin.
 
 FLAGS
-  --scope choice         installation | profile (the active profile's own file) | project (this project's .notrecode/config.json) | thread (needs --thread). Default: where it wins, the layer that sets it, else your profile for what travels with you. (choices: installation, profile, project, thread)
-  --thread string        Thread id: `set`/`unset` write that thread only (approvals.mode, agent-loop.modelRoute, …); `get` shows its layer.
+  --scope choice         installation | profile (the active user profile's own file) | project (this project's .notrecode/config.json) | thread (needs --thread). Default: where it wins, the layer that sets it, else your profile for what travels with you. (choices: installation, profile, project, thread)
+  --thread string        Thread id: `set`/`unset` write that thread only (approvals.mode, agent-loop.defaultModel, …); `get` shows its layer.
   --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
@@ -27,5 +27,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

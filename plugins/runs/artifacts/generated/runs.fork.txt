@@ -2,7 +2,7 @@
 
 $ notre runs fork --help
 DESCRIPTION
-  A "what if" fork of a run: a new run on the current plugins that keeps the first `through` journaled steps (answered from a copy of the journal, not repeated) and runs the rest live. An agent turn continues in a fork of its thread (`threads.fork`, linked in `threads.tree`); the original is never touched. Runs only when a person asked.
+  A "what if" branch of a run: a new run on the current plugins that keeps the first `through` journaled steps (answered from a copy of the journal, not repeated) and runs the rest live. The run kind decides what else forks: an agent turn continues in a fork of its thread (`threads.fork`, linked in `threads.tree`), so the original thread is never touched. Runs only when the user asked.
 
 Calls runs.fork (changes state).
 
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

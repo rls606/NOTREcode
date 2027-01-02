@@ -2,7 +2,7 @@
 
 $ notre triggers update --help
 DESCRIPTION
-  Changes a trigger (any field of triggers.create); the source restarts with the new settings. Runs only when the person asked.
+  Changes a trigger (any field of triggers.create); the source restarts with the new settings. Runs only when the user asked.
 
 Calls triggers.update (changes state).
 
@@ -28,7 +28,6 @@ FLAGS
   --dedup-key string                  
   --rate-limit.max integer            (1–10000)
   --rate-limit.per-seconds integer    (1–2678400)
-  --on-missed choice                  What a repeating time source (`timer` with `every`, `cron`) does with instants it missed while nothing ran: `latest` (default) runs once for the newest, `skip` moves on to now. (choices: latest, skip)
   --once                              
 
 GLOBAL FLAGS
@@ -38,5 +37,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

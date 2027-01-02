@@ -2,7 +2,7 @@
 
 $ notre goals create --help
 DESCRIPTION
-  Creates a long-running goal on a thread: whenever a turn of the thread ends without the goal complete, the agent gets another round, up to `maxRounds` (default 20). Use it when the person asks for a long-running objective, not for single-turn work. A person creating it starts the first round at once unless `start: false`; an agent creating it continues after its current turn. `maxCostMicros` also creates a budget on the goal’s rounds. One open goal per thread. Runs only when the person asked.
+  Creates a long-running goal on a thread: whenever a turn of the thread ends without the goal complete, the agent gets another round, up to `maxRounds` (default 20). Use it when the user asks for a long-running objective, not for single-turn work. A person creating it starts the first round at once unless `start: false`; an agent creating it continues after its current turn. `maxCostMicros` also creates a budget on the goal’s rounds. One open goal per thread. Runs only when the user asked.
 
 Calls goals.create (changes state).
 
@@ -15,24 +15,16 @@ ARGUMENTS
   thread-id string    Defaults to the calling thread. Same as --thread-id (default: $NOTRE_THREAD_ID). (optional)
 
 FLAGS
-  --input string                      The whole input as one JSON object, or - for stdin; flags set on top of it win.
-  --remote                            Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
-  --remote-url string                 Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
-  --server string                     Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --id string                         The full id, or any unique prefix of at least 8 characters that `notre goals list` prints.
-  --thread-id string                  Defaults to the calling thread.
-  --objective string                  (required) The concrete completion objective.
-  --done-when string                  Conditions that complete the goal on their own, all required: `{ "_tag": "Checks", "checks"?: [ids] }` (the declared project checks pass), `{ "_tag": "Guard", "guardId": "…" }` (a stored guard holds, decided with no model) and `{ "_tag": "Judge", "criteria": "…" }` (a judge passes the work, asked only once the checks and guards pass), `{ "_tag": "Approval", "reason": "…" }` (a person approves) and `{ "_tag": "Event", "name": "…" }` (a `runs.signal` arrives). Probed before every round, so a goal already met costs no turn. Approval and Event start a plan (`planId`) with one step per wait: no round runs while only waits are left, and the plan completing continues the goal. JSON value.
-  --node string                       The workstream item the goal serves.
-  --self-heal.model string            The judge model; the decide plugin’s default when omitted.
-  --self-heal.review-after integer    Probes in a row the judge may call the work done beside a failing condition before the goal pauses (`disputed`) and its owner is told to review the condition; default 2. (1–20)
-  --self-heal.complete                Let the judge alone complete the goal: when it calls the work done beside every failing guard and red checks, the goal completes with its reasons as the evidence. Never overrules a Judge, Approval or Event condition. Off by default.
-  --max-rounds, --rounds integer      (1–256)
-  --max-cost-micros integer           Spend limit of the goal’s rounds in micro-dollars (a `trigger` budget); needs the budgets plugin.
-  --start                             
-  --route.model string                The model its rounds run, `<provider>/<model>`.
-  --route.account string              The account that pays for it; null: the provider’s first payer.
-  --route.effort string               The reasoning effort; null: the model’s own.
+  --input string                    The whole input as one JSON object, or - for stdin; flags set on top of it win.
+  --remote                          Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
+  --remote-url string               Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
+  --server string                   Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
+  --id string                       The full id, or any unique prefix of at least 8 characters that `notre goals list` prints.
+  --thread-id string                Defaults to the calling thread.
+  --objective string                (required) The concrete completion objective.
+  --max-rounds, --rounds integer    (1–256)
+  --max-cost-micros integer         Spend limit of the goal’s rounds in micro-dollars (a `trigger` budget); needs the budgets plugin.
+  --start                           
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -41,5 +33,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

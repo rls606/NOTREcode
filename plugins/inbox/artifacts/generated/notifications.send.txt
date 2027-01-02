@@ -2,7 +2,7 @@
 
 $ notre notifications send --help
 DESCRIPTION
-  Record a notification in a participant’s inbox and hand it to the delivery plugins. Delivery is best effort and never fails the call. Runs only when the person asked to notify.
+  Record a notification in a participant’s inbox and hand it to the delivery plugins. Delivery is best effort and never fails the call. Runs only when the user asked to notify.
 
 Calls notifications.send (changes state).
 
@@ -27,7 +27,7 @@ FLAGS
   --source.id string                   
   --route.category string              The notification category this route belongs to, as `notifications.route` names it.
   --route.channels choice              Repeat the flag for each value. (choices: desktop, push, inApp)
-  --route.sound string                 The sound the notification plays, or null for none.
+  --route.sound string                 The sound the notice plays, or null for none.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -36,5 +36,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

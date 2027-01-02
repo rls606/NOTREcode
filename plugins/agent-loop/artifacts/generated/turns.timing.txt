@@ -21,7 +21,6 @@ FLAGS
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --thread-id string     (required)
   --run-id string        One turn (its run id); default the newest turns.
-  --run-ids string       These turns (their run ids), as one read for a page of them; default the newest turns. Repeat the flag for each value.
   --limit integer        (1–50)
 
 GLOBAL FLAGS
@@ -31,5 +30,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

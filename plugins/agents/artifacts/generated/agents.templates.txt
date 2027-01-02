@@ -24,16 +24,16 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre agents templates
 designer	designer	high	ready false
-  missing	anthropic/claude-opus-5-6	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
+  missing	anthropic/claude-opus-5-5	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
 ui-reviewer	reviewer	high	ready false
-  missing	anthropic/claude-opus-5-6	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
+  missing	anthropic/claude-opus-5-5	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
 planner	planner	high	ready false
-  missing	anthropic/claude-opus-5-6	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
+  missing	anthropic/claude-opus-5-5	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	openai/gpt-6.2-sol	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	openai/gpt-6.1-sol	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	openai/gpt-6-sol	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
@@ -47,7 +47,7 @@ cheap-executor	executor	medium	ready false
 reconciler	executor	high	ready false
   missing	openai/gpt-6.1-terra	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
 reviewer	reviewer	high	ready false
-  missing	anthropic/claude-opus-5-6	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
+  missing	anthropic/claude-opus-5-5	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	openai/gpt-6.1-terra	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
 researcher	researcher	medium	ready false
   missing	openai/gpt-6.1-terra	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
@@ -59,7 +59,7 @@ drawer	drawer	medium	ready false
   missing	openai/gpt-6.1-terra	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	opencode-go/deepseek-v4.1-flash	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
 lead		high	ready false
-  missing	anthropic/claude-opus-5-6	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
+  missing	anthropic/claude-opus-5-5	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	openai/gpt-6.2-sol	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	openai/gpt-6.1-sol	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)
   missing	openai/gpt-6-sol	no account serves this model: add one with `notre accounts add` (`notre models list` shows what is callable)

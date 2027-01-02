@@ -2,7 +2,7 @@
 
 $ notre threads handoff --help
 DESCRIPTION
-  Hand a thread to another agent, agent CLI (claude-code, codex, …) or model. `continue`: the same thread and its history, the target answers from now on (later agent.run calls without an agent go to it); an agent hands over its own thread or one below it, and sends any other a message. `summarize`: a new linked thread whose first message is a compact brief of this one (deterministic digest; `modelSummary: true` adds a model-written summary). `run` (default true) starts the target agent at once. Reversible: hand off again; a summarize thread can be archived. Runs only when the person asked.
+  Hand a thread to another agent, runtime (claude-code, codex, …) or model. `continue`: the same thread and its history, the target answers from now on (later agent.run calls without an agent go to it). `summarize`: a new linked thread whose first message is a compact brief of this one (deterministic digest; `modelSummary: true` adds a model-written summary). `run` (default true) starts the target agent at once. Reversible: hand off again; a summarize thread can be archived. Runs only when the user asked.
 
 Calls threads.handoff (changes state).
 
@@ -23,7 +23,6 @@ FLAGS
   --thread-id string           (required)
   --agent, --to string         
   --model string               
-  --to.account string          The account id, as `notre accounts list` prints it.
   --mode choice                (required) (choices: continue, summarize)
   --note string                
   --run                        
@@ -37,5 +36,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre accounts sign-in --help
 DESCRIPTION
-  Signs an account in through its provider's official CLI, inside the account's own profile. `instructions` (default) returns the command and environment to run; `interactive` runs it attached to this process's terminal and then checks the status; `device` (codex, copilot) runs the CLI's documented device flow on this machine for a caller anywhere, answers them the page and one-time code, and raises a blocking notification in their inbox while it waits. notrecode never sees or stores the resulting tokens. Runs only when the person asked.
+  Signs an account in through its provider's official CLI, inside the account's own profile. `instructions` (default) returns the command and environment to run; `interactive` runs it attached to this process's terminal and then checks the status. notrecode never sees or stores the resulting tokens. Runs only when the user asked.
 
 Calls accounts.signIn (changes state).
 
@@ -12,15 +12,15 @@ USAGE
   notre accounts sign-in [flags] [<account>]
 
 ARGUMENTS
-  account string    The account id, as `notre accounts list` prints it. Same as --account. (optional)
+  account string    Same as --account. (optional)
 
 FLAGS
   --input string         The whole input as one JSON object, or - for stdin; flags set on top of it win.
   --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --account string       (required) The account id, as `notre accounts list` prints it.
-  --mode choice           (choices: instructions, interactive, device)
+  --account string       (required)
+  --mode choice           (choices: instructions, interactive)
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

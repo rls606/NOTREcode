@@ -2,7 +2,7 @@
 
 $ notre runs prune --help
 DESCRIPTION
-  Deletes settled runs (completed, failed or stopped, no saga pending) with their journal, records and child runs: the runs named in `runIds`, or every one last updated more than `olderThanDays` ago except the `keepLatest` most recent settled ones. What only they held (a recorded system prompt) is deleted too. A file journal first writes each run’s rows to a verified zstd segment under `archive/runs` beside it and counts them in `runs_daily`; the runs leave every list. Cannot be undone from here: requires `confirm: true` and runs only when a person asked.
+  Deletes settled runs (completed, failed or cancelled, no saga pending) with their journal, records and child runs: the runs named in `runIds`, or every one last updated more than `olderThanDays` ago except the `keepLatest` most recent settled ones. What they held (a recorded system prompt) is released and deleted once nothing else holds it. Cannot be undone: requires `confirm: true` and runs only when the user asked.
 
 Calls runs.prune (destructive: asks first, or pass --yes).
 
@@ -28,5 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

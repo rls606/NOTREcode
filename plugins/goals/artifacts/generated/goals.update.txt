@@ -2,7 +2,7 @@
 
 $ notre goals update --help
 DESCRIPTION
-  Edits an open goal’s objective, round limit or workstream node. A person may edit any goal; the agent of the goal’s own thread may edit it too, but only a person may change `doneWhen` or `selfHeal` (the conditions that decide its completion). `revision`, when given, must be the current one (compare-and-set). Runs only when the person asked or the goal’s round calls for it.
+  Edits an open goal’s objective or round limit. Only a person may edit; an agent extends rounds with goals.extend. `revision`, when given, must be the current one (compare-and-set). Runs only when the user asked.
 
 Calls goals.update (changes state).
 
@@ -15,20 +15,15 @@ ARGUMENTS
   id string    The full id, or any unique prefix of at least 8 characters that `notre goals list` prints. Same as --id. (optional)
 
 FLAGS
-  --input string                      The whole input as one JSON object, or - for stdin; flags set on top of it win.
-  --remote                            Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
-  --remote-url string                 Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
-  --server string                     Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --id string                         The full id, or any unique prefix of at least 8 characters that `notre goals list` prints.
-  --thread-id string                  Defaults to the calling thread.
-  --objective string                  
-  --max-rounds integer                (1–256)
-  --done-when string                  Replaces the goal’s conditions; null removes them. The plan holding the old waits is stopped, and new waits start a new one. JSON value.
-  --node string                       The workstream item the goal serves; null removes it.
-  --self-heal.model string            The judge model; the decide plugin’s default when omitted.
-  --self-heal.review-after integer    Probes in a row the judge may call the work done beside a failing condition before the goal pauses (`disputed`) and its owner is told to review the condition; default 2. (1–20)
-  --self-heal.complete                Let the judge alone complete the goal: when it calls the work done beside every failing guard and red checks, the goal completes with its reasons as the evidence. Never overrules a Judge, Approval or Event condition. Off by default.
-  --revision integer                  (≥ 0)
+  --input string          The whole input as one JSON object, or - for stdin; flags set on top of it win.
+  --remote                Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
+  --remote-url string     Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
+  --server string         Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
+  --id string             The full id, or any unique prefix of at least 8 characters that `notre goals list` prints.
+  --thread-id string      Defaults to the calling thread.
+  --objective string      
+  --max-rounds integer    (1–256)
+  --revision integer      (≥ 0)
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -37,5 +32,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

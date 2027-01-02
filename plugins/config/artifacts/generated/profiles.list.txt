@@ -2,7 +2,7 @@
 
 $ notre profiles list --help
 DESCRIPTION
-  Profiles: the built-in ones (minimal, full, team), those in the home and those committed in the project, each with the built-ins it turns on, and which one applies here and why (--profile, NOTRECODE_PROFILE, the installation default, the project suggestion).
+  User profiles: the built-in ones (minimal, full), those in the home and those committed in the project, each with the built-ins it turns on, and which one applies here and why (--profile, NOTRECODE_PROFILE, the installation default, the project suggestion).
 
 Calls profiles.list (read-only).
 
@@ -25,14 +25,13 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre profiles list
 PROFILE    SOURCE   ADDS
   full     builtin  +8 plugins
   minimal  builtin  no plugin switches
-  team     builtin  +6 plugins
 active: minimal (the defaults)
 base: standard — the built-ins every profile and the project set over
   packages/runtime/profiles/standard.json

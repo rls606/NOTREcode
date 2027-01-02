@@ -2,7 +2,7 @@
 
 $ notre profiles remove --help
 DESCRIPTION
-  Delete a stored profile (built-ins cannot be removed). The installation's own choice of it (`profile.default`, `profile.projects`) is cleared too. Destructive: requires confirm: true. Runs only when the person asked.
+  Delete a stored user profile (built-ins cannot be removed). The installation's own choice of it (`profile.default`, `profile.projects`) is cleared too. Destructive: requires confirm: true. Runs only when the user asked.
 
 Calls profiles.remove (destructive: asks first, or pass --yes).
 
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

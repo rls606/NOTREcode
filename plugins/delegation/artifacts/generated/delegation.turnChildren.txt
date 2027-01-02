@@ -2,7 +2,7 @@
 
 $ notre delegation turn-children --help
 DESCRIPTION
-  The subagents one agent turn started, running and finished: notrecode delegations it made and the external CLI's own Agent calls, each with its task, state and one-line outcome. Read-only.
+  The subagents one agent turn started, running and settled: notrecode delegations it made and the external CLI's own Agent calls, each with its task, state and one-line outcome. Read-only.
 
 Calls delegation.turnChildren (read-only).
 
@@ -21,7 +21,7 @@ FLAGS
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --thread-id string     (required) The thread the turn ran in.
   --run-id string        (required) The turn (agent.turn run id).
-  --expand string        The rows a panel opened (their `id`): each one’s own delegations come back under it, one level deeper, recursively. Omit to read only the turn’s own rows, one read per opened row instead of one per poll. Repeat the flag for each value.
+  --expand string        The rows a view opened (their `id`): each one’s own delegations come back under it, one level deeper, recursively. Omit to read only the turn’s own rows, one read per opened row instead of one per poll. Repeat the flag for each value.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -30,5 +30,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

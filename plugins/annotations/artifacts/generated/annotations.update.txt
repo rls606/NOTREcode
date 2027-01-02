@@ -2,7 +2,7 @@
 
 $ notre annotations update --help
 DESCRIPTION
-  Change a draft annotation’s comment. Omit attachments to keep its files or pass an empty list to remove them. Runs only when the person asked. Returns the thread’s drafts.
+  Change the comment of one draft annotation. Runs only when the user asked. Returns the thread’s drafts.
 
 Calls annotations.update (changes state).
 
@@ -15,14 +15,13 @@ ARGUMENTS
   thread-id string    The thread the annotation is on. Same as --thread-id (default: $NOTRE_THREAD_ID). (optional)
 
 FLAGS
-  --input string          The whole input as one JSON object, or - for stdin; flags set on top of it win.
-  --remote                Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
-  --remote-url string     Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
-  --server string         Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --thread-id string      (required) The thread the annotation is on.
-  --id string             (required) The annotation, as `annotations.list` names it.
-  --comment string        (required) What the person says about the passage; empty for a bare quote.
-  --attachments string    JSON value.
+  --input string         The whole input as one JSON object, or - for stdin; flags set on top of it win.
+  --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
+  --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
+  --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
+  --thread-id string     (required) The thread the annotation is on.
+  --id string            (required) The annotation, as `annotations.list` names it.
+  --comment string       (required) What the person says about the passage; empty for a bare quote.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -31,5 +30,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

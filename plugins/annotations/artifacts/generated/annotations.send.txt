@@ -2,7 +2,7 @@
 
 $ notre annotations send --help
 DESCRIPTION
-  Send the caller’s draft annotations of a thread as one message, with `text` before them: to that thread, to another thread (`to`: its id) or to a new thread in the same folder (`to: "new"`), and start the agent’s turn there. Each draft reaches the agent as its quote (a file’s `path:line` and code, or a passage of the thread) and its comment. Runs only when the person asked. Returns the thread and message it went to.
+  Send the caller’s draft annotations of a thread as one message, with `text` before them: to that thread, to another thread (`to`: its id) or to a new thread in the same folder (`to: "new"`), and start the agent’s turn there. Each draft reaches the agent as its quote (a file’s `path:line` and code, or a passage of the thread) and its comment. Runs only when the user asked. Returns the thread and message it went to.
 
 Calls annotations.send (changes state).
 
@@ -30,5 +30,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

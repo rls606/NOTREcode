@@ -2,7 +2,7 @@
 
 $ notre disk reclaim --help
 DESCRIPTION
-  Prunes the shared package store that a fresh `disk.preview` listed, through pnpm’s own prune: never more than the receipt named, never a workspace (Leftovers owns removing those). Needs `confirm: true` and the preview’s `expectedFreeBytes`; refusal returns a new preview and changes nothing. Only a person may run it. Runs only when the person asked.
+  Prunes the shared package store that a fresh `disk.preview` listed, through pnpm’s own prune: never more than the receipt named, never a workspace (Leftovers owns removing those). Needs `confirm: true` and the preview’s `expectedFreeBytes`; refusal returns a new preview and changes nothing. Only a person may run it. Runs only when the user asked.
 
 Calls disk.reclaim (destructive: asks first, or pass --yes).
 
@@ -28,5 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

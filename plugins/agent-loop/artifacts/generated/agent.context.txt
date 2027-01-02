@@ -2,7 +2,7 @@
 
 $ notre context --help
 DESCRIPTION
-  The exact prompt the next model call on a thread would send (system prompt with instructions and memory, messages after compaction, tools), with estimated tokens by section, the share of the context window, the cached prefix, its hit rate, the newest step that broke it and in which section, and what compaction would drop.
+  The exact prompt the agent's next model call on a thread would send (system prompt with instructions and memory, messages after compaction, tools), with a breakdown of its estimated tokens by section, the share of the context window, the frozen prefix the provider cache serves, the thread's cache hit rate, the newest step that broke that prefix and which section moved first, and what compaction would drop. Read-only.
 
 Calls agent.context (read-only).
 
@@ -22,7 +22,6 @@ FLAGS
   --thread-id string     (required)
   --agent string         
   --model string         
-  --summary              true leaves the prompt text out (system empty, no messages, no tools): the counts, window, cache and compaction stay. On a thread an agent CLI answers, only its newest messages are read for them.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -31,8 +30,8 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 
 SUBCOMMANDS
-  compact, c    Shrinks a thread's agent prompt: prunes large old tool results, then summariz…
+  compact, c    Shrinks a thread's agent prompt: prunes large old tool results first, then su…
 [exit 0]

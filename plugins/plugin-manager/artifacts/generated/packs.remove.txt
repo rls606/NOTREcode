@@ -2,7 +2,7 @@
 
 $ notre packs remove --help
 DESCRIPTION
-  Undo an installed pack: remove each item it added and restore each item it changed (plugins, config, agents, skills, MCP servers, triggers, prompts), newest first, then delete its installation record. `restore` says what reverts an option: `restored` writes the value from the installation record as it was before the pack (default, the whole option is the pack's); `patched` reverts only the option the pack changed and keeps what changed since, and a plugin the pack enabled that the record shows was disabled is left as it is (`kept`: a preset never disables a plugin) unless `choices` names it as `restored`. Destructive: requires confirm: true. Runs only when a person asked.
+  Undo an installed pack: remove each item it added and restore each item it changed (plugins, config, agents, skills, MCP servers, triggers, prompts), newest first, then delete its installation record. `restore` says what puts an option back: `restored` writes the value from the installation record as it was before the pack (default, the whole option is the pack's); `patched` puts back only the option the pack changed and keeps what changed since, and a switch the pack turned on that the record shows was off is left as it is (`kept`: a preset never disables a plugin) unless `choices` names it as `restored`. Destructive: requires confirm: true. Runs only when the user asked.
 
 Calls packs.remove (destructive: asks first, or pass --yes).
 
@@ -21,7 +21,7 @@ FLAGS
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --name string          (required)
-  --restore choice       `restored` (default) writes the recorded value from before the pack back, edited ones too; `patched` reverts only the option the pack changed and keeps what changed since. (choices: patched, restored)
+  --restore choice        (choices: patched, restored)
   --choices string       JSON value.
 
 GLOBAL FLAGS
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

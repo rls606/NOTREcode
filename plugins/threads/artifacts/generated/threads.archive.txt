@@ -2,7 +2,7 @@
 
 $ notre threads archive --help
 DESCRIPTION
-  Archive a thread: it leaves lists, only reads, nothing deleted. Its side chats are archived with it. `also` names what else it changed (triggers disabled). Runs only when the person asked; `threads.unarchive` reverses it.
+  Archive a thread: hidden from lists, read-only, nothing deleted. `also` names what else it changed (automations turned off). Runs only when the user asked; `threads.unarchive` reverses it.
 
 Calls threads.archive (changes state).
 
@@ -28,5 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

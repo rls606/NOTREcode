@@ -2,7 +2,7 @@
 
 $ notre triggers create --help
 DESCRIPTION
-  Creates a trigger: when the source emits an event matching `where` (`any` for OR, `not` to invert, every entry ANDed), run the action (wake a thread’s agent, start a run, invoke an operation, signal a waiting run, or `Steps` to run several in order). Deduplicated, rate limited and loop protected; see triggers.history for why it ran. Runs only when the person asked.
+  Creates a trigger: when the source emits an event matching `where` (`any` for OR, `not` to invert, every entry ANDed), run the action (wake a thread’s agent, start a run, invoke an operation, signal a waiting run, or `Steps` to run several in order). Deduplicated, rate limited and loop protected; see triggers.history for why it fired. Runs only when the user asked.
 
 Calls triggers.create (changes state).
 
@@ -24,7 +24,6 @@ FLAGS
   --dedup-key string                  
   --rate-limit.max integer            (1–10000)
   --rate-limit.per-seconds integer    (1–2678400)
-  --on-missed choice                  What a repeating time source (`timer` with `every`, `cron`) does with instants it missed while nothing ran: `latest` (default) runs once for the newest, `skip` moves on to now. (choices: latest, skip)
   --once                              
   --enabled                           
   --id string                         
@@ -36,5 +35,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

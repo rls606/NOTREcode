@@ -4,7 +4,7 @@ $ notre review list --help
 DESCRIPTION
   Reviews waiting for a decision (--all for decided ones, --thread to narrow).
 
---json: ReviewSummary[] {id, runId, threadId, agent, mode, status, round, createdAt, files, comments, project, additions, deletions, tests, decidedAt, decidedBy}
+--json: ReviewSummary[] {id, runId, threadId, agent, mode, status, round, createdAt, files, comments}
 
 USAGE
   notre review list [flags]
@@ -24,5 +24,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

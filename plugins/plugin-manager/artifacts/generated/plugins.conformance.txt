@@ -2,7 +2,7 @@
 
 $ notre plugins conformance --help
 DESCRIPTION
-  Runs the plugin conformance suite on one plugin and reports each check (contracts serialize, writes say when they run, destructive operations take confirm, errors carry a hint, every operation is classified, it loads alone with only its requirements, it hot-reloads, and for an installed plugin it loads isolated with only the permissions it requests). A built-in is loaded in a scratch runtime with a temporary home, so this installation's data is never touched; an installed or hot plugin is checked from the operations it serves now. `directory` checks a draft instead: a plugin folder that is not installed, loaded isolated on a scratch home exactly as an installed plugin is, so a change is checked before it goes live. A caller that is not a person (an agent, a client token) may only name a folder inside its own thread's workspace, where `.notrecode/plugin-drafts/<id>` is where a draft belongs, and its check loads the draft with the draft folder and the scratch home's data folder alone, with no network whatever `plugins.isolationNetwork` says: the rights the manifest requests beyond that are reported as requested, not tried, and a person's check or the apply step covers them. A person may name any folder and gets the draft what its manifest requests, the installation's network setting included. Anything else is refused before the folder is read or its code loaded, and a manifest `entry` that leaves the draft folder is refused too. A draft a caller that is not a person checks holds plain files: the source check the apply step runs comes first, so a symbolic link anywhere inside the draft is refused before its code loads, and the answer says what to do. Changes nothing.
+  Runs the plugin conformance suite on one plugin and reports each check (contracts serialize, writes say when they run, destructive operations take confirm, errors carry a hint, every operation is classified, it loads alone with only its requirements, it hot-reloads, and for an installed plugin it loads isolated with only the permissions it requests). A built-in is loaded in a scratch runtime with a temporary home, so this installation's data is never touched; an installed or hot plugin is checked from the operations it serves now. Changes nothing.
 
 Calls plugins.conformance (read-only).
 
@@ -12,15 +12,14 @@ USAGE
   notre plugins conformance [flags] [<plugin>]
 
 ARGUMENTS
-  plugin string    The plugin id, as `plugins.list` shows it. Omit it to check a draft with `directory`. Same as --plugin. (optional)
+  plugin string    Same as --plugin. (optional)
 
 FLAGS
   --input string         The whole input as one JSON object, or - for stdin; flags set on top of it win.
   --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --plugin string        The plugin id, as `plugins.list` shows it. Omit it to check a draft with `directory`.
-  --directory string     A folder holding a plugin that is not installed (a draft): its own manifest is read, it is loaded isolated on a temporary home with the rights its manifest requests, and the same report comes back. An agent may only name a folder inside its own thread's workspace, absolute or relative to it (`.notrecode/plugin-drafts/<id>` is where a draft belongs), and its check loads the draft with the draft folder and that temporary home's data folder alone and with no network, reporting the rights it did not try; a person may name any folder and gets the draft what its manifest requests, `plugins.isolationNetwork` included. Anything else is refused before the folder is read, the manifest `entry` must stay inside the folder where it really is, and a draft an agent checks holds plain files, so a symbolic link inside it is refused. Nothing is installed and nothing running changes.
+  --plugin string        (required)
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -29,10 +28,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]
-
-$ notre plugins conformance
-error: no plugin named for the conformance run
-hint: Check an installed plugin with its id (`notre plugins conformance <id>`), or a draft folder with `--directory <folder>`.
-[exit 1]

@@ -2,7 +2,7 @@
 
 $ notre drafts update --help
 DESCRIPTION
-  Apply one edit to a shared draft: a CRDT update as base64, the bytes of a Yjs `doc.on("update")` delta produced from the state `drafts.get` or `drafts.watch` returned. The body and the title are both in the document, so a rename travels the same way. Runs only when the person asked. Concurrent editors never conflict: the update merges with what is stored, in any arrival order. Returns the new log position.
+  Apply one edit to a shared draft: a CRDT update as base64, the bytes of a Yjs `doc.on("update")` delta produced from the state `drafts.get` or `drafts.watch` returned. The body and the title are both in the document, so a rename travels the same way. Runs only when the user asked. Concurrent editors never conflict: the update merges with what is stored, in any arrival order. Returns the new log position; past the character bound nothing changes.
 
 Calls drafts.update (changes state).
 
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

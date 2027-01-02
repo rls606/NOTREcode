@@ -2,7 +2,7 @@
 
 $ notre presets list --help
 DESCRIPTION
-  Every agent preset (role prompt, model, tool policy, permissions) with its source: home files, then trusted project files, then plugin config, then the built-ins. Read-only.
+  Every agent preset (role prompt, model, tool policy, approvals) with its source: home files, then trusted project files, then plugin config, then the built-ins. Read-only.
 
 Calls agentPresets.list (read-only).
 
@@ -25,16 +25,16 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]
 
 $ notre presets list
-coordinator builtin  Coordinator · Plans the work, delegates every chunk to subagents, reads the history and mail, steers helpers and integrates their results; never edits files. (disabled)
+coordinator builtin  Coordinator · Plans the work, delegates every chunk to subagents and integrates their results; never edits files. (disabled)
 designer    builtin  Designer · Changes UI, copy and visual polish from screenshots; never pushes, installs or rewrites history. (disabled)
 drawer      builtin  Drawer · Draws a diagram on a whiteboard from the code that answers the question; reads files, changes none. (disabled)
-executor    builtin  Executor · Carries out a written plan in its own workspace; never pushes, changes settings, installs or reads secrets. (disabled)
+executor    builtin  Executor · Carries out a written plan in its own workspace; never pushes, changes configuration, installs or reads secrets. (disabled)
 planner     builtin  Planner · Explores the code and answers with a step-by-step plan; never edits. (disabled)
-qa-tester   builtin  QA tester · Drives the real app and CLI as a person and writes ranked findings; never edits product code. (disabled)
+qa-tester   builtin  QA tester · Drives the real app and CLI like a user and writes ranked findings; never edits product code. (disabled)
 researcher  builtin  Researcher · Reads code, docs and the web, then writes its notes under plans/; changes nothing else. (disabled)
 reviewer    builtin  Reviewer · Reads the change and reports problems ranked by impact; never edits. (disabled)
 [exit 0]

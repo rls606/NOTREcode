@@ -13,10 +13,10 @@ ARGUMENTS
   thread string    The thread whose agent wakes up.
   on choice        The word `on`.
   source choice    What wakes it.
-  target string    30m / an ISO time (timer), a cron expression, a run id, a thread id, a process name, an event source, a command (poll, script), owner/repo#12 (pr), github|linear|generic (webhook), fleet bookmark or commit id (landing). (optional)
+  target string    30m / an ISO time (timer), a cron expression, a run id, a thread id, a process name, an event source, a command (poll, script), owner/repo#12 (pr), github|linear|generic (webhook). (optional)
 
 FLAGS
-  --event string         Narrow it: run state, pull request event (merged, closed, review, checks, comment, push), event type, webhook event.
+  --event string         Narrow it: run state, PR event (merged, closed, review, checks, comment, push), event type, webhook event.
   --match string         A regular expression the message text (thread) or the output (process, poll) must match; a poll with it wakes once. Refused on other sources.
   --every string         Repeat (timer) or poll interval: 30s, 5m, 1h.
   --secret string        Webhook HMAC secret as secret:ALIAS.
@@ -34,5 +34,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

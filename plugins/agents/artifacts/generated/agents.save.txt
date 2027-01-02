@@ -2,7 +2,7 @@
 
 $ notre agents save --help
 DESCRIPTION
-  Creates or edits a saved agent: its name, glyph, colour, description, instructions, model, the account paying for it, its fallback models, reasoning effort, policy (tool preset), the agent CLI that runs it and whether mentions reach it. Writes `agent-loop.agents` in the installation settings, so the next turn that names the agent runs with it; running threads keep the turn they are in. `create: true` refuses a handle that exists; without it an unknown handle is refused, so a typo never creates an agent. An agent the native loop runs is refused without a model. Runs only when the person asked.
+  Creates or edits a saved agent: its name, glyph, colour, description, instructions, model, the account paying for it, its fallback models, reasoning effort, policy (tool preset), the harness that runs it and whether mentions reach it. Writes `agent-loop.agents` in the installation configuration, so the next turn that names the agent runs with it; running threads keep the turn they are in. `create: true` refuses a handle that exists; without it an unknown handle is refused, so a typo never creates an agent. Runs only when the user asked.
 
 Calls agents.save (changes state).
 
@@ -17,17 +17,17 @@ FLAGS
   --remote-url string                Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string                    Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --agent.handle string              (required) The agent’s @handle without the @: lowercase letters, digits and dashes (`notre agents list` names them).
-  --agent.name string                The name shown in the agent list and the @ menu.
+  --agent.name string                The name shown in the directory and the @ menu.
   --agent.glyph choice               The icon on the agent’s tile; empty draws its first letter. (choices: , bot, search, compass, wrench, pen, flask, ruler, shield, book, bolt)
   --agent.tone integer               The tile’s colour, 1 to 6; null returns to the default for the handle. (0–5)
-  --agent.description string         One line under the name in the agent list.
+  --agent.description string         One line under the name in the directory.
   --agent.instructions string        The brief added after the system prompt on every turn the agent runs.
-  --agent.model string               The model it runs on (`provider/model`, `notre models list`); an agent the native loop runs needs one, so null is refused unless an agent CLI runs it.
+  --agent.model string               The model it runs on (`provider/model`, `notre models list`); null uses the installation default.
   --agent.account string             Who pays for its model (`notre accounts list`): an account id; or several as JSON {"ids":[…],"order":"listed"|"best","rest":"stop"|"any"}; null lets any usable account pay, best first. JSON value.
-  --agent.fallbacks string           Models its turns move to in order when its own model is rate-limited, down or its accounts are spent: a list of fallback routes, each with `model`, `account` and the `harness` (an agent CLI id), and `enabled: false` skips one. A route naming an agent CLI runs on that CLI once no native route before it can. JSON value.
-  --agent.reasoning-effort choice    Its reasoning effort when a run names none; null uses the model default. (choices: off, minimal, low, medium, high, xhigh, max, ultra, persistent)
-  --agent.preset string              The tool preset it runs with (`notre presets list`); null uses the installation default.
-  --agent.harness string             The agent CLI that runs its turns (`claude-code`, `codex`, `opencode`…); null runs it on NOTREcode’s own loop.
+  --agent.fallbacks string           Models its turns move to in order when its own model is rate-limited, down or its accounts are spent: [{"model":…,"account":id or {"ids":[…],"order","rest"}}]; enabled: false skips one. JSON value.
+  --agent.reasoning-effort choice    Its reasoning effort when a run names none; null uses the model default. (choices: low, medium, high)
+  --agent.preset string              The tool preset it runs with (`notre presets list`); null uses the host default.
+  --agent.harness string             The harness that runs its turns: an external CLI runtime id (`claude-code`, `codex`, `opencode`…); null runs it on NOTREcode’s own loop.
   --agent.enabled                    Whether the @ menu and mentions reach it.
   --create                           Create a new agent; refused when the handle exists. Without it an unknown handle is refused.
   --from string                      A template id (`notre agents templates`): fills every field the draft leaves out, and sets the model and fallbacks from the template routes this install can call.
@@ -39,5 +39,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

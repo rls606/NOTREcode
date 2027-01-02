@@ -2,7 +2,7 @@
 
 $ notre workspaces start --help
 DESCRIPTION
-  Create a thread in its own workspace from `base`. If checkout fails, the thread stays open and the error explains what to fix before retrying `workspaces.create`. Pass `parent` to nest a retry or follow-up under its original thread. Runs only when the person asked.
+  Create a thread in its own workspace from `base`. If checkout fails, the thread stays open and the error explains what to fix before retrying `workspaces.create`. Pass `parent` to nest a retry or follow-up under its original thread. Runs only when the user asked.
 
 Calls workspaces.startThread (changes state).
 
@@ -22,7 +22,7 @@ FLAGS
   --title string         (required) The thread title.
   --project string       The project the workspace branches; omitted uses the installation’s own workspace root.
   --base string          The bookmark or branch to start from; omitted uses the plugin’s base (`main`).
-  --parent string        The thread this one is made from (id or unique prefix), recorded as its parent as `threads.create` does; it must exist and be readable by the caller, and an agent names its own thread or one below it.
+  --parent string        The thread this one is made from (id or unique prefix), recorded as its parent as `threads.create` does; it must exist and be readable by the caller.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -31,5 +31,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre approve --help
 DESCRIPTION
-  Approve one pending access request: the browser’s next status poll receives a session token. An owner request acts as the approving owner; a view or comment request becomes a guest of its one thread, listed in that thread’s Share so removing it there ends the session. Grants the role asked unless a lesser one is given; never a greater one. Takes the owner-facing request id, or the two-word match code the waiting page shows, after comparing it with the browser. Refuses a denied or expired request. Runs only when the person asked.
+  Approve one pending sign-in request: the browser’s next status poll receives a session token that acts as the approving owner. Takes the owner-facing request id, or the two-word match code the waiting page shows, after comparing it with the browser. Refuses a denied or expired request, and a viewer role until a read-only exposure group exists. Runs only when the user asked.
 
 Calls web.approveAccess (changes state).
 
@@ -20,7 +20,7 @@ FLAGS
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --id string            (required) The request id `notre web requests` prints, or the two-word match code the waiting page shows.
-  --as choice            viewer reads the request’s thread, commenter also comments on it, owner signs the browser in as you; at most the role asked (default: the role asked). (choices: viewer, commenter, owner)
+  --as choice            owner signs the browser in as the approving owner; viewer needs a read-only exposure group this installation lacks (default: owner). (choices: owner, viewer)
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

@@ -2,7 +2,7 @@
 
 $ notre agents enable --help
 DESCRIPTION
-  Turns a saved agent on or off. An agent that is off is left out of the `@` menu and mentions; a turn that names it explicitly still runs. Runs only when the person asked.
+  Turns a saved agent on or off. An agent that is off is left out of the `@` menu and mentions; a turn that names it explicitly still runs. Runs only when the user asked.
 
 Calls agents.enable (changes state).
 
@@ -20,7 +20,7 @@ FLAGS
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
   --handle string        (required) The agent’s @handle without the @: lowercase letters, digits and dashes (`notre agents list` names them).
-  --enabled              (required) true enables it, false off.
+  --enabled              (required) true turns it on, false off.
 
 GLOBAL FLAGS
   --help, -h       Show help information
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

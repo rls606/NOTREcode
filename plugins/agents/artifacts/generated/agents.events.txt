@@ -2,7 +2,7 @@
 
 $ notre agents events --help
 DESCRIPTION
-  An agent’s history, newest first: created, edited (which fields), enabled or off, removed, and each thread it started. At most 200 are kept per agent. Read-only.
+  An agent’s history, newest first: created, edited (which fields), turned on or off, removed, and each thread it started. At most 200 are kept per agent. Read-only.
 
 Calls agents.events (read-only).
 
@@ -29,5 +29,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

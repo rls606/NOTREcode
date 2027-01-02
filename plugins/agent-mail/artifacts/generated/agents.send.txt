@@ -2,7 +2,7 @@
 
 $ notre agents send --help
 DESCRIPTION
-  Sends a message to another agent: `to` is `agent:<id>` (its mailbox thread), `thread:<id>`, `run:<id>`, `human:<id>` (their inbox) or a shared agent `notre://…/agent/<name>` of another installation. A thread id and `replyTo` may be shortened to 8 or more characters that name exactly one. The message is posted to the recipient’s thread and, with `wake` (default true), its turn reads it at the next model call (a new turn starts when none runs). To answer a message, pass `replyTo` with its id and omit `to`: the reply goes to the thread it came from. A message from another installation names its reply address: an agent passes that as `to` with `replyTo`, and the reply is pushed back to that installation. A shared agent is used two ways: `via: loop` (default) runs its turn over this installation’s thread, `via: peer` sends the mail to the other installation’s own mailbox through a plain `peers.call agents.send` carrying a reply address, so that installation’s answer is pushed back here. It answers the mail’s id and state without its body. Follow delivery with agents.mail (queued → delivered → read → answered). Mail exchanges are bounded: too many hops or messages are refused. To name a thread in `body`, write `thread:<id>` (a run: `run:<id>`) draws its chip; a bare id becomes one only when it resolves. Runs only when the person or an agent asked.
+  Sends a message to another agent: `to` is `agent:<id>` (its mailbox thread), `thread:<id>`, `run:<id>`, `human:<id>` (their inbox) or a shared agent `notre://…/agent/<name>` of a peer. The message is posted to the recipient’s thread and, with `wake` (default true), its turn reads it at the next model call (a new turn starts when none runs). To answer a message, pass `replyTo` with its id and omit `to`: the reply goes to the thread it came from, or is pushed back to the peer that sent it (its reply address). A shared agent is used two ways: `via: loop` (default) runs its turn over this installation’s thread, `via: peer` sends the mail to the peer’s own mailbox through a plain `peers.call agents.send` carrying a reply address, so the peer’s answer is pushed back here. Follow delivery with agents.mail (queued → delivered → read → answered). Conversations are bounded: too many hops or messages are refused. To name a thread in `body`, write `thread:<id>` (a run: `run:<id>`) draws its chip; a bare id becomes one only when it resolves. Runs only when the user or an agent asked.
 
 Calls agents.send (changes state).
 
@@ -12,18 +12,18 @@ USAGE
   notre agents send [flags] [<to>]
 
 ARGUMENTS
-  to string    Recipient address; omit when replying (replyTo), except to a message that names an address for its answer. Same as --to. (optional)
+  to string    Recipient address; omit when replying (replyTo). Same as --to. (optional)
 
 FLAGS
   --input string               The whole input as one JSON object, or - for stdin; flags set on top of it win.
   --remote                     Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string          Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string              Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --to string                  Recipient address; omit when replying (replyTo), except to a message that names an address for its answer.
+  --to string                  Recipient address; omit when replying (replyTo).
   --body string                (required)
   --reply-to string            The id of the message this answers.
   --wake                       Start or steer the recipient’s turn (default true); false only posts it.
-  --via choice                 How a shared agent of another installation is reached: `loop` (default) runs its turn over a thread here; `peer` posts the mail in its own mailbox with a reply address. (choices: loop, peer)
+  --via choice                 How a shared agent of a peer is reached: `loop` (default) runs its turn over a thread here; `peer` posts the mail in its own mailbox with a reply address. (choices: loop, peer)
   --reply.thread string        The sender's mailbox thread, as an owner-keyed `notre://…/thread/…` resource.
   --reply.invitation string    The sender-signed `capabilities.grant` invitation for that thread (federation invitation JSON). JSON value.
   --reply.mail string          The id of the sender's mail this answers.
@@ -36,5 +36,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

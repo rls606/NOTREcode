@@ -2,7 +2,7 @@
 
 $ notre accounts remove --help
 DESCRIPTION
-  Removes an account. Destructive: requires confirm: true. `deleteProfile: true` also deletes a profile folder notrecode created (never an adopted one), which signs that CLI profile out for good. Runs only when the person asked.
+  Forgets an account. Destructive: requires confirm: true. `deleteProfile: true` also deletes a profile directory notrecode created (never an adopted one), which signs that CLI profile out for good. Runs only when the user asked.
 
 Calls accounts.remove (destructive: asks first, or pass --yes).
 
@@ -12,7 +12,7 @@ USAGE
   notre accounts remove [flags] [<account>]
 
 ARGUMENTS
-  account string    The account id, as `notre accounts list` prints it. Same as --account. (optional)
+  account string    Same as --account. (optional)
 
 FLAGS
   --input string         The whole input as one JSON object, or - for stdin; flags set on top of it win.
@@ -20,7 +20,7 @@ FLAGS
   --remote               Call it on this installation's running `notre serve` (server.host:server.port); work it starts keeps running there.
   --remote-url string    Like --remote, at this `notre serve` address (e.g. after `notre serve --port 0`).
   --server string        Like --remote, at a server `notre servers add` paired: its address and its own token, never this installation’s first one.
-  --account string       (required) The account id, as `notre accounts list` prints it.
+  --account string       (required)
   --delete-profile       
 
 GLOBAL FLAGS
@@ -30,5 +30,5 @@ GLOBAL FLAGS
   --quiet, -q      No human success output; JSON and errors unchanged.
   --no-color       No ANSI styling (also NO_COLOR or TERM=dumb).
   --safe           Recovery boot: core plugins only, no user profile, no project config, no plugin files (same as NOTRECODE_SAFE=1).
-  --verbose        Also show the run's own trace on stderr ([run activity …], in line/running); a normal turn shows only its answer.
+  --verbose        Also show the run's own trace on stderr ([run activity …], queued/running); a normal turn shows only its answer.
 [exit 0]

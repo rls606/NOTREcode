@@ -20,6 +20,10 @@ export const keepAwakeTexts = defineTexts('keep-awake', {
   menuLabel: 'Keeping this machine awake',
   sleepMac: 'Let this Mac sleep',
   sleepMachine: 'Let this machine sleep',
+  status: {
+    en: 'keep awake {count} holding · {inhibitor}',
+    note: '`notre status` and the terminal status line; inhibitor is caffeinate, systemd-inhibit, powershell or none.',
+  },
   noInhibitor: { en: 'no sleep inhibitor for {platform}', note: 'platform is a Node platform name: darwin, linux, win32, freebsd…' },
   couldNotStart: 'the sleep inhibitor {command} could not start ({error})',
   hintCaffeinate: 'caffeinate ships with macOS; check `command -v caffeinate`. Meanwhile a long run may be cut short if the machine sleeps.',

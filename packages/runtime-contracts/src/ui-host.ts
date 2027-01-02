@@ -8,7 +8,7 @@ import { Cause, Clock, Context, Deferred, Effect, Exit, FileSystem, Layer, Optio
 import * as Digest from 'effect/crypto/Digest'
 import { ContextCards } from './context-cards.ts'
 import { exposeTools } from './exposure.ts'
-import { StatusItems } from './status-items.ts'
+import { StatusItems, type StatusWords } from './status-items.ts'
 import { uiContextCards, uiContextCardsChanges, uiContextCardsLate } from './context-cards.ts'
 import { uiStatusItems } from './status-items.ts'
 import { ThreadBands, uiThreadBands, uiThreadBandsChanges } from './thread-bands.ts'
@@ -230,6 +230,41 @@ const reachable = (options: { readonly operation: AnyOperation; readonly named: 
 const readBy = (kernel: KernelShape) => (operation: string, payload: Schema.Json) =>
   operation === uiContributions.id ? declarations(kernel) : kernel.invokeEncoded(operation, payload)
 
+const ReaderAnswer = Schema.Struct({ lang: Schema.String })
+const CatalogueAnswer = Schema.Struct({ lang: Schema.String, entries: Schema.Record(Schema.String, Schema.String) })
+
+/**
+ * The status items' words in the caller's language: `texts.reader` names it once per read (the person's choice, the
+ * installation's, then `locale`, the caller's `LANG` or browser languages), and each plugin that words its items is asked
+ * for its `texts.catalogue` once. A runtime without the `texts` plugin, or a failed read, keeps the labels, so a
+ * paired CLI or TUI reads its person's language from the server with no catalogue of its own.
+ */
+const statusWords = Effect.fnUntraced(function* (read: ReturnType<typeof readBy>, locale: ReadonlyArray<string> | undefined) {
+  const reader = yield* Effect.cached(
+    read('texts.reader', locale === undefined ? {} : { locale: [...locale] }).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(ReaderAnswer)),
+      Effect.map(answer => answer.lang),
+      Effect.orElseSucceed(() => 'en'),
+    ),
+  )
+  const kept = new Map<string, Effect.Effect<StatusWords | undefined>>()
+  // English too: its catalogue holds the installation's English overrides.
+  const fetch = (plugin: string) =>
+    Effect.flatMap(reader, lang =>
+      read('texts.catalogue', { plugin, lang }).pipe(
+        Effect.flatMap(Schema.decodeUnknownEffect(CatalogueAnswer)),
+        Effect.orElseSucceed(() => undefined),
+      ),
+    )
+
+  return (plugin: string): Effect.Effect<StatusWords | undefined> =>
+    Effect.suspend(() => {
+      const known = kept.get(plugin)
+      if (known !== undefined) return known
+      return Effect.flatten(Effect.tap(Effect.cached(fetch(plugin)), once => Effect.sync(() => kept.set(plugin, once))))
+    })
+})
+
 /** Each entry's verdict, once: `null` when it encodes, else why not. The entries a plugin declares are the same objects on every read. */
 const verdicts = new WeakMap<UiContribution, string | null>()
 const encodeEntry = Schema.encodeUnknownExit(UiContribution)
@@ -385,14 +420,17 @@ export const uiHostPlugin = (options: UiHostOptions = {}) =>
           name: 'status-items',
           strength: 'default',
           run: input =>
-            Effect.flatMap(Kernel, kernel =>
-              StatusItems.read(readBy(kernel), {
+            Effect.gen(function* () {
+              const kernel = yield* Kernel
+              const read = readBy(kernel)
+              return yield* StatusItems.read(read, {
                 threadId: input.threadId,
                 probe: input.probe === true,
                 includeHidden: input.includeHidden === true,
                 timeoutMillis: input.timeoutMillis,
-              }),
-            ),
+                words: yield* statusWords(read, input.locale),
+              })
+            }),
         }),
         contribute(uiContextCards).impl({
           name: 'context-cards',

@@ -5,6 +5,9 @@ import { makeKernel } from '@notrecode/kernel/kernel'
 import { defineOperation } from '@notrecode/kernel/operation'
 import { definePlugin } from '@notrecode/kernel/plugin'
 import { toolsExposed } from '@notrecode/runtime-contracts/exposure'
+import { uiStatusItems } from '@notrecode/runtime-contracts/status-items'
+import { contributeUi } from '@notrecode/runtime-contracts/ui'
+import { uiHostPlugin } from '@notrecode/runtime-contracts/ui-host'
 import { defineTexts } from '@notrecode/runtime-contracts/texts'
 import { contributeTexts } from '@notrecode/runtime-contracts/texts-contribution'
 import { textsBuiltin } from '@notrecode/texts/builtin'
@@ -176,6 +179,50 @@ describe('the texts built-in', () => {
       const bare = yield* makeKernel([settingsPlugin({}, writes), ...(yield* pluginsOf({}))])
       assert.deepStrictEqual(yield* bare.invoke(textsReader, { locale: ['', 'pt_BR.UTF-8'] }), { lang: 'pt-BR', source: 'system' })
       assert.deepStrictEqual(yield* bare.invoke(textsReader, {}), { lang: 'en', source: 'default' })
+    }).pipe(Effect.scoped),
+  )
+
+  it.effect('a status item reads in the caller’s own language, as a paired CLI asks the server for it', () =>
+    Effect.gen(function* () {
+      const writes = yield* Ref.make<ReadonlyArray<string>>([])
+      const counter = defineTexts('counter', { waiting: '{count} waiting' })
+      const count = defineOperation({ id: 'counter.count', kind: 'query', input: Schema.Struct({}), output: Schema.Struct({ waiting: Schema.Int }) })
+      const counterPlugin = definePlugin({
+        id: 'counter',
+        version: '1.0.0',
+        operations: [count],
+        setup: Effect.succeed([
+          contributeTexts({ texts: counter, layers: [{ name: 'counter/fr.json', lang: 'fr', entries: { 'counter.waiting': '{count} en attente' } }] }),
+          contributeUi({
+            plugin: 'counter',
+            entries: [
+              {
+                _tag: 'StatusItem',
+                plugin: 'counter',
+                id: 'waiting',
+                title: 'Waiting',
+                query: { operation: 'counter.count', field: 'waiting' },
+                label: ['{count} waiting'],
+                texts: ['counter.waiting'],
+              },
+            ],
+          }),
+          contribute(count).impl({ name: 'count', strength: 'default', run: () => Effect.succeed({ waiting: 3 }) }),
+        ]),
+      })
+      const kernel = yield* makeKernel([
+        uiHostPlugin(),
+        counterPlugin,
+        settingsPlugin({ 'texts.people': { local: { alice: 'fr' } } }, writes),
+        ...(yield* pluginsOf({})),
+      ])
+      const line = (id: string) =>
+        kernel.invoke(uiStatusItems, { locale: ['en_US.UTF-8'] }).pipe(
+          as(id),
+          Effect.map(items => items.map(item => item.text)),
+        )
+      assert.deepStrictEqual(yield* line('alice'), ['3 en attente'], 'Alice chose French: the server words it for her')
+      assert.deepStrictEqual(yield* line('carol'), ['3 waiting'], 'Carol chose nothing: her terminal’s English')
     }).pipe(Effect.scoped),
   )
 

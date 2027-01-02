@@ -9,6 +9,7 @@ import { Output, render } from '../output.ts'
 import type { RemoteTarget } from '../remote-flags.ts'
 import { CliSettings } from '../settings.ts'
 import { StatusItemText } from '@notrecode/runtime-contracts/status-items'
+import { systemLocale } from '@notrecode/runtime-contracts/texts-language'
 
 /** The `NOTRE_*` variables a turn exported into this shell, so `notre status` inside an agent's command says where it is. */
 const contextFromEnvironment = Effect.forEach(contextVariables, name =>
@@ -150,10 +151,15 @@ export const runStatus = (target: RemoteTarget, probe: boolean) =>
       const { builtin } = info.plugins
       const context = (yield* contextFromEnvironment).filter(([, value]) => value !== undefined)
       // A runtime without the layout plugin serves no status items: `null` in `--json`, and one line saying so below.
-      const statusItems = yield* caller.invokeEncoded('ui.statusItems', probe ? { probe: true, includeHidden: true } : { includeHidden: true }).pipe(
-        Effect.flatMap(decodeStatusItems),
-        Effect.orElseSucceed(() => null),
-      )
+      // This terminal's locale: the server words each item in the person's language (their choice, the installation's,
+      // then `LANG`), also for a CLI paired to another machine, which keeps no catalogue of its own.
+      const locale = [...(yield* systemLocale)]
+      const statusItems = yield* caller
+        .invokeEncoded('ui.statusItems', probe ? { probe: true, includeHidden: true, locale } : { includeHidden: true, locale })
+        .pipe(
+          Effect.flatMap(decodeStatusItems),
+          Effect.orElseSucceed(() => null),
+        )
       // `runtime.info` names `local`/`server`/`worker` a `profile`; this command may not, because `notre profiles` owns
       // that word for the settings profile, and `notre status --json | jq .profile` read `local` as the answer to
       // "which profile am I on". The mode is the mode; the profile is `notre profiles list`.

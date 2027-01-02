@@ -728,6 +728,7 @@ export const builtinContributors: Contributors = {
   "texts.definitions": ["keep-awake"],
   "texts.set": ["mcp","members","self-improve","tools"],
   "texts.setForModels": ["mcp","members","self-improve","tools"],
+  "texts.setLanguage": ["mcp","members","self-improve","tools"],
   "texts.unset": ["mcp","members","self-improve","tools"],
   "thread.pullRequest.list": ["members"],
   "thread.pullRequest.open": ["mcp","members","self-improve","tools"],

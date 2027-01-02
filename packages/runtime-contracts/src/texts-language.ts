@@ -1,3 +1,5 @@
+import { Config, Effect, Option } from 'effect'
+
 /** What the language of a reader comes from: their setting, the installation's, then the system's locale variables. */
 export interface LanguageSources {
   readonly person?: string | undefined
@@ -34,3 +36,11 @@ export const readerLanguage = (sources: LanguageSources): ReaderLanguage => {
   }
   return { lang: 'en', source: 'default' }
 }
+
+/**
+ * This process's locale variables (`LC_ALL`, `LC_MESSAGES`, `LANG`), in that order, `''` for one that is unset: what a
+ * terminal surface sends `texts.reader` and `ui.statusItems` as its `locale`.
+ */
+export const systemLocale: Effect.Effect<ReadonlyArray<string>> = Effect.forEach(['LC_ALL', 'LC_MESSAGES', 'LANG'], name =>
+  Effect.map(Config.option(Config.String(name)), value => Option.getOrElse(value, () => '')),
+).pipe(Effect.orElseSucceed(() => []))

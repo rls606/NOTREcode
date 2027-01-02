@@ -1,5 +1,6 @@
 import { defineOperation } from '@notrecode/kernel/operation'
 import { Effect, Option, Record, Schema, type Types } from 'effect'
+import { Messages } from './texts-message.ts'
 import { FieldPath, fieldOf, PanelBadges } from './ui.ts'
 
 /**
@@ -50,6 +51,12 @@ export const StatusItem = Schema.TaggedStruct('StatusItem', {
     withoutThread: Schema.optionalKey(JsonObject),
   }),
   label: Schema.NonEmptyArray(Schema.NonEmptyString),
+  /**
+   * The keys of the plugin's texts that word each `label` in another language, in the same order (`plans/work/i18n.md`):
+   * a reader whose language has a message for the chosen label's key reads it, filled with the same `{count}` and fields;
+   * every other reader, and a message that names other placeholders, reads the label.
+   */
+  texts: Schema.optionalKey(Schema.NonEmptyArray(Schema.NonEmptyString)),
   tone: Schema.optionalKey(StatusTone),
   tones: Schema.optionalKey(Schema.Struct({ field: FieldPath, values: Schema.Record(Schema.String, StatusTone) })),
   command: Schema.optionalKey(PageCommandCall),
@@ -87,26 +94,56 @@ export type StatusItem = typeof StatusItem.Type
 /** A field's text in a label: a string as it is, a number in digits; anything else (missing, a list) fills nothing. */
 const labelTextOf = (value: Schema.Json | undefined): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(Math.round(value)) : '')
 
+/** One plugin's messages in the reader's language (`texts.catalogue`'s `entries`), by text key. */
+export interface StatusWords {
+  readonly lang: string
+  readonly entries: Readonly<Record<string, string>>
+}
+
+/** A label's message in the reader's language, filled; `null` when it has none, or one that names other placeholders. */
+const translated = (options: {
+  readonly template: string
+  readonly message: string | undefined
+  readonly lang: string
+  readonly value: (path: string) => string
+}): string | null => {
+  const { message } = options
+  if (message === undefined || !Messages.parses(message) || !Messages.parses(options.template)) return null
+  const names = Messages.placeholders(Messages.parse(options.template))
+  if (Messages.placeholders(Messages.parse(message)).join() !== names.join()) return null
+  const params: Record<string, string | number> = Object.fromEntries(names.map(name => [name, options.value(name)]))
+  // `{count, plural, …}` reads a number; every other field fills as the label fills it.
+  if (Object.hasOwn(params, 'count')) params['count'] = Number(params['count'])
+  return Messages.join(Messages.format({ nodes: Messages.parse(message), lang: options.lang, params, valueText: () => '' }))
+}
+
 /**
  * The text an item draws from its query's answer: `null` while its `field` names nothing to draw, else the first `label`
- * whose `{count}` and `{path}` templates all fill (`null` when none does).
+ * whose `{count}` and `{path}` templates all fill (`null` when none does), in the reader's `words` when the item names
+ * that label's text key and the reader's language has a message for it.
  */
 const text = (options: {
-  readonly item: { readonly query: StatusItem['query']; readonly label: ReadonlyArray<string> }
+  readonly item: { readonly query: StatusItem['query']; readonly label: ReadonlyArray<string>; readonly texts?: ReadonlyArray<string> }
   readonly answer: Schema.Json
+  readonly words?: StatusWords | undefined
 }): string | null => {
   const field = options.item.query.field
   const named = field === undefined ? undefined : field.split('.').reduce<Schema.Json | undefined>(fieldOf, options.answer)
   if (field !== undefined && !showsField(named)) return null
   const count = PanelBadges.countOf(options.answer, field)
-  for (const template of options.item.label) {
+  const value = (path: string) => (path === 'count' ? String(count) : labelTextOf(path.split('.').reduce<Schema.Json | undefined>(fieldOf, options.answer)))
+  for (const [index, template] of options.item.label.entries()) {
     let empty = false
     const filled = template.replace(/\{([A-Za-z0-9_][A-Za-z0-9_.]*)\}/gu, (_, path: string) => {
-      const value = path === 'count' ? String(count) : labelTextOf(path.split('.').reduce<Schema.Json | undefined>(fieldOf, options.answer))
-      if (value === '') empty = true
-      return value
+      const shown = value(path)
+      if (shown === '') empty = true
+      return shown
     })
-    if (!empty && filled.trim() !== '') return filled
+    if (empty || filled.trim() === '') continue
+    const key = options.item.texts?.[index]
+    const words = options.words
+    if (key === undefined || words === undefined) return filled
+    return translated({ template, message: words.entries[key], lang: words.lang, value }) ?? filled
   }
   return null
 }
@@ -189,6 +226,8 @@ const read = <E>(
     readonly probe?: boolean
     readonly includeHidden?: boolean | undefined
     readonly timeoutMillis?: number | undefined
+    /** One plugin's messages in the reader's language; asked once per plugin whose items name `texts`, English without it. */
+    readonly words?: ((plugin: string) => Effect.Effect<StatusWords | undefined>) | undefined
   } = {},
 ): Effect.Effect<ReadonlyArray<StatusItemText>> =>
   invoke('ui.contributions', {}).pipe(
@@ -210,10 +249,17 @@ const read = <E>(
             if (item.hiddenByDefault === true) row.hidden = true
             return [row]
           }
+          const words = options.words
           return invoke(item.query.operation, input).pipe(
             Effect.flatMap(answer => Schema.decodeUnknownEffect(Schema.Json)(answer)),
-            Effect.map(answer => {
-              const shown = text({ item, answer })
+            // The reader's words are asked only for an item that draws now and names its texts: an idle item costs none.
+            Effect.flatMap(answer =>
+              item.texts === undefined || words === undefined || text({ item, answer }) === null
+                ? Effect.succeed({ answer, reader: undefined })
+                : Effect.map(words(item.plugin), reader => ({ answer, reader })),
+            ),
+            Effect.map(({ answer, reader }) => {
+              const shown = text({ item, answer, words: reader })
               return shown === null ? [] : rowOf(shown, tone({ item, answer }), item.lines === undefined ? undefined : linesOf(answer, item.lines))
             }),
             Effect.orElseSucceed(() => []),
@@ -244,12 +290,13 @@ export const uiStatusItems = defineOperation({
   callsOthersById: true,
   exposure: ['ui'],
   description:
-    "The plugins' status items (`StatusItem` in `ui.contributions`) that have a text now, in declared order: each item's query read and its label filled, the words the web status bar draws. The TUI status line and `notre status` show these. `threadId`: the open thread an item's `{threadId}` reads; without one, thread items draw nothing. `probe` sends each item's live-check input instead (`notre status --probe`), which may ask other machines. `includeHidden` also reads the items a bar offers off (`hiddenByDefault`): `notre status` lists them, a status line does not, and a hidden item costs no read by default. `timeoutMillis` (default 2000) is how long one item may take before it draws as unknown (`<title> ?`, the row `unknown: true`). Read-only.",
+    "The plugins' status items (`StatusItem` in `ui.contributions`) that have a text now, in declared order: each item's query read and its label filled, the words the web status bar draws. The TUI status line and `notre status` show these. `threadId`: the open thread an item's `{threadId}` reads; without one, thread items draw nothing. `probe` sends each item's live-check input instead (`notre status --probe`), which may ask other machines. `includeHidden` also reads the items a bar offers off (`hiddenByDefault`): `notre status` lists them, a status line does not, and a hidden item costs no read by default. `timeoutMillis` (default 2000) is how long one item may take before it draws as unknown (`<title> ?`, the row `unknown: true`). `locale`: the caller's own languages (`LANG`, a browser's), first choice first; each item that names its `texts` reads in the caller's language (`texts.reader`), else in English. Read-only.",
   input: Schema.Struct({
     threadId: Schema.optionalKey(Schema.String),
     probe: Schema.optionalKey(Schema.Boolean),
     includeHidden: Schema.optionalKey(Schema.Boolean),
     timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+    locale: Schema.optionalKey(Schema.Array(Schema.String)),
   }),
   output: Schema.Array(StatusItemText),
 })

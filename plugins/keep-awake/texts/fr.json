@@ -78,5 +78,9 @@
   "keep-awake.hintNone": {
     "message": "Aucun outil anti-veille n’est connu pour cette plateforme : une longue exécution peut être coupée si la machine se met en veille.",
     "source": "v121p9"
+  },
+  "keep-awake.status": {
+    "message": "reste éveillée · {count, plural, one {# travail la retient} many {# travaux la retiennent} other {# travaux la retiennent}} · {inhibitor}",
+    "source": "siw7cm"
   }
 }

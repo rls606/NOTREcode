@@ -3,7 +3,7 @@ import { contribute } from '@notrecode/kernel/contribution'
 import { makeKernel } from '@notrecode/kernel/kernel'
 import { defineOperation } from '@notrecode/kernel/operation'
 import { definePlugin } from '@notrecode/kernel/plugin'
-import { Effect, Schema } from 'effect'
+import { Effect, Ref, Schema } from 'effect'
 import { StatusItems } from '../src/status-items.ts'
 import { uiStatusItems } from '../src/status-items.ts'
 import { contributeUi, type UiDeclaration } from '../src/ui.ts'
@@ -244,6 +244,114 @@ describe('reading a status item that never answers', () => {
         // `unknown` marks the row a read that did not answer draws: `notre status` counts it as no work, not as activity.
         { id: 'demo.stuck', text: 'Stuck ?', tone: null, unknown: true },
       ])
+    }).pipe(Effect.scoped),
+  )
+})
+
+/**
+ * An item that names its `texts` reads in the caller's language (`plans/work/i18n.md`, T1d): `ui.statusItems` asks
+ * `texts.reader` with the caller's `locale`, then each wording plugin's `texts.catalogue` once, on the server, so a paired
+ * CLI or TUI needs no catalogue of its own. A message that names other placeholders, English, or no `texts` plugin keep
+ * the label.
+ */
+describe('reading status items in the caller’s language', () => {
+  const holders = defineOperation({
+    id: 'demo.holders',
+    kind: 'query',
+    description: 'Who holds the machine.',
+    input: Schema.Struct({}),
+    output: Schema.Struct({ holders: Schema.Array(Schema.String), inhibitor: Schema.String }),
+  })
+  const reader = defineOperation({
+    id: 'texts.reader',
+    kind: 'query',
+    input: Schema.Struct({ locale: Schema.optionalKey(Schema.Array(Schema.String)) }),
+    output: Schema.Struct({ lang: Schema.String, source: Schema.String }),
+  })
+  const catalogue = defineOperation({
+    id: 'texts.catalogue',
+    kind: 'query',
+    input: Schema.Struct({ plugin: Schema.String, lang: Schema.String }),
+    output: Schema.Struct({ plugin: Schema.String, lang: Schema.String, hash: Schema.String, entries: Schema.Record(Schema.String, Schema.String) }),
+  })
+  const items: ReadonlyArray<UiDeclaration> = [
+    {
+      _tag: 'StatusItem',
+      plugin: 'demo',
+      id: 'awake',
+      title: 'Awake',
+      query: { operation: 'demo.holders', field: 'holders' },
+      label: ['awake {count} holding · {inhibitor}'],
+      texts: ['demo.awake'],
+    },
+    {
+      _tag: 'StatusItem',
+      plugin: 'demo',
+      id: 'wrong',
+      title: 'Wrong',
+      query: { operation: 'demo.holders', field: 'holders' },
+      label: ['{count} held'],
+      texts: ['demo.wrong'],
+    },
+    { _tag: 'StatusItem', plugin: 'demo', id: 'plain', title: 'Plain', query: { operation: 'demo.holders', field: 'holders' }, label: ['{count} plain'] },
+  ]
+  const demo = definePlugin({
+    id: 'demo',
+    version: '1.0.0',
+    operations: [holders],
+    setup: Effect.succeed([
+      contributeUi({ plugin: 'demo', entries: items }),
+      contribute(holders).impl({ name: 'demo', strength: 'default', run: () => Effect.succeed({ holders: ['a', 'b'], inhibitor: 'caffeinate' }) }),
+    ]),
+  })
+  const texts = (reads: Ref.Ref<number>) =>
+    definePlugin({
+      id: 'texts',
+      version: '1.0.0',
+      operations: [reader, catalogue],
+      setup: Effect.succeed([
+        contribute(reader).impl({ name: 'locale', strength: 'default', run: input => Effect.succeed({ lang: input.locale?.[0] ?? 'en', source: 'system' }) }),
+        contribute(catalogue).impl({
+          name: 'fr',
+          strength: 'default',
+          run: input =>
+            Effect.as(
+              Ref.update(reads, count => count + 1),
+              {
+                plugin: input.plugin,
+                lang: input.lang,
+                hash: 'h',
+                // French for a French reader; the installation's English override for an English one.
+                entries: input.lang.startsWith('fr')
+                  ? {
+                      'demo.awake': 'éveillée : {count, plural, one {# travail} many {# travaux} other {# travaux}} · {inhibitor}',
+                      'demo.wrong': '{total} retenus',
+                    }
+                  : { 'demo.awake': 'kept awake by {count} · {inhibitor}' },
+              },
+            ),
+        }),
+      ]),
+    })
+
+  it.effect('fills the plugin’s message for the caller’s language, and keeps the label otherwise', () =>
+    Effect.gen(function* () {
+      const reads = yield* Ref.make(0)
+      const kernel = yield* makeKernel([uiHostPlugin(), demo, texts(reads)])
+      assert.deepStrictEqual(
+        (yield* kernel.invoke(uiStatusItems, { locale: ['fr'] })).map(item => item.text),
+        ['éveillée : 2 travaux · caffeinate', '2 held', '2 plain'],
+        'French where a message fits, the label where it names other placeholders or the item names no texts',
+      )
+      assert.strictEqual(yield* Ref.get(reads), 1, 'one catalogue read for the plugin, whatever its item count')
+      assert.deepStrictEqual(
+        (yield* kernel.invoke(uiStatusItems, { locale: ['en-GB'] })).map(item => item.text),
+        ['kept awake by 2 · caffeinate', '2 held', '2 plain'],
+        'an English reader reads the installation’s English override',
+      )
+      // Without the texts plugin every label reads as declared.
+      const bare = yield* makeKernel([uiHostPlugin(), demo])
+      assert.deepStrictEqual((yield* bare.invoke(uiStatusItems, { locale: ['fr'] })).map(item => item.text)[0], 'awake 2 holding · caffeinate')
     }).pipe(Effect.scoped),
   )
 })

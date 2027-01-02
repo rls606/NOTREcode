@@ -20,6 +20,7 @@ export const keepAwakeStatusItem = {
   icon: 'sun',
   query: { operation: 'keepAwake.status', field: 'holders' },
   label: ['keep awake {count} holding · {inhibitor}'],
+  texts: ['keep-awake.status'],
   hiddenByDefault: true,
   drawnBy: keepAwakeChip.id,
 } satisfies UiContribution

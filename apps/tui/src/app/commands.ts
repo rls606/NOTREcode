@@ -5,13 +5,14 @@ import { ContextCards } from '@notrecode/runtime-contracts/context-cards'
 import { DraftSuggestions } from '@notrecode/runtime-contracts/draft-suggestions'
 import { ApprovalAnswers } from './approval-answers.ts'
 import { StatusItemText } from '@notrecode/runtime-contracts/status-items'
+import { systemLocale } from '@notrecode/runtime-contracts/texts-language'
 import { toolsList } from '@notrecode/runtime-contracts/exposure'
 import { renderedFromFormatter, renderOutput } from '@notrecode/runtime-contracts/render'
 import { RenderFormatterOutput } from '@notrecode/runtime-contracts/render-formatter-output'
 import { runsApprove, runsGet, runsList, runsReject, runsWatch } from '@notrecode/runs/contracts'
 import { type Connection, errorHint, OperationDenied, ResolutionError } from '@notrecode/sdk/client'
 import { messagesList, messagesSend, messagesWatch, type Thread, threadsCreate, threadsList, threadsSearch, threadsWatch } from '@notrecode/threads/contracts'
-import { Cause, Clock, Config, Effect, Match, Option, Result, Schema, Stream } from 'effect'
+import { Cause, Clock, Effect, Match, Option, Result, Schema, Stream } from 'effect'
 import { FeatureRegistry } from './features/index.ts'
 import { type Command, type Feature, type Msg, type ScreenCatalogue, type Subscription, TuiModel } from './model.ts'
 import { ScreenRegistry } from './screens/index.ts'
@@ -129,7 +130,6 @@ const newestRead = (connection: Connection, emit: Emit): Emit => {
 
 const ReaderAnswer = Schema.Struct({ lang: Schema.String })
 const CatalogueAnswer = Schema.Struct({ lang: Schema.String, entries: Schema.Record(Schema.String, Schema.String) })
-const localeVariables = ['LC_ALL', 'LC_MESSAGES', 'LANG'] as const
 
 /**
  * `plugin`'s texts in the reader's language, as `texts.reader` names it from the person's choice, the installation's
@@ -137,9 +137,7 @@ const localeVariables = ['LC_ALL', 'LC_MESSAGES', 'LANG'] as const
  * renders the English in its code.
  */
 const screenCatalogue = Effect.fn('texts catalogue fetch')(function* (connection: Connection, plugin: string): Effect.fn.Return<ScreenCatalogue | null> {
-  const locale = yield* Effect.forEach(localeVariables, name =>
-    Effect.map(Config.option(Config.String(name)), value => Option.getOrElse(value, () => '')),
-  ).pipe(Effect.orElseSucceed(() => []))
+  const locale = yield* systemLocale
   const reader = yield* connection.invokeEncoded('texts.reader', { locale }).pipe(Effect.flatMap(Schema.decodeUnknownEffect(ReaderAnswer)), Effect.option)
   if (Option.isNone(reader) || reader.value.lang === 'en') return null
   const answer = yield* connection
@@ -419,7 +417,8 @@ const body = (connection: Connection, command: Command, emit: Emit, settings: Co
     LoadStatusItems: (command): Effect.Effect<void, unknown> => {
       const shown = settings.statusItems ?? []
       const input = { ...(command.thread === null ? {} : { threadId: command.thread }), ...(shown.length === 0 ? {} : { includeHidden: true }) }
-      return connection.invokeEncoded('ui.statusItems', input).pipe(
+      // The terminal's locale: an item that words its label reads in this person's language, from the server's catalogue.
+      return Effect.flatMap(systemLocale, locale => connection.invokeEncoded('ui.statusItems', { ...input, locale: [...locale] })).pipe(
         Effect.flatMap(decodeStatusItems),
         Effect.map(items => items.filter(item => item.hidden !== true || shown.includes(item.id))),
         Effect.orElseSucceed(() => []),

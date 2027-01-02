@@ -268,13 +268,23 @@ const styles = {
     backgroundColor: 'bg',
     phone: { paddingBlock: 4, paddingInline: 2 },
   }),
-  // The join page holds one field: it sits in the middle of the screen, as a meeting or quiz join page does, not at the
-  // top of an empty one.
-  joinPage: css.class({ minHeight: '100dvh', justifyContent: 'center' }),
-  /** The join page's one field: a size up, so a code or passphrase copied by hand reads back as typed. */
-  joinInput: css.class({ height: 'tap', fontSize: 'lg' }),
-  /** Join before anything is typed: quieter than a live button, so it does not read as the next step. */
-  joinSubmit: css.class({ _disabled: { opacity: 0.4, cursor: 'default' } }),
+  // The join page holds one field: it sits a third of the way down, as a meeting or quiz join page does, not at the top
+  // of an empty screen, and high enough that a phone keyboard leaves Join in sight.
+  joinPage: css.class({
+    minHeight: '100dvh',
+    justifyContent: 'flex-start',
+    '&::before': { content: '""', flexGrow: 1 },
+    '&::after': { content: '""', flexGrow: 2 },
+  }),
+  /**
+   * The join page's one field: two sizes up, so a code or passphrase copied by hand reads back as typed. Its hint is the
+   * same size, so it sits on the same line as the text, and short enough to fit a phone.
+   */
+  joinInput: css.class({ height: 'tap', minHeight: '3.25rem', fontSize: 'xl', paddingInline: 2 }),
+  /** Join before anything is typed: a flat grey button with quiet text, so it reads as not ready yet. */
+  joinSubmit: css.class({
+    _disabled: { backgroundColor: 'bg-hover', color: 'fg-muted', borderColor: 'transparent', opacity: 1, cursor: 'default' },
+  }),
   title: css.class({ margin: 0, fontSize: 'lg', fontWeight: 'semibold' }),
   lead: css.class({ margin: 0, color: 'fg-muted', fontSize: 'sm' }),
   command: css.class({
@@ -733,7 +743,7 @@ export const LoginNoDeps = LoginDef.make({
               // The join page has nothing else to do: the caret waits in its field.
               .attr('autofocus', joining ? '' : undefined)
               // The three shapes it takes: a six-character code, words, or digits like a PIN.
-              .attr('placeholder', joining ? '6-character code, words or digits' : undefined)
+              .attr('placeholder', joining ? 'Code, words or digits' : undefined)
               .class(joining ? `${styles.input} ${styles.joinInput}` : styles.input)
               .value(model.code)
               .on('input', ({ value }) => LoginMessage.TypedCode({ value })),

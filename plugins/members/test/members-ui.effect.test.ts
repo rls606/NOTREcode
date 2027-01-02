@@ -7,7 +7,7 @@ import { SelectField, SelectFieldEvents } from '@notrecode/web-plugin/select-fie
 import {
   AddProject,
   AddRule,
-  CopyInviteLink,
+  CopyInviteText,
   CreateOrg,
   DecideMemberJoin,
   InviteMember,
@@ -519,8 +519,8 @@ describe('Settings › Members shows an organization’s projects, roles and ope
       s.expect(invite).toHaveText('Create another')
       s.expect(Locator.attr('data-members-once', '')).toHaveText('Shown once: copy it now.')
       s.click(Locator.attr('data-members-action', 'copy-link'))
-      s.expectExact(CopyInviteLink.make({ link }))
-      s.resolve(CopyInviteLink, MembersMessage.LinkCopied({ copied: true }))
+      s.expectExact(CopyInviteText.make({ text: link, what: 'link' }))
+      s.resolve(CopyInviteText, MembersMessage.Copied({ what: 'link', copied: true }))
       s.expect(Locator.attr('data-members-action', 'copy-link')).toHaveText('Copied')
       s.expect(Locator.attr('data-members-action', 'show-qr')).toHaveText('Show QR code')
       s.click(Locator.attr('data-members-action', 'show-qr'))
@@ -639,7 +639,13 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
       s.expectExact(MakeOneTimeCode.make({ invitation: 'inv_new' }))
       s.resolve(MakeOneTimeCode, MembersMessage.OneTimeCodeMade({ code: '7K3M9Q', expiresAt: 3_000 }))
       s.expect(Locator.attr('data-members-one-time-value', '7K3M9Q')).toHaveText('7K3 M9Q')
-      s.expect(Locator.text('Typed at https://box.example/join')).toExist()
+      // Until when it works, in the reader's clock, and a Copy button beside it for a code sent in a message.
+      const until = new Date(3_000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+      s.expect(Locator.attr('data-members-one-time-until', '3000')).toHaveText(`Type it at https://box.example/join · works until ${until}`)
+      s.click(Locator.attr('data-members-action', 'copy-one-time-code'))
+      s.expectExact(CopyInviteText.make({ text: '7K3M9Q', what: 'one-time-code' }))
+      s.resolve(CopyInviteText, MembersMessage.Copied({ what: 'one-time-code', copied: true }))
+      s.expect(Locator.attr('data-members-action', 'copy-one-time-code')).toHaveText('Copied')
     }),
   )
 

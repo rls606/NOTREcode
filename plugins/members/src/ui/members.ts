@@ -123,7 +123,9 @@ export const MembersMessage = UiSchema.TaggedEnum({
   PickedInviteTtl: { value: Schema.String },
   PickedAccessTtl: { value: Schema.String },
   ClickedCopyLink: {},
-  LinkCopied: { copied: Schema.Boolean },
+  ClickedCopyOneTimeCode: {},
+  /** Whether the copy of the link or of the one-time code landed; the button says Copied only then. */
+  Copied: { what: Schema.Literals(['link', 'one-time-code']), copied: Schema.Boolean },
   ClickedShowQr: {},
   QrReady: { qr: QrCode },
   /** The browsers waiting on an invitation link, read when the roster loads and on Check again; empty for anyone but the installation owner. */
@@ -387,13 +389,15 @@ export class DecideMemberJoin extends Command.Service<DecideMemberJoin>()('membe
   )
 }
 
-/** Copy link: says Copied only once the copy landed. */
-export class CopyInviteLink extends Command.Service<CopyInviteLink>()('members-island/CopyInviteLink', {
-  args: { link: Schema.String },
+/** Copy link and Copy code: the button says Copied only once the copy landed. */
+export class CopyInviteText extends Command.Service<CopyInviteText>()('members-island/CopyInviteText', {
+  args: { text: Schema.String, what: Schema.Literals(['link', 'one-time-code']) },
   success: MembersMessage,
 }) {
   static readonly layer = this.toLayer(
-    Effect.succeed(({ link }: { readonly link: string }) => copyText(link).pipe(Effect.map(copied => MembersMessage.LinkCopied({ copied })))),
+    Effect.succeed(({ text, what }: { readonly text: string; readonly what: 'link' | 'one-time-code' }) =>
+      copyText(text).pipe(Effect.map(copied => MembersMessage.Copied({ what, copied }))),
+    ),
   )
 }
 
@@ -476,6 +480,8 @@ export class PrintInviteCard extends Command.Service<PrintInviteCard>()('members
     Effect.succeed((input: Schema.Struct.Type<typeof CardArgs>) =>
       pageCode(() => import('@notrecode/web-plugin/qr-encode')).pipe(
         Effect.flatMap(qr => {
+          // Digits read as digits on the card, as a PIN letter says "your PIN"; words keep the word passphrase.
+          const what = /^[\d ]+$/u.test(input.passphrase) ? { noun: 'the digits', verb: 'work' } : { noun: 'the passphrase', verb: 'works' }
           const image = qr
             .encodeQr(input.link)
             .mask.replace(/^url\("/u, '')
@@ -498,15 +504,18 @@ export class PrintInviteCard extends Command.Service<PrintInviteCard>()('members
             Object.assign(page.body.style, { fontFamily: 'system-ui, sans-serif', textAlign: 'center', color: '#000', padding: '10mm' })
             page.body.append(
               line('h1', input.title, { fontSize: '22pt', margin: '0 0 4mm' }),
-              line('p', 'Go to', { fontSize: '11pt', margin: '0' }),
+              line('p', 'Go to', { fontSize: '13pt', margin: '0' }),
               line('p', input.address, { fontSize: '14pt', fontFamily: 'ui-monospace, monospace', margin: '1mm 0 5mm', overflowWrap: 'anywhere' }),
-              line('p', 'and type the passphrase', { fontSize: '11pt', margin: '0' }),
+              line('p', `and type ${what.noun}`, { fontSize: '13pt', margin: '0' }),
               line('p', input.passphrase, { fontSize: '18pt', fontWeight: '600', margin: '1mm 0 0', lineHeight: '1.4' }),
               // The second way in reads before its code, as on a Wi-Fi card, so the code is not taken for a logo.
-              line('p', 'or scan this code with a phone camera', { fontSize: '11pt', margin: '5mm 0 0' }),
+              line('p', 'or scan this code with a phone camera', { fontSize: '13pt', margin: '5mm 0 0' }),
               code,
-              line('p', 'The person who invited you still approves you.', { fontSize: '11pt', margin: '0' }),
-              line('p', `The passphrase works until ${input.until}.`, { fontSize: '11pt', margin: '3mm 0 0' }),
+              line('p', 'The person who invited you still approves you.', { fontSize: '13pt', margin: '0' }),
+              line('p', `${what.noun === 'the digits' ? 'The digits' : 'The passphrase'} ${what.verb} until ${input.until}.`, {
+                fontSize: '13pt',
+                margin: '3mm 0 0',
+              }),
             )
             card.addEventListener('afterprint', () => card.close())
             card.focus()
@@ -842,7 +851,7 @@ const styles = {
   /** The link just made: tight, one block under the form. */
   result: css.class({ display: 'flex', flexDirection: 'column', gap: 1 }),
   /** The invitation just made: its head, then the ways to share it as rows between quiet rules. */
-  share: css.class({ display: 'flex', flexDirection: 'column', gap: 0, minWidth: 0 }),
+  share: css.class({ display: 'flex', flexDirection: 'column', gap: 0, minWidth: 0, '& > :first-child': { paddingBottom: 2 } }),
   /**
    * One way to share: its name, its value and its button on one row, all three rows alike. On a phone the name and the
    * button share the first line and the value takes the whole second one.
@@ -866,10 +875,10 @@ const styles = {
   wayActions: css.class({ gridArea: 'actions', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }),
   /** The passphrase format picker: as wide as its longest choice, not the whole row. */
   formatPick: css.class({ display: 'flex', alignItems: 'center', gap: 1 }),
-  /** A one-time code said aloud: large, spaced, as wide as itself, with where it is typed under it. */
-  codeRow: css.class({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }),
-  /** Where the code is typed: body text, since the person says it along with the code. */
-  codeWhere: css.class({ margin: 0, fontSize: 'sm', color: 'fg', overflowWrap: 'anywhere' }),
+  /** A one-time code said aloud: large, spaced, as wide as itself, its Copy button beside it, where and until when under them. */
+  codeRow: css.class({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }),
+  /** Where and until when the code is typed: body text, since the person says it along with the code. */
+  codeWhere: css.class({ order: 1, flexBasis: '100%', margin: 0, fontSize: 'sm', color: 'fg', overflowWrap: 'anywhere' }),
   bigCode: css.class({
     margin: 0,
     fontFamily: 'mono',
@@ -1012,6 +1021,7 @@ const MembersModel = Schema.Struct({
   /** What the link just made grants (role, projects, people, expiry), shown above it. */
   linkGrants: Schema.String,
   linkCopied: Schema.Boolean,
+  oneTimeCodeCopied: Schema.Boolean,
   qr: Schema.NullOr(QrCode),
   qrOpen: Schema.Boolean,
   joins: Schema.Array(MemberJoin),
@@ -1087,6 +1097,8 @@ const isOpen = (now: number) => (invitation: Invitation) => invitation.uses < in
 
 const day = (at: number) => new Date(at).toISOString().slice(0, 10)
 /** A day as a printed card says it, with its month spelled out (1 January 1970), so nobody reads 03-04 the wrong way. */
+/** The time of day a fifteen-minute code stops working, in the reader's own clock. */
+const clockTime = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 const dayInWords = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** The organization's projects: threads with one of these `project`s follow its members and roles. */
@@ -1788,7 +1800,7 @@ const passphraseWay = MembersDef.fragment((h, model: MembersModel) =>
               h.p
                 .class(styles.meta)
                 .children(
-                  h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
+                  h.span.children(`Type it at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
                   h.span.class(styles.warn).children('Shown once: print or write it down now.'),
                 ),
             ),
@@ -1843,12 +1855,17 @@ const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
       model.oneTimeCode === ''
         ? []
         : [
-            h.div
-              .class(styles.codeRow)
-              .children(
-                h.p.attr('data-members-one-time-value', model.oneTimeCode).class(styles.bigCode).children(readAloud(model.oneTimeCode)),
-                h.p.class(styles.codeWhere).children(`Typed at ${joinPageOf(model)}`),
-              ),
+            h.div.class(styles.codeRow).children(
+              h.p.attr('data-members-one-time-value', model.oneTimeCode).class(styles.bigCode).children(readAloud(model.oneTimeCode)),
+              h.p
+                .attr('data-members-one-time-until', String(model.oneTimeCodeUntil))
+                .class(styles.codeWhere)
+                .children(`Type it at ${joinPageOf(model)} · works until ${clockTime(model.oneTimeCodeUntil)}`),
+              Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedCopyOneTimeCode() })
+                .attr('data-members-action', 'copy-one-time-code')
+                .class(buttonClasses.secondarySm)
+                .children(model.oneTimeCodeCopied ? 'Copied' : 'Copy code'),
+            ),
           ],
     ),
 )
@@ -1998,6 +2015,7 @@ export const MembersNoDeps = MembersDef.make({
       link: '',
       linkGrants: '',
       linkCopied: false,
+      oneTimeCodeCopied: false,
       qr: null,
       qrOpen: false,
       joins: [],
@@ -2119,9 +2137,12 @@ export const MembersNoDeps = MembersDef.make({
     PickedInviteUses: ($, { value }) => $.evolve({ inviteUses: usesOptions.some(option => option.value === value) ? Number(value) : 1 }),
     PickedInviteTtl: ($, { value }) => $.evolve({ inviteTtl: ttlOptions.some(option => option.value === value) ? Number(value) : week }),
     PickedAccessTtl: ($, { value }) => $.evolve({ accessTtl: accessOptions.some(option => option.value === value) ? value : 'never' }),
-    ClickedCopyLink: $ => $.run(CopyInviteLink.make({ link: $.model.link })),
-    LinkCopied: ($, { copied }) =>
-      $.evolve({ linkCopied: copied, ...(copied ? {} : { error: 'The link could not be copied: select it and copy it by hand.' }) }),
+    ClickedCopyLink: $ => $.run(CopyInviteText.make({ text: $.model.link, what: 'link' })),
+    ClickedCopyOneTimeCode: $ => $.run(CopyInviteText.make({ text: $.model.oneTimeCode, what: 'one-time-code' })),
+    Copied: ($, { what, copied }) =>
+      what === 'link'
+        ? $.evolve({ linkCopied: copied, ...(copied ? {} : { error: 'The link could not be copied: select it and copy it by hand.' }) })
+        : $.evolve({ oneTimeCodeCopied: copied, ...(copied ? {} : { error: 'The code could not be copied: select it and copy it by hand.' }) }),
     ClickedShowQr: $ =>
       $.model.qrOpen
         ? $.evolve({ qrOpen: false })
@@ -2219,7 +2240,14 @@ export const MembersNoDeps = MembersDef.make({
       printed ? $.evolve({}) : $.evolve({ error: 'The browser blocked the card: allow pop-ups for this page, or write the passphrase down.' }),
     ClickedOneTimeCode: $ => $.evolve({ busy: true, notice: '', error: '' }).run(MakeOneTimeCode.make({ invitation: $.model.invitation })),
     OneTimeCodeMade: ($, { code, expiresAt }) =>
-      $.evolve({ busy: false, oneTimeCode: code, oneTimeCodeUntil: expiresAt, notice: 'One-time code made: it joins whoever types it first.', error: '' }),
+      $.evolve({
+        busy: false,
+        oneTimeCode: code,
+        oneTimeCodeUntil: expiresAt,
+        oneTimeCodeCopied: false,
+        notice: 'One-time code made: it joins whoever types it first.',
+        error: '',
+      }),
     LendingLoaded: ($, { accounts, lent }) => $.evolve({ accounts, lent }),
     ToggledLent: ($, { participant, account }) => {
       const current = lentTo($.model, participant)
@@ -2263,7 +2291,7 @@ export const Members = MembersNoDeps.pipe(
     RemoveMember.layer,
     InviteMember.layer,
     DecideMemberJoin.layer,
-    CopyInviteLink.layer,
+    CopyInviteText.layer,
     MakeInviteQr.layer,
     MakePassphrase.layer,
     MakeOneTimeCode.layer,

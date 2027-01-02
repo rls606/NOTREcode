@@ -694,7 +694,11 @@ export const makeMembersPlugin = (options: MembersPluginOptions = {}) =>
         })
 
       /** Calls the web sign-in plugin's half; off or refusing, the person reads why and what to do. */
-      const webHalf = (kernel: KernelShape, operation: string, input: { readonly invitation: string; readonly ttlSeconds?: number; readonly format?: typeof PassphraseFormat.Type }) =>
+      const webHalf = (
+        kernel: KernelShape,
+        operation: string,
+        input: { readonly invitation: string; readonly ttlSeconds?: number; readonly format?: typeof PassphraseFormat.Type },
+      ) =>
         Effect.gen(function* () {
           if (Option.isNone(yield* Effect.option(kernel.operation(operation))))
             return yield* failure('invalid', 'the web sign-in plugin is off', 'Turn it on with `notre plugins enable web-auth`, then try again.')

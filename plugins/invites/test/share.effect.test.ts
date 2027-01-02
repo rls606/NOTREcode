@@ -633,7 +633,7 @@ describe('Share', () => {
         why: null,
       }
       const cloudflareOnline = { ...tailnetOnly, origin: 'https://abc.trycloudflare.com', running: true }
-      const s = yield* openSheetWith(ShareMessage.Loaded({ ...shared, invites: [], links: {}, reach: tailnetOnly }))
+      const s = yield* openSheetWith(ShareMessage.Loaded({ ...shared, invites: [], reach: tailnetOnly }))
       const reach = Locator.attr('data-share', 'reach')
       s.expect(reach).toHaveAttribute('data-reach', 'off')
       s.expect(reach).toHaveText(
@@ -642,7 +642,7 @@ describe('Share', () => {
       s.click(Locator.attr('data-share', 'make-reachable'))
       s.expectHas(SetReach.make({ on: true, provider: 'cloudflared' }))
       s.resolve(SetReach, ShareMessage.Reached({ reach: cloudflareOnline }))
-      s.resolve(LoadShare, ShareMessage.Loaded({ ...shared, invites: [], links: {}, reach: cloudflareOnline }))
+      s.resolve(LoadShare, ShareMessage.Loaded({ ...shared, invites: [], reach: cloudflareOnline }))
       s.expect(reach).toHaveAttribute('data-reach', 'on')
       s.expect(reach).toHaveText(/Reachable from the internet\s*abc\.trycloudflare\.com · Cloudflare tunnel\s*Stop/)
     }),

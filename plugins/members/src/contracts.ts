@@ -413,6 +413,11 @@ export const membersJoinDecide = defineOperation({
 export const membersCode = defineOperation({
   id: 'members.code',
   kind: 'mutation',
+  personOnly: {
+    step: 'show the code in Settings › Members, or with `notre members code <invitation>`',
+    undo: 'the code expires after fifteen minutes, or a new one replaces it',
+    stays: 'another-person',
+  },
   // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
   confidential: true,
   asksAs: 'shows a code that lets a person join',
@@ -436,6 +441,11 @@ export const PassphraseFormat = Schema.Union([
 export const membersPassphrase = defineOperation({
   id: 'members.passphrase',
   kind: 'mutation',
+  personOnly: {
+    step: 'make the passphrase in Settings › Members, or with `notre members passphrase <invitation>`',
+    undo: 'make another passphrase, which replaces it, or stop the invitation with `notre members uninvite`',
+    stays: 'another-person',
+  },
   // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
   confidential: true,
   asksAs: 'makes a passphrase that asks to join',
@@ -487,7 +497,13 @@ export const membersLent = defineOperation({
   kind: 'query',
   exposure: ['default'],
   description: 'The AI accounts lent to each person (or to one), and who lent them when. Installation owner only.',
-  input: Schema.Struct({ participant: Schema.optionalKey(Schema.NonEmptyString) }),
+  input: Schema.Struct({
+    participant: Schema.optionalKey(
+      Schema.NonEmptyString.annotate({
+        description: 'Only the accounts lent to this person, as `notre members list <org>` prints them; omitted lists everyone.',
+      }),
+    ),
+  }),
   output: Schema.Array(LentAccount),
   error: MembersFailure,
 })

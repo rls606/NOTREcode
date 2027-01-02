@@ -1484,7 +1484,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
 
       const mintMemberCode = (input: typeof webMemberCode.input.Type) =>
         Effect.gen(function* () {
-          if (!(yield* callerIsPerson) || !(yield* callerIsOwner)) return yield* ownerOnly('show a code that joins this installation')
+          if (!(yield* callerIsOwner)) return yield* ownerOnly('show a code that joins this installation')
           const at = yield* now
           const code = [...(yield* random.randomBytes(codeLength))].map(byte => accessAlphabet[byte % accessAlphabet.length] ?? '0').join('')
           const expiresAt = at + codeTtlMillis
@@ -1510,7 +1510,7 @@ export const webAuthPlugin = (options: WebAuthPluginOptions = {}) =>
        */
       const mintMemberPassphrase = (input: typeof webMemberPassphrase.input.Type) =>
         Effect.gen(function* () {
-          if (!(yield* callerIsPerson) || !(yield* callerIsOwner)) return yield* ownerOnly('make a passphrase that joins this installation')
+          if (!(yield* callerIsOwner)) return yield* ownerOnly('make a passphrase that joins this installation')
           const at = yield* now
           const resolved = yield* originOf(input)
           const prefix = memberPrefixOf(input.invitation)

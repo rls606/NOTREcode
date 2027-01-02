@@ -600,7 +600,9 @@ describe('Settings › Members: passphrase, one-time code and lent accounts', ()
       // The passphrase is the third way to share; nothing is made until asked.
       s.expect(Locator.attr('data-members-passphrase', 'none')).toExist()
       // Six words unless the person picks another format; the note says what the picked one means.
-      s.expect(Locator.attr('data-members-passphrase-note', 'words-6')).toHaveText('6 words your friend types at https://box.example/join: easy to say aloud, hard to guess.')
+      s.expect(Locator.attr('data-members-passphrase-note', 'words-6')).toHaveText(
+        '6 words your friend types at https://box.example/join: easy to say aloud, hard to guess.',
+      )
       s.childEmit(SelectField, 'passphrase-format', SelectFieldEvents.Changed({ value: 'digits-10' }))
       s.expect(Locator.attr('data-members-passphrase-note', 'digits-10')).toHaveText(
         '10 digits your friend types at https://box.example/join, like a PIN: quick on a phone, and never fewer than ten because digits are easier to guess than words.',

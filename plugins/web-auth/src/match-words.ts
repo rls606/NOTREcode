@@ -257,6 +257,5 @@ export class Passphrase {
   }
 
   /** The part of a normalised passphrase its lookup tag hashes: two words, or four digits. */
-  static readonly tagPart = (passphrase: string): string =>
-    /^\d+$/u.test(passphrase) ? passphrase.slice(0, 4) : passphrase.split(' ').slice(0, 2).join(' ')
+  static readonly tagPart = (passphrase: string): string => (/^\d+$/u.test(passphrase) ? passphrase.slice(0, 4) : passphrase.split(' ').slice(0, 2).join(' '))
 }

@@ -7,6 +7,7 @@ import { type KernelShape } from '@notrecode/kernel/kernel-service'
 import { definePlugin } from '@notrecode/kernel/plugin'
 import { agent, human } from '@notrecode/kernel-test/invocation'
 import { membersMe } from '@notrecode/members/contracts'
+import { personOnlyPlugin } from '@notrecode/runtime-contracts/person-only'
 import { type NotificationEvent, notifyPublish, notifyResolve, type ResolveEvent } from '@notrecode/runtime-contracts/notifications'
 import { SqlitePlatform } from '@notrecode/storage/platform-sqlite'
 import { Effect, FileSystem, Path, Ref } from 'effect'
@@ -87,7 +88,12 @@ const scenario = (title: string, body: (kernel: KernelShape, received: Received)
       yield* TestClock.setTime(start)
       const received: Received = { published: yield* Ref.make<Published>([]), resolved: yield* Ref.make<ReadonlyArray<ResolveEvent>>([]) }
       yield* Effect.gen(function* () {
-        const kernel = yield* makeKernel([recordingReceiver(received), ownerStand, webAuthPlugin({ ownerParticipant: owner.participant, ...options })])
+        const kernel = yield* makeKernel([
+          personOnlyPlugin,
+          recordingReceiver(received),
+          ownerStand,
+          webAuthPlugin({ ownerParticipant: owner.participant, ...options }),
+        ])
         yield* body(kernel, received)
       }).pipe(Effect.provide(SqlitePlatform.node({ filename })))
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
@@ -230,7 +236,7 @@ describe('web.member-join notification', () => {
       yield* Effect.flip(kernel.invoke(webRedeem, { code: codeOf(link), address: '203.0.113.9' }))
       const { event } = yield* onlyEvent(received)
       const refused = yield* Effect.flip(kernel.invoke(webMemberDecide, { id: event.subject.id, decision: 'approve' }).pipe(withInvocation(agent('owner'))))
-      assert.strictEqual(refused._tag, 'WebFailure')
+      assert.strictEqual(refused._tag, 'OperationDenied', 'the person gate refuses it before the owner check')
     }),
   )
 })

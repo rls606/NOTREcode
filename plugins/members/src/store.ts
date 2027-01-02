@@ -691,7 +691,8 @@ export const makeStore = Effect.fn('store make')(function* (sql: SqlClient.SqlCl
       run(
         'read the lent accounts',
         (options.participant === undefined
-          ? sql`SELECT participant, account, lent_by, lent_at FROM members_lent_accounts ORDER BY participant, account`
+          ? // whole-table-read: the owner's list of every lent account, a few rows per friend, shown whole in Members.
+            sql`SELECT participant, account, lent_by, lent_at FROM members_lent_accounts ORDER BY participant, account`
           : sql`SELECT participant, account, lent_by, lent_at FROM members_lent_accounts WHERE participant = ${options.participant} ORDER BY account`
         ).pipe(
           Effect.flatMap(rowsOf(LentRow)),

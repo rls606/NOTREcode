@@ -1706,31 +1706,37 @@ const inviteResult = MembersDef.fragment((h, model: MembersModel) => {
             h.span.attr('data-members-once', '').class(styles.warn).children('Shown once: copy it now.'),
           ),
       ),
-      h.div.attr('data-members-way', 'link').class(styles.way).children(
-        h.span.class(styles.wayName).children('Link'),
-        h.p
-          .attr('data-members-code', model.code)
-          .attr('data-tip', model.link)
-          .class(classes(styles.code, styles.oneLine, styles.wayValue))
-          .children(model.link),
-        h.div.class(styles.wayActions).children(
-          Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedCopyLink() })
-            .attr('data-members-action', 'copy-link')
-            .class(buttonClasses.primarySm)
-            .children(model.linkCopied ? 'Copied' : 'Copy link'),
+      h.div
+        .attr('data-members-way', 'link')
+        .class(styles.way)
+        .children(
+          h.span.class(styles.wayName).children('Link'),
+          h.p
+            .attr('data-members-code', model.code)
+            .attr('data-tip', model.link)
+            .class(classes(styles.code, styles.oneLine, styles.wayValue))
+            .children(model.link),
+          h.div.class(styles.wayActions).children(
+            Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedCopyLink() })
+              .attr('data-members-action', 'copy-link')
+              .class(buttonClasses.primarySm)
+              .children(model.linkCopied ? 'Copied' : 'Copy link'),
+          ),
         ),
-      ),
-      h.div.attr('data-members-way', 'qr').class(styles.way).children(
-        h.span.class(styles.wayName).children('QR code'),
-        h.p.class(classes(settingsNote, styles.wayValue)).children('Your friend scans it with a phone camera.'),
-        h.div.class(styles.wayActions).children(
-          Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedShowQr() })
-            .attr('data-members-action', 'show-qr')
-            .attr('aria-expanded', String(model.qrOpen))
-            .class(buttonClasses.secondarySm)
-            .children(model.qrOpen ? 'Hide QR code' : 'Show QR code'),
+      h.div
+        .attr('data-members-way', 'qr')
+        .class(styles.way)
+        .children(
+          h.span.class(styles.wayName).children('QR code'),
+          h.p.class(classes(settingsNote, styles.wayValue)).children('Your friend scans it with a phone camera.'),
+          h.div.class(styles.wayActions).children(
+            Button(h, { props: { type: 'button' }, onPress: MembersMessage.ClickedShowQr() })
+              .attr('data-members-action', 'show-qr')
+              .attr('aria-expanded', String(model.qrOpen))
+              .class(buttonClasses.secondarySm)
+              .children(model.qrOpen ? 'Hide QR code' : 'Show QR code'),
+          ),
         ),
-      ),
       model.qrOpen && model.qr !== null
         ? h.div
             .class(styles.qrRow)
@@ -1774,25 +1780,29 @@ const passphraseWay = MembersDef.fragment((h, model: MembersModel) =>
     .children(
       h.span.class(styles.wayName).children('Passphrase'),
       model.passphrase === ''
-        ? h.p
-            .attr('data-members-passphrase-note', model.passphraseFormat)
-            .class(classes(settingsNote, styles.wayValue))
-            .children(passphraseNote(model))
-        : h.div.class(classes(styles.result, styles.wayValue)).children(
-            h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
-            h.p
-              .class(styles.meta)
-              .children(
-                h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
-                h.span.class(styles.warn).children('Shown once: print or write it down now.'),
-              ),
-          ),
+        ? h.p.attr('data-members-passphrase-note', model.passphraseFormat).class(classes(settingsNote, styles.wayValue)).children(passphraseNote(model))
+        : h.div
+            .class(classes(styles.result, styles.wayValue))
+            .children(
+              h.p.class(classes(styles.code, styles.secret)).children(model.passphrase),
+              h.p
+                .class(styles.meta)
+                .children(
+                  h.span.children(`Typed at ${joinPageOf(model)} · works until ${day(model.passphraseUntil)}`),
+                  h.span.class(styles.warn).children('Shown once: print or write it down now.'),
+                ),
+            ),
       h.div.class(styles.wayActions).children(
         model.passphrase === ''
           ? h.div.class(styles.formatPick).children(
               SelectField(h, {
                 key: 'passphrase-format',
-                props: { id: 'members-passphrase-format', label: 'Passphrase format', value: model.passphraseFormat, options: passphraseFormats.map(({ value, label }) => ({ value, label })) },
+                props: {
+                  id: 'members-passphrase-format',
+                  label: 'Passphrase format',
+                  value: model.passphraseFormat,
+                  options: passphraseFormats.map(({ value, label }) => ({ value, label })),
+                },
                 onEmit: ({ value }) => MembersMessage.PickedPassphraseFormat({ value }),
               }),
             )
@@ -1833,10 +1843,12 @@ const oneTimeCodeView = MembersDef.fragment((h, model: MembersModel) =>
       model.oneTimeCode === ''
         ? []
         : [
-            h.div.class(styles.codeRow).children(
-              h.p.attr('data-members-one-time-value', model.oneTimeCode).class(styles.bigCode).children(readAloud(model.oneTimeCode)),
-              h.p.class(styles.codeWhere).children(`Typed at ${joinPageOf(model)}`),
-            ),
+            h.div
+              .class(styles.codeRow)
+              .children(
+                h.p.attr('data-members-one-time-value', model.oneTimeCode).class(styles.bigCode).children(readAloud(model.oneTimeCode)),
+                h.p.class(styles.codeWhere).children(`Typed at ${joinPageOf(model)}`),
+              ),
           ],
     ),
 )

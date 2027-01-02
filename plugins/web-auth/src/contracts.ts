@@ -741,17 +741,22 @@ export const webMemberDecide = defineOperation({
 export const webMemberCode = defineOperation({
   id: 'web.memberCode',
   kind: 'mutation',
+  personOnly: {
+    step: 'show the code in Settings › Members, or with `notre members code`',
+    undo: 'the code expires after fifteen minutes, or a new one replaces it',
+    stays: 'another-person',
+  },
   // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
   confidential: true,
   description:
-    "Mint a six-character one-time code for one members invitation's live link: typed at <origin>/join it joins the typist at once as a new person:<id> (the installation owner handing it over is the approval). Single use, fifteen minutes, stored only as a hash, replacing any earlier code. Installation owner only; members.code calls it. Runs only when the person asked.",
+    "Mint a six-character one-time code for one members invitation's live link: typed at <origin>/join it joins the typist at once as a new person:<id> (the installation owner handing it over is the approval). Single use, fifteen minutes, stored only as a hash, replacing any earlier code. Only a person mints it, also in full access, because the code lets someone in; it answers only the installation owner. members.code calls it. Runs only when the person asked.",
   input: Schema.Struct({ invitation: MemberInvitation }),
   output: Schema.Struct({ code: Schema.String, expiresAt: Millis }),
   error: WebFailure,
 })
 
 /** How a passphrase is made: list words (the default) or digits like a PIN. */
-export const MemberPassphraseFormat = Schema.Union([
+const MemberPassphraseFormat = Schema.Union([
   Schema.Struct({ kind: Schema.Literal('words'), length: Schema.Int.check(Schema.isBetween({ minimum: 4, maximum: 10 })) }),
   Schema.Struct({ kind: Schema.Literal('digits'), length: Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 16 })) }),
 ]).annotate({
@@ -767,10 +772,15 @@ export const MemberPassphraseFormat = Schema.Union([
 export const webMemberPassphrase = defineOperation({
   id: 'web.memberPassphrase',
   kind: 'mutation',
+  personOnly: {
+    step: 'make the passphrase in Settings › Members, or with `notre members passphrase`',
+    undo: 'make another passphrase, which replaces it, or stop the invitation with `notre members uninvite`',
+    stays: 'another-person',
+  },
   // The code it returns is for the caller alone: an observer (a trigger's event) learns only that it ran.
   confidential: true,
   description:
-    'Make a new passphrase (six words unless `format` says otherwise) for one members invitation: typed at <origin>/join it asks to join, and the installation owner still approves each browser. Shown once, stored only as a slow hash; making another replaces it and turns away the browsers still waiting on that invitation, never the people who joined. Installation owner only; members.passphrase calls it. Runs only when the person asked.',
+    'Make a new passphrase (six words unless `format` says otherwise) for one members invitation: typed at <origin>/join it asks to join, and the installation owner still approves each browser. Shown once, stored only as a slow hash; making another replaces it and turns away the browsers still waiting on that invitation, never the people who joined. Only a person makes it, also in full access, because it opens a way in; it answers only the installation owner. members.passphrase calls it. Runs only when the person asked.',
   input: Schema.Struct({
     invitation: MemberInvitation,
     /** How long the passphrase works (1 hour to 30 days), like the invitation. */

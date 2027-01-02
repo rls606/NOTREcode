@@ -1481,11 +1481,9 @@
     "invites/kept-links": {
       "cli": {
         "files": [
-          "plugins/invites/artifacts/generated/invites.link.txt",
           "plugins/invites/artifacts/generated/invites.reset.txt"
         ],
         "from": [
-          "op:invites.link",
           "op:invites.reset"
         ]
       }

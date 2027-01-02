@@ -1256,6 +1256,7 @@
     "leftovers inspect": "the fixture cannot answer ids",
     "leftovers preview": "the fixture cannot answer action, ids",
     "members invitations": "the fixture cannot answer the members.invitations operation (not registered in this boot)",
+    "members lent": "the fixture cannot answer the members.lent operation (not registered in this boot)",
     "members list": "the fixture cannot answer the members.list operation (not registered in this boot)",
     "memory list": "the fixture cannot answer the memory.list operation (not registered in this boot)",
     "memory proposals": "the fixture cannot answer the memory.proposals operation (not registered in this boot)",

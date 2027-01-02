@@ -4,6 +4,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { withInvocation } from '@notrecode/kernel/invocation'
 import { type KernelShape } from '@notrecode/kernel/kernel-service'
 import { agent, human } from '@notrecode/kernel-test/invocation'
+import { personOnlyPlugin } from '@notrecode/runtime-contracts/person-only'
 import { SqlitePlatform } from '@notrecode/storage/platform-sqlite'
 import { Effect, FileSystem, Option, Path, Tracer } from 'effect'
 import { TestClock } from 'effect/testing'
@@ -53,6 +54,7 @@ const scenario = (title: string, body: (kernel: KernelShape) => Effect.Effect<vo
         yield* TestClock.setTime(start)
         yield* Effect.gen(function* () {
           const kernel = yield* makeKernelWithBus([
+            personOnlyPlugin,
             threadsPlugin,
             makeMembersPlugin({ owners: ['root'] }),
             webAuthPlugin({ ownerParticipant: root.participant, address: Effect.succeed(Option.some('localhost:3000')) }),
@@ -273,13 +275,18 @@ describe('joining the installation with a passphrase', () => {
   scenario('a guest, another person or an agent cannot make a passphrase or a code', kernel =>
     Effect.gen(function* () {
       const invited = yield* invite(kernel)
-      for (const caller of [human('friend'), agent('root'), agent('friend')]) {
+      // Another person is not the owner; an agent is stopped by the person gate before the owner check.
+      for (const [caller, refusal] of [
+        [human('friend'), 'WebFailure'],
+        [agent('root'), 'OperationDenied'],
+        [agent('friend'), 'OperationDenied'],
+      ] as const) {
         const phrase = yield* Effect.flip(
           kernel.invoke(webMemberPassphrase, { invitation: invited.invitation.id, ttlSeconds: 3600 }).pipe(withInvocation(caller)),
         )
-        assert.strictEqual(phrase._tag, 'WebFailure')
+        assert.strictEqual(phrase._tag, refusal)
         const code = yield* Effect.flip(kernel.invoke(webMemberCode, { invitation: invited.invitation.id }).pipe(withInvocation(caller)))
-        assert.strictEqual(code._tag, 'WebFailure')
+        assert.strictEqual(code._tag, refusal)
       }
     }),
   )
@@ -348,9 +355,7 @@ describe("members.code and members.passphrase, every channel's way in", () => {
   scenario('a passphrase of ten digits, like a PIN, asks to join as the words do', kernel =>
     Effect.gen(function* () {
       const invited = yield* invite(kernel)
-      const made = yield* kernel
-        .invoke(membersPassphrase, { id: invited.invitation.id, format: { kind: 'digits', length: 10 } })
-        .pipe(withInvocation(root))
+      const made = yield* kernel.invoke(membersPassphrase, { id: invited.invitation.id, format: { kind: 'digits', length: 10 } }).pipe(withInvocation(root))
       assert.match(made.passphrase, /^\d{4} \d{4} \d{2}$/, 'shown in groups of four')
       const waiting = yield* waitingOf(kernel, made.passphrase.replaceAll(' ', ''))
       assert.strictEqual((yield* kernel.invoke(webRequestStatus, { requestId: waiting.requestId }))._tag, 'Pending', 'digits never sign in alone either')
@@ -361,11 +366,14 @@ describe("members.code and members.passphrase, every channel's way in", () => {
   scenario('another person, an agent acting for the owner, or a member cannot make them', kernel =>
     Effect.gen(function* () {
       const invited = yield* invite(kernel)
-      for (const caller of [human('friend'), agent('root')]) {
+      for (const [caller, refusal] of [
+        [human('friend'), 'MembersFailure'],
+        [agent('root'), 'OperationDenied'],
+      ] as const) {
         const phrase = yield* Effect.flip(kernel.invoke(membersPassphrase, { id: invited.invitation.id }).pipe(withInvocation(caller)))
-        assert.strictEqual(phrase._tag, 'MembersFailure')
+        assert.strictEqual(phrase._tag, refusal)
         const code = yield* Effect.flip(kernel.invoke(membersCode, { id: invited.invitation.id }).pipe(withInvocation(caller)))
-        assert.strictEqual(code._tag, 'MembersFailure')
+        assert.strictEqual(code._tag, refusal)
       }
     }),
   )
